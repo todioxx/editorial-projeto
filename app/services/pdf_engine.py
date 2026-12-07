@@ -379,19 +379,20 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             # PDF extraction often preserves visual line wraps. Join those lines
             # with spaces so ReportLab can reflow them to the editorial measure.
             paragraph_text = " ".join(part.strip() for part in current_lines if part.strip())
-            paragraph_text = re.sub(r"\\s+", " ", paragraph_text).strip()
+            paragraph_text = re.sub(r"\s+", " ", paragraph_text).strip()
             if paragraph_text:
                 paragraphs.append(("body", paragraph_text))
             current_lines.clear()
 
     def ends_sentence(lines):
         text = " ".join(part.strip() for part in lines if part.strip()).rstrip()
-        # A new paragraph is recognized only after sentence-ending punctuation.
-        # Closing quotes/brackets may follow the punctuation in literary texts.
-        return bool(re.search(r"[.!?…](?:[\\\"'’”»\\)\\]}}])*$", text))
+        # Ignore closing quotation marks and brackets after terminal punctuation.
+        while text and text[-1] in "\"'’”»)]}":
+            text = text[:-1].rstrip()
+        return text.endswith((".", "!", "?", "…"))
 
     for raw_line in source_text.splitlines(keepends=True):
-        line = raw_line.rstrip("\\r\\n")
+        line = raw_line.rstrip("\r\n")
         heading_offset = offset + len(line) - len(line.lstrip())
         section = section_by_offset.get(heading_offset)
         if section:
