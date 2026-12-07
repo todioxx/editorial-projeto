@@ -1,7 +1,7 @@
 from pathlib import Path
 import re
 import shutil
-from fastapi import FastAPI, HTTPException, UploadFile, File, Query
+from fastapi import FastAPI, HTTPException, UploadFile, File, Query, Form
 from fastapi.responses import HTMLResponse, FileResponse, Response
 from pypdf import PdfReader, PdfWriter
 import pymupdf as fitz
@@ -85,8 +85,8 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
 @app.post("/api/pdf-import/extract")
 async def extract_pdf_import(
     file: UploadFile = File(...),
-    use_ocr: bool = Query(default=True),
-    language: str = Query(default="por"),
+    use_ocr: bool = Form(default=True),
+    language: str = Form(default="por"),
 ):
     if not file.filename or not file.filename.lower().endswith(".pdf"):
         raise HTTPException(400, "Selecione um arquivo PDF.")
