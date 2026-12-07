@@ -84,7 +84,7 @@ def detect_sections(source_text: str) -> list[dict[str, Any]]:
             for pattern_kind, pattern in _HEADING_PATTERNS:
                 match = pattern.match(line)
                 if match:
-                    number, heading = match.groups()
+                    groups = match.groups()\n                    number = groups[0]\n                    heading = groups[1] if len(groups) > 1 else ""
                     kind = pattern_kind
                     prefix = "Parte" if kind == "part" else "Capítulo"
                     title = f"{prefix} {number.upper()}" + (f" — {heading.strip()}" if heading.strip() else "")
