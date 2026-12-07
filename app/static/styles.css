@@ -182,3 +182,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
  .visual-editor-toolbar button{flex:1}
  .visual-editor-spacer{display:none}
 }
+
+
+/* Editorial Engine 0.8 — inline text block selection and properties */
+.page-edit-surface{position:relative;flex:0 0 auto;max-width:100%;height:auto;background:#fff;box-shadow:0 3px 16px #0002}
+.page-edit-surface>canvas{display:block;max-width:100%;height:auto;background:#fff;box-shadow:none}
+.page-text-overlays{position:absolute;inset:0;pointer-events:none}
+.page-text-hitbox{position:absolute;display:block;padding:0;border:1px dashed transparent;border-radius:2px;background:transparent;cursor:text;pointer-events:auto;min-width:5px;min-height:8px}
+.page-text-hitbox:hover{border-color:#a74726;background:#a7472610}
+.page-text-hitbox.selected{border:1.5px solid #a74726;background:#a7472618;box-shadow:0 0 0 1px #fff9 inset}
+.element-editor{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.element-editor-heading{font:8px var(--sans);letter-spacing:1.2px;color:var(--accent);font-weight:700;margin-bottom:10px}
+.element-editor label{display:grid;gap:5px;margin:10px 0;font:9px var(--sans);color:var(--muted)}
+.element-editor input,.element-editor select,.element-editor textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:4px;padding:8px;background:#fff;color:var(--ink);font:11px var(--sans)}
+.element-editor textarea{resize:vertical;min-height:100px;font:12px/1.5 var(--serif)}
+.element-editor input[type=color]{height:34px;padding:3px}
+.element-property-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.element-editor #saveTextElement{width:100%;margin:8px 0}
+.page-actions-divider{height:1px;background:var(--line);margin:14px 0}
+#pageProperties{padding-bottom:10px}
+@media(max-width:900px){
+ .visual-editor-workspace{grid-template-rows:minmax(0,1fr) minmax(170px,auto)}
+ .page-properties{max-height:220px;overflow:auto}
+ #pageProperties{display:block}
+ #pageProperties>p{display:block}
+ #pageProperties button{display:inline-block;width:auto}
+}
