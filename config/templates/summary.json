@@ -1,7 +1,7 @@
 {
   "model": "summary",
   "name": "Sumário",
-  "version": 2,
+  "version": 3,
   "title": "SUMÁRIO",
   "title_top_mm": 14,
   "entries_top_gap_mm": 9,
@@ -17,6 +17,9 @@
   },
   "levels": [
     {"level": 0, "bold": false, "indent_mm": 0},
-    {"level": 1, "bold": false, "indent_mm": 5}
+    {"level": 1, "bold": false, "indent_mm": 5},
+    {"level": 2, "bold": false, "indent_mm": 10, "font_size_pt": 10.2},
+    {"level": 3, "bold": false, "indent_mm": 15, "font_size_pt": 9.9},
+    {"level": 4, "bold": false, "indent_mm": 20, "font_size_pt": 9.6}
   ]
 }
