@@ -119,6 +119,7 @@ def analyze_text_content(source_text: str, sections: list[dict] | None = None) -
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", source_text) if p.strip()]
     lines = [line.strip() for line in source_text.splitlines() if line.strip()]
     registered = sections or []
+    fee_count = sum(1 for item in registered if item.get("origin") == "fee")
     return {
         "characters": len(source_text),
         "words": len(re.findall(r"\b[\wÀ-ÿ'-]+\b", source_text)),
@@ -126,8 +127,14 @@ def analyze_text_content(source_text: str, sections: list[dict] | None = None) -
         "nonempty_lines": len(lines),
         "chapters": sum(1 for item in registered if item.get("kind") == "chapter"),
         "section_count": len(registered),
+        "fee_sections": fee_count,
+        "manual_sections": len(registered) - fee_count,
         "has_text": bool(source_text.strip()),
-        "notice": "A identificação e a classificação de capítulos e seções são feitas manualmente no mapa estrutural do projeto.",
+        "notice": (
+            "Estrutura importada pelo FEE; confira títulos e hierarquia no mapa estrutural."
+            if fee_count else
+            "Este TXT não contém marcações FEE. Cadastre as divisões manualmente ou importe um TXT estruturado."
+        ),
     }
 
 
