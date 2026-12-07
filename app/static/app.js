@@ -73,6 +73,11 @@ async function generate(id) {
     $("#metadataSubtitle").value = project.subtitle || "";
     $("#metadataYear").value = project.year || "";
     $("#metadataPreface").value = project.preface || "";
+    $("#metadataGenre").value = project.genre || "";
+    $("#metadataEditionNote").value = project.edition_note || project.edition_note_suggestion || "";
+    $("#metadataAudience").value = project.audience || "";
+    $("#metadataOrganization").value = project.organization || "Projeto Editorial";
+    $("#metadataEditionDate").value = project.edition_date || new Date().toLocaleDateString("pt-BR");
     switchEditorTab("book");
     metadataDialog.showModal();
   } catch {
@@ -88,7 +93,12 @@ $("#metadataForm").addEventListener("submit", async (event) => {
     author: $("#metadataAuthor").value.trim(),
     subtitle: $("#metadataSubtitle").value.trim(),
     year: $("#metadataYear").value.trim(),
-    preface: $("#metadataPreface").value.trim()
+    preface: $("#metadataPreface").value.trim(),
+    genre: $("#metadataGenre").value.trim(),
+    edition_note: $("#metadataEditionNote").value.trim(),
+    audience: $("#metadataAudience").value.trim(),
+    organization: $("#metadataOrganization").value.trim(),
+    edition_date: $("#metadataEditionDate").value.trim()
   };
   if (!payload.title || !payload.author) {
     toast("Preencha o título e o nome do autor.");
@@ -126,23 +136,7 @@ function switchEditorTab(tab) {
     button.setAttribute("aria-selected", String(selected));
   });
   document.querySelectorAll(".editor-panel").forEach(panel => {
-    panel.hidden = panel.id !== (tab === "preface" ? "prefacePanel" : "bookPanel");
-    panel.classList.toggle("active", !panel.hidden);
-  });
-}
-document.querySelectorAll(".editor-tab").forEach(button => {
-  button.addEventListener("click", () => switchEditorTab(button.dataset.tab));
-});
-
-
-function switchEditorTab(tab) {
-  document.querySelectorAll(".editor-tab").forEach(button => {
-    const selected = button.dataset.tab === tab;
-    button.classList.toggle("active", selected);
-    button.setAttribute("aria-selected", String(selected));
-  });
-  document.querySelectorAll(".editor-panel").forEach(panel => {
-    panel.hidden = panel.id !== (tab === "preface" ? "prefacePanel" : "bookPanel");
+    panel.hidden = panel.id !== (tab === "preface" ? "prefacePanel" : tab === "technical" ? "technicalPanel" : "bookPanel");
     panel.classList.toggle("active", !panel.hidden);
   });
 }
