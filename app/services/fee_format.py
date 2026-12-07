@@ -147,7 +147,9 @@ def parse_fee_text(source_text: str) -> FEEParseResult:
                     and raw_line[heading_start_in_line] in " \\t"
                 ):
                     heading_start_in_line += 1
-                heading_start = output_length + heading_start_in_line
+                # The marker is removed from the output, so the heading begins
+                # immediately after the retained indentation in the cleaned line.
+                heading_start = output_length + leading_spaces
                 sections.append({
                     "title": inline_heading,
                     "kind": kind,
