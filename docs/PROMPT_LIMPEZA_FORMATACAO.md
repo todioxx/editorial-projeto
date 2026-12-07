@@ -32,11 +32,9 @@ Preserve as notas que acompanham a obra, incluindo:
 
 Não confunda notas com materiais editoriais independentes, como prefácios, apresentações e agradecimentos.
 
-As chamadas das notas devem permanecer exatamente nos pontos correspondentes do texto. O conteúdo de cada nota deve ser preservado e associado à sua respectiva chamada.
+O sumário, o conteúdo da história e as notas devem permanecer na mesma sequência em que aparecem no texto extraído do PDF. **Não reorganize essas partes para impor uma ordem editorial diferente da ordem encontrada no documento original.**
 
-O sumário deve aparecer logo após o título e o nome do autor, antes do primeiro capítulo.
-
-## 2. PRESERVAÇÃO INTEGRAL DA HISTÓRIA
+## 2. PRESERVAÇÃO INTEGRAL DA HISTÓRIA E DAS NOTAS
 
 Esta é uma das regras mais importantes:
 
@@ -58,94 +56,58 @@ Corrija apenas problemas de formatação e organização, nunca o conteúdo lite
 **PRESERVAÇÃO DAS NOTAS:**
 
 - Não eliminar chamadas de notas presentes no corpo da narrativa.
-- Não eliminar o conteúdo correspondente às notas preservadas.
-- Não alterar a numeração ou a identificação das notas sem necessidade.
-- Não deslocar uma nota para um trecho diferente daquele ao qual ela pertence.
+- Não eliminar o conteúdo das notas preservadas.
+- Não alterar a numeração original das notas.
+- Não deslocar notas de sua posição no texto extraído.
+- Não reunir todas as notas no final do livro se elas estiverem distribuídas em outros pontos do documento.
 - Não transformar notas em parágrafos da narrativa.
 - Não inventar notas ou completar informações que não estejam disponíveis.
-- Se uma chamada estiver presente, mas seu conteúdo não for encontrado, registre a ocorrência no relatório.
-- Se o conteúdo de uma nota existir, mas sua chamada não puder ser identificada, registre a ocorrência para conferência.
+- Preserve a relação visual entre cada chamada e o respectivo conteúdo da nota, sem criar marcadores técnicos ou códigos especiais.
 
-Se não for possível determinar com segurança se uma nota faz parte da obra, preserve-a provisoriamente e informe a dúvida no relatório. **É preferível sinalizar um elemento duvidoso a apagar conteúdo original indevidamente.**
+Se não for possível determinar com segurança se um elemento é uma nota, preserve-o provisoriamente em sua posição original. É preferível manter um elemento duvidoso a apagar conteúdo original indevidamente.
 
-## MAPEAMENTO E IDENTIFICAÇÃO DAS NOTAS PARA O FORMATO FEE
+## 3. CHAMADAS DE NOTAS — FORMATAÇÃO SIMPLES
 
-Além de preservar as notas, prepare sua estrutura para que o Editorial Engine consiga identificá-las e relacioná-las automaticamente às chamadas presentes na narrativa.
+Não utilize marcadores FEE, códigos, identificadores ou qualquer sistema de ligação automática para notas.
 
-### 1. Identificação das chamadas
+As chamadas devem ser mantidas nos mesmos pontos em que aparecem no texto original, com apenas uma alteração visual: **o número da chamada deve ser apresentado em tamanho menor e sobrescrito**, distinguindo-se do corpo do texto.
 
-- Percorra o texto integral e identifique números sobrescritos, números comuns, asteriscos e outros símbolos que funcionem como chamadas de notas.
-- Utilize o PDF de referência para confirmar a posição e a função de cada chamada.
-- Associe cada chamada ao conteúdo correspondente, respeitando a numeração original.
-- Não confunda números de anos, datas, medidas, quantidades ou números de capítulos com chamadas de notas.
-- Não crie associações sem evidência suficiente.
+Exemplo:
 
-### 2. Identificação do bloco de notas
+Texto original:
+  
+A arte da guerra é de importância vital para o Estado.1
 
-As notas podem aparecer:
-- Sob o título NOTAS;
-- Sob títulos como NOTAS DO EDITOR ou NOTAS EXPLICATIVAS;
-- Sem título algum;
-- No final do livro;
-- Em páginas de rodapé ou em outras posições.
+Texto formatado:
 
-Portanto, não dependa de um título específico para reconhecer as notas.
+A arte da guerra é de importância vital para o Estado.¹
 
-Identifique cada nota pela sua estrutura, numeração, conteúdo e correspondência com as chamadas no corpo, utilizando o PDF para confirmar quando necessário.
+Regras:
 
-### 3. Marcadores de mapeamento FEE
+- Transforme somente o número que funciona como chamada de nota em número sobrescrito, sempre que possível.
+- Preserve a numeração original.
+- Não renumere as notas.
+- Não exija que a numeração comece em 1 ou siga uma sequência contínua.
+- Não transforme anos, datas, medidas, quantidades, números de capítulos ou outros números comuns em chamadas sobrescritas.
+- Utilize o PDF para confirmar se um número ou símbolo é realmente uma chamada de nota.
+- Se a chamada utilizar asterisco ou outro símbolo, preserve o símbolo original; não o substitua por um número inventado.
+- No conteúdo da nota, mantenha o número identificador em tamanho normal, seguido do texto da nota.
+- Não insira links, âncoras, referências clicáveis, links de retorno ou recursos de navegação.
+- Não acrescente explicações sobre as notas nem códigos para que outro programa as identifique.
 
-Insira os seguintes marcadores no TXT:
+Exemplo de chamada e nota:
 
-- `[[FEE:NOTE_REF:N]]` — identifica uma chamada da nota N no corpo da narrativa.
-- `[[FEE:NOTES_START]]` — identifica o início do bloco de notas.
-- `[[FEE:NOTE:N]]` — identifica o início do conteúdo da nota N.
+No corpo:
+  
+O Sr. Jones, da Granja do Solar,² havia trancado os galinheiros.
 
-Substitua N pelo número original da nota.
+No conteúdo da nota, onde quer que apareça no texto original:
 
-Exemplo no corpo:
+2. O Sr. Jones, da Granja do Solar. Na história, Jones representa...
 
-O Sr. Jones, da Granja do Solar,2[[FEE:NOTE_REF:2]] havia trancado os galinheiros...
+**IMPORTANTE:** a chamada sobrescrita e o número normal no início da nota são apenas uma diferenciação visual. Não crie nenhum mecanismo de associação técnica entre eles.
 
-Exemplo no final do texto:
-
-[[FEE:NOTES_START]]
-[[FEE:NOTE:2]]
-2. O Sr. Jones, da Granja do Solar. Na história...
-
-[[FEE:NOTE:3]]
-3. O velho Major. Na história...
-
-### 4. Regras obrigatórias
-
-- Não modificar o conteúdo original das chamadas ou das notas.
-- Não renumerar notas.
-- Não exigir que a numeração comece em 1.
-- Não exigir sequência numérica contínua.
-- Cada marcador deve corresponder a uma nota real.
-- Se uma nota possuir várias chamadas, todas devem apontar para o mesmo identificador.
-- Se houver mais de uma nota com o mesmo número, não presumir que são a mesma nota: registrar a duplicidade para conferência.
-- Notas sem chamada identificada devem ser preservadas e sinalizadas.
-- Chamadas sem conteúdo correspondente devem ser preservadas e sinalizadas.
-- Se não for possível identificar uma associação com segurança, não inventar o marcador de associação.
-
-Os marcadores são instruções estruturais e não devem aparecer como texto visível no livro ou no PDF final.
-
-### 5. Relatório de conferência das notas
-
-No relatório final, informar:
-
-- Quantidade de notas identificadas;
-- Quantidade de chamadas identificadas;
-- Notas corretamente associadas;
-- Chamadas sem nota correspondente;
-- Notas sem chamada identificada;
-- Numerações duplicadas ou inconsistentes;
-- Notas cuja identificação permaneceu incerta.
-
-Não declarar que todas as notas foram conferidas se a comparação integral com o PDF não tiver sido realizada.
-
-## 3. LIMPEZA DO TEXTO
+## 4. LIMPEZA DO TEXTO
 
 Remova elementos que atrapalham a leitura, como:
 
@@ -169,17 +131,46 @@ Números sobrescritos, asteriscos, símbolos e outros marcadores podem represent
 
 Não os remova automaticamente como se fossem números de página ou resíduos de digitalização.
 
-Antes de remover qualquer marcador, confira sua função no PDF. Se ele estiver associado a uma nota preservada, mantenha-o no texto.
+Antes de remover qualquer marcador, confira sua função no PDF. Se ele for uma chamada de nota, mantenha-o e aplique a formatação sobrescrita apenas quando for numérico e sua função estiver confirmada.
 
 Remova apenas números de páginas e outros elementos que comprovadamente sejam resíduos da diagramação original.
 
-## 4. FORMATAÇÃO E ORGANIZAÇÃO
+## 5. FORMATAÇÃO E ORGANIZAÇÃO
 
 Organize o texto em formato TXT simples, limpo e agradável para leitura.
 
 Siga estas regras:
 
-- Título do livro no início;
-- Nome do autor logo abaixo;
-- Sumário completo em seguida;
-- Capítulos organizados em ordem;
+- Preserve o título do livro e o nome do autor.
+- Preserve o sumário completo.
+- Mantenha a sequência original do sumário, da história e das notas, conforme aparecem no PDF.
+- Mantenha os capítulos organizados na ordem original.
+- Destaque visualmente títulos de capítulos e subdivisões sem alterar seus nomes.
+- Separe adequadamente títulos, subtítulos e parágrafos.
+- Una linhas que foram quebradas artificialmente pela extração do PDF.
+- Preserve as quebras de parágrafo reais.
+- Mantenha as notas no ponto em que aparecem na sequência do documento.
+- Não crie seções novas para deslocar ou agrupar notas.
+- Não acrescente comentários, explicações, relatórios ou observações ao TXT final.
+
+## 6. CONFERÊNCIA COM O PDF
+
+Utilize o PDF como referência para conferir:
+
+- Se o texto extraído contém todos os capítulos;
+- Se a ordem dos capítulos foi preservada;
+- Se o sumário corresponde aos capítulos e títulos presentes na obra;
+- Se as notas e suas chamadas foram preservadas;
+- Se números sobrescritos foram identificados corretamente;
+- Se não houve perda de parágrafos, frases ou trechos durante a extração;
+- Se elementos removidos eram realmente resíduos de paginação ou digitalização.
+
+Não invente conteúdo para corrigir diferenças entre o TXT e o PDF. Preserve o texto disponível e não altere trechos cuja leitura seja incerta.
+
+## 7. RESULTADO FINAL
+
+Entregue somente o arquivo TXT limpo e formatado.
+
+Não gere relatórios de conferência, listas de notas, resumos das alterações, comentários adicionais ou arquivos complementares.
+
+O resultado deve conter apenas o conteúdo do livro, preservado e organizado conforme as instruções acima.
