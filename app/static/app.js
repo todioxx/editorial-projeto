@@ -72,6 +72,8 @@ async function generate(id) {
     $("#metadataAuthor").value = project.author || "";
     $("#metadataSubtitle").value = project.subtitle || "";
     $("#metadataYear").value = project.year || "";
+    $("#metadataPreface").value = project.preface || "";
+    switchEditorTab("book");
     metadataDialog.showModal();
   } catch {
     toast("Não foi possível carregar os dados do projeto.");
@@ -85,7 +87,8 @@ $("#metadataForm").addEventListener("submit", async (event) => {
     title: $("#metadataTitle").value.trim(),
     author: $("#metadataAuthor").value.trim(),
     subtitle: $("#metadataSubtitle").value.trim(),
-    year: $("#metadataYear").value.trim()
+    year: $("#metadataYear").value.trim(),
+    preface: $("#metadataPreface").value.trim()
   };
   if (!payload.title || !payload.author) {
     toast("Preencha o título e o nome do autor.");
@@ -114,6 +117,22 @@ $("#metadataForm").addEventListener("submit", async (event) => {
   }
 });
 loadProjects();
+
+
+function switchEditorTab(tab) {
+  document.querySelectorAll(".editor-tab").forEach(button => {
+    const selected = button.dataset.tab === tab;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-selected", String(selected));
+  });
+  document.querySelectorAll(".editor-panel").forEach(panel => {
+    panel.hidden = panel.id !== (tab === "preface" ? "prefacePanel" : "bookPanel");
+    panel.classList.toggle("active", !panel.hidden);
+  });
+}
+document.querySelectorAll(".editor-tab").forEach(button => {
+  button.addEventListener("click", () => switchEditorTab(button.dataset.tab));
+});
 
 
 function switchEditorTab(tab) {
