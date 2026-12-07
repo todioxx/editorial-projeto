@@ -1,0 +1,27 @@
+{
+  "edition_name": "Editorial Engine",
+  "page": {
+    "format": "A5",
+    "width_mm": 148,
+    "height_mm": 210,
+    "margins_mm": {
+      "top": 20,
+      "bottom": 20,
+      "inner": 20,
+      "outer": 17
+    }
+  },
+  "typography": {
+    "family": "EB Garamond",
+    "body_size_pt": 11.5,
+    "body_leading_pt": 14,
+    "footnote_size_pt": 8.5,
+    "chapter_size_pt": 18,
+    "running_header_size_pt": 7
+  },
+  "colors": {
+    "ink": "#24211D",
+    "accent": "#A74726",
+    "paper": "#FBF9F4"
+  }
+}

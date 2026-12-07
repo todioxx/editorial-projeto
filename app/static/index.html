@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editorial Engine</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand-mark">E</div>
+    <div class="brand">
+      <strong>EDITORIAL</strong>
+      <span>ENGINE · 0.1</span>
+    </div>
+    <nav>
+      <a class="active" href="#"><span>▦</span> Estúdio</a>
+      <a href="#projects"><span>▤</span> Projetos</a>
+      <a href="#workflow"><span>◈</span> Produção</a>
+      <a href="#settings"><span>⚙</span> Configurações</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <span class="status-dot"></span> Ambiente local
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div><span class="eyebrow">AMBIENTE DE PRODUÇÃO</span><h1>Estúdio editorial</h1></div>
+      <div class="top-pill"><span class="status-dot"></span> Sistema operacional</div>
+    </header>
+
+    <section class="welcome">
+      <div>
+        <span class="eyebrow light">PUBLICAÇÃO DIGITAL · A5</span>
+        <h2>Uma obra.<br><em>Uma identidade.</em></h2>
+        <p>Organize o conteúdo, estabeleça os padrões editoriais e transforme textos em edições cuidadosamente diagramadas.</p>
+        <button class="primary" id="newProjectBtn">＋ Novo projeto</button>
+      </div>
+      <div class="book-art" aria-label="Representação de um livro">
+        <div class="book-cover">
+          <div class="cover-rule"></div>
+          <span class="cover-small">COLEÇÃO EDITORIAL</span>
+          <div class="cover-title">A arte<br>de editar</div>
+          <div class="cover-ornament">✳</div>
+          <div class="cover-author">EDITORIAL ENGINE</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics">
+      <article><span>FORMATO PADRÃO</span><strong>A5</strong><small>148 × 210 mm</small></article>
+      <article><span>TIPOGRAFIA</span><strong>EB Garamond</strong><small>Família principal</small></article>
+      <article><span>ARMAZENAMENTO</span><strong>Local</strong><small>Arquivos no computador</small></article>
+    </section>
+
+    <section class="projects" id="projects">
+      <div class="section-heading"><div><span class="eyebrow">BIBLIOTECA</span><h2>Seus projetos</h2></div><button class="secondary" id="refreshBtn">Atualizar</button></div>
+      <div id="projectList" class="project-list"><div class="empty">Carregando projetos...</div></div>
+    </section>
+
+    <section class="workflow" id="workflow">
+      <span class="eyebrow">FLUXO DE TRABALHO</span>
+      <div class="steps">
+        <div><b>01</b><strong>Importar</strong><small>Texto original</small></div>
+        <div><b>02</b><strong>Configurar</strong><small>Identidade visual</small></div>
+        <div><b>03</b><strong>Diagramar</strong><small>Composição A5</small></div>
+        <div><b>04</b><strong>Exportar</strong><small>PDF de prova</small></div>
+      </div>
+    </section>
+    <footer>EDITORIAL ENGINE <span>VERSÃO 0.1.0 · EXECUÇÃO LOCAL</span></footer>
+  </main>
+
+  <dialog id="projectDialog">
+    <form id="projectForm">
+      <div class="dialog-head"><span class="eyebrow">NOVO PROJETO</span><button type="button" class="close" id="closeDialog">×</button></div>
+      <h2>Criar uma edição</h2>
+      <label>Título da obra<input id="titleInput" required maxlength="180" placeholder="Ex.: Dom Casmurro"></label>
+      <label>Autor<input id="authorInput" maxlength="180" placeholder="Ex.: Machado de Assis"></label>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button class="primary" type="submit">Criar projeto</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
