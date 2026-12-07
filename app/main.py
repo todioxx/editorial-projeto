@@ -89,24 +89,19 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
 
 
 def analyze_text_content(source_text: str, sections: list[dict] | None = None) -> dict:
-    """Return text statistics and conservative structural detection results."""
+    """Return objective text statistics and manually registered section counts."""
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", source_text) if p.strip()]
     lines = [line.strip() for line in source_text.splitlines() if line.strip()]
-    detected = sections if sections is not None else detect_sections(source_text)
-    chapters = [item for item in detected if item.get("kind") == "chapter"]
+    registered = sections or []
     return {
         "characters": len(source_text),
         "words": len(re.findall(r"\b[\wÀ-ÿ'-]+\b", source_text)),
         "paragraphs": len(paragraphs),
         "nonempty_lines": len(lines),
-        "chapters": len(chapters),
-        "chapter_samples": [item["title"] for item in chapters[:8]],
-        "sections": detected,
-        "section_count": len(detected),
-        "review_count": sum(1 for item in detected if float(item.get("confidence", 0)) < 0.8),
+        "chapters": sum(1 for item in registered if item.get("kind") == "chapter"),
+        "section_count": len(registered),
         "has_text": bool(source_text.strip()),
-        "metadata_detected": False,
-        "notice": "A estrutura foi detectada automaticamente. Confira os itens com menor confiança antes de gerar o PDF.",
+        "notice": "A identificação e a classificação de capítulos e seções são feitas manualmente no mapa estrutural do projeto.",
     }
 
 
@@ -116,16 +111,6 @@ def get_project_structure(project_id: int):
     if not project:
         raise HTTPException(404, "Projeto não encontrado.")
     return {"sections": get_project_sections(project_id), "characters": len(project.get("source_text", ""))}
-
-
-@app.post("/api/projects/{project_id}/structure/analyze")
-def reanalyze_project_structure(project_id: int):
-    project = get_project(project_id)
-    if not project:
-        raise HTTPException(404, "Projeto não encontrado.")
-    detected = detect_sections(project.get("source_text", ""))
-    saved = replace_project_sections(project_id, detected)
-    return {"sections": saved, "message": "Estrutura reanalisada. As revisões anteriores foram substituídas."}
 
 
 @app.put("/api/projects/{project_id}/structure")
@@ -158,8 +143,7 @@ def update_project_structure(project_id: int, payload: StructureUpdate):
     for index, section in enumerate(sections):
         section["end_offset"] = sections[index + 1]["start_offset"] if index + 1 < len(sections) else source_length
         section["confirmed"] = True
-        if section.get("origin") != "automatic":
-            section["origin"] = "manual"
+        section["origin"] = "manual"
     saved = replace_project_sections(project_id, sections)
     return {"sections": saved, "message": "Estrutura editorial salva."}
 
@@ -170,10 +154,6 @@ def project_analysis(project_id: int):
     if not project:
         raise HTTPException(404, "Projeto não encontrado.")
     sections = get_project_sections(project_id)
-    if not sections and project.get("source_text", "").strip():
-        sections = detect_sections(project["source_text"])
-        replace_project_sections(project_id, sections)
-        sections = get_project_sections(project_id)
     return analyze_text_content(project.get("source_text", ""), sections)
 
 
@@ -249,10 +229,6 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
     project_dir.mkdir(parents=True, exist_ok=True)
     output = project_dir / "prova_editorial.pdf"
     structure = get_project_sections(project_id)
-    if not structure:
-        structure = detect_sections(project["source_text"])
-        replace_project_sections(project_id, structure)
-        structure = get_project_sections(project_id)
     make_pdf(
         title, author, project["source_text"], output,
         subtitle=metadata.subtitle, year=metadata.year, preface=metadata.preface,
