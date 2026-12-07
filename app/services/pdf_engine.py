@@ -158,7 +158,7 @@ def _draw_minimal_ornament(canvas, page_width: float, y: float, accent,
     canvas.restoreState()
 
 
-def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = "", preface: str = "", genre: str = "", edition_note: str = "", audience: str = "", organization: str = "Projeto Editorial", edition_date: str = ""):
+def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = "", preface: str = "", genre: str = "", edition_note: str = "", audience: str = "", organization: str = "Projeto Editorial", edition_date: str = "", sections: list[dict] | None = None):
     """Generate a proof PDF with Folha de apresentação on page 2 and Folha de ficha técnica on page 3."""
     config = load_editorial_config()
     page = config["page"]
@@ -359,16 +359,46 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             story.append(Paragraph(clean_paragraph(paragraph), body_style))
         story.append(PageBreak())
 
-    paragraphs = [
-        paragraph.strip()
-        for paragraph in re.split(r"\n\s*\n", source_text)
-        if paragraph.strip()
-    ]
-    for paragraph in paragraphs:
-        if paragraph.upper().startswith(("CAPÍTULO ", "CAPITULO ")):
-            story.append(Paragraph(clean_paragraph(paragraph), chapter_style))
+    # Compose paragraphs while replacing detected source headings with the
+    # reviewed editorial titles. Offsets always refer to the untouched TXT.
+    section_by_offset = {
+        int(item["start_offset"]): item
+        for item in (sections or [])
+        if item.get("kind") in {
+            "chapter", "part", "preface", "afterword", "introduction",
+            "dedication", "epigraph", "summary"
+        }
+    }
+    paragraphs = []
+    current_lines = []
+    offset = 0
+
+    def flush_body_paragraph():
+        if current_lines:
+            paragraph_text = " ".join(part.strip() for part in current_lines if part.strip())
+            if paragraph_text:
+                paragraphs.append(("body", paragraph_text))
+            current_lines.clear()
+
+    for raw_line in source_text.splitlines(keepends=True):
+        line = raw_line.rstrip("\r\n")
+        heading_offset = offset + len(line) - len(line.lstrip())
+        section = section_by_offset.get(heading_offset)
+        if section:
+            flush_body_paragraph()
+            paragraphs.append((section.get("kind", "chapter"), section["title"]))
+        elif line.strip():
+            current_lines.append(line)
         else:
+            flush_body_paragraph()
+        offset += len(raw_line)
+    flush_body_paragraph()
+
+    for kind, paragraph in paragraphs:
+        if kind == "body":
             story.append(Paragraph(clean_paragraph(paragraph), body_style))
+        else:
+            story.append(Paragraph(clean_paragraph(paragraph), chapter_style))
 
     if not paragraphs:
         story.append(Paragraph("Nenhum texto foi importado.", body_style))
