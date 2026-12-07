@@ -152,9 +152,7 @@ async function openStructureEditor(projectId) {
   } catch (error) { toast(error.message); }
 }
 function updateStructureSummary() {
-  $("#structureSummary").innerHTML = '<strong>' + activeStructure.length + '</strong> seções cadastradas · ' +
-    activeStructure.filter(item => item.kind === "chapter").length + ' capítulos · ' +
-    ' estrutura cadastrada manualmente';
+  $("#structureSummary").innerHTML = '<strong>' + activeStructure.length + '</strong> seções cadastradas manualmente · ' + activeStructure.filter(item => item.kind === "chapter").length + ' capítulos.';
 }
 function collectStructureRows() {
   return Array.from($("#structureList").querySelectorAll(".structure-row")).map(row => {
@@ -164,7 +162,6 @@ function collectStructureRows() {
       kind:row.querySelector('[data-field="kind"]').value,
       start_offset:Number(row.querySelector('[data-field="start_offset"]').value),
       end_offset:Number(original.end_offset || 0),
-      confidence:Number(original.confidence || 1),
       origin:original.origin || "manual",
       confirmed:true,
       line_number:Number(original.line_number || 0)
@@ -243,7 +240,7 @@ $("#addStructureSection").addEventListener("click", () => {
   }
   activeStructure.push({
     title:title,kind:$("#newSectionKind").value,start_offset:position,end_offset:position,
-    confidence:1,origin:"manual",confirmed:true,line_number:0
+    origin:"manual",confirmed:true,line_number:0
   });
   activeStructure.sort((a,b) => Number(a.start_offset) - Number(b.start_offset));
   $("#newSectionTitle").value = "";
