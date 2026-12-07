@@ -53,40 +53,36 @@ def register_fonts(config: dict) -> str:
     return regular_name
 
 
-def format_book_title(title: str) -> str:
-    """Normalize a book title to sentence case: capitalize only its first word."""
-    words = title.strip().split()
-    if not words:
-        return ""
-
-    def lower_word(word: str) -> str:
-        parts = word.split("-")
-        return "-".join(part.lower() for part in parts)
-
-    first = words[0].split("-")
-    first[0] = first[0][:1].upper() + first[0][1:].lower()
-    words[0] = "-".join(first)
-    return " ".join([words[0], *(lower_word(word) for word in words[1:])])
-
-def format_author_name(author: str) -> str:
-    """Format a person's name in Portuguese name case, preserving lowercase particles."""
+def _format_editorial_name(value: str) -> str:
+    """Apply title case while keeping Portuguese prepositions and conjunctions lowercase."""
     particles = {
-        "da", "das", "de", "do", "dos", "e", "del", "della",
+        "a", "as", "o", "os", "da", "das", "de", "do", "dos", "e",
+        "em", "na", "nas", "no", "nos", "por", "com", "del", "della",
         "di", "du", "van", "von",
     }
-
-    def format_word(word: str) -> str:
-        parts = word.split("-")
-        formatted = []
-        for index, part in enumerate(parts):
+    words = value.strip().split()
+    formatted_words = []
+    for word_index, word in enumerate(words):
+        hyphen_parts = word.split("-")
+        formatted_parts = []
+        for part_index, part in enumerate(hyphen_parts):
             lower = part.lower()
-            if index == 0 and lower in particles:
-                formatted.append(lower)
+            if (word_index > 0 or part_index > 0) and lower in particles:
+                formatted_parts.append(lower)
             else:
-                formatted.append(lower[:1].upper() + lower[1:])
-        return "-".join(formatted)
+                formatted_parts.append(lower[:1].upper() + lower[1:])
+        formatted_words.append("-".join(formatted_parts))
+    return " ".join(formatted_words)
 
-    return " ".join(format_word(word) for word in author.strip().split())
+
+def format_book_title(title: str) -> str:
+    """Format a book title in editorial title case, preserving lowercase particles."""
+    return _format_editorial_name(title)
+
+
+def format_author_name(author: str) -> str:
+    """Format an author's name using the same editorial capitalization as book titles."""
+    return _format_editorial_name(author)
 
 
 def clean_paragraph(text: str) -> str:
@@ -224,7 +220,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             )
 
         _draw_centered(
-            canvas, author.upper(), y_position("author_y", 0.625), font,
+            canvas, format_author_name(author), y_position("author_y", 0.625), font,
             float(typography.get("author_size_pt", 10)), accent, page_width,
             char_space=float(title_page.get("author_char_space", 2.2))
         )
