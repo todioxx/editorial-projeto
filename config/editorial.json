@@ -1,5 +1,6 @@
 {
-  "edition_name": "Editorial Engine",
+  "edition_name": "Projeto Editorial",
+  "edition_label": "EDIÇÃO DE TRABALHO",
   "page": {
     "format": "A5",
     "width_mm": 148,
@@ -17,11 +18,32 @@
     "body_leading_pt": 14,
     "footnote_size_pt": 8.5,
     "chapter_size_pt": 18,
-    "running_header_size_pt": 7
+    "running_header_size_pt": 7,
+    "title_size_pt": 22,
+    "author_size_pt": 10,
+    "small_size_pt": 8,
+    "paragraph_indent_mm": 5,
+    "paragraph_space_after_mm": 4
+  },
+  "fonts": {
+    "regular": "EBGaramond-Regular.ttf",
+    "italic": "EBGaramond-Italic.ttf",
+    "semibold": "EBGaramond-SemiBold.ttf"
   },
   "colors": {
     "ink": "#24211D",
-    "accent": "#A74726",
-    "paper": "#FBF9F4"
+    "accent": "#8A8068",
+    "secondary": "#88847D",
+    "paper": "#FFFFFF"
+  },
+  "ornament": {
+    "style": "minimal",
+    "line_weight_pt": 0.5,
+    "symbol": "diamond"
+  },
+  "pagination": {
+    "front_matter": "roman",
+    "main_matter": "arabic",
+    "hide_cover_number": true
   }
 }
