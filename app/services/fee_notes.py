@@ -30,6 +30,7 @@ def extract_fee_notes(
     structural_offsets = {int(value) for value in (section_offsets or [])}
     offset = 0
     notes_start_offset: int | None = None
+    removed_ranges: list[tuple[int, int]] = []
 
     def flush_note():
         nonlocal current_id, current_lines
@@ -50,7 +51,10 @@ def extract_fee_notes(
         # heading itself remains in the narrative and keeps its saved offset.
         if in_notes and notes_start_offset is not None and line_start in structural_offsets:
             flush_note()
+            if notes:
+                removed_ranges.append((notes_start_offset, line_start))
             in_notes = False
+            notes_start_offset = None
 
         if stripped == NOTES_START:
             if in_notes:
@@ -88,6 +92,8 @@ def extract_fee_notes(
         offset += len(raw_line)
 
     flush_note()
+    if in_notes and notes_start_offset is not None and notes:
+        removed_ranges.append((notes_start_offset, offset))
     body_text = "".join(body_lines)
     preamble = "".join(preamble_lines).strip()
     if not notes and preamble:
@@ -122,6 +128,7 @@ def extract_fee_notes(
         "reference_counts": dict(reference_counts),
         "warnings": warnings,
         "has_notes": bool(notes),
+        "removed_ranges": removed_ranges,
     }
 
 
