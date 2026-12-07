@@ -2,6 +2,7 @@ const $ = (s) => document.querySelector(s);
 const dialog = $("#projectDialog");
 const metadataDialog = $("#metadataDialog");
 let activeProjectId = null;
+let activeProjectPreface = "";
 const toast = (message) => {
   const el = $("#toast"); el.textContent = message; el.classList.add("show");
   setTimeout(() => el.classList.remove("show"), 2600);
@@ -72,7 +73,7 @@ async function generate(id) {
     $("#metadataAuthor").value = project.author || "";
     $("#metadataSubtitle").value = project.subtitle || "";
     $("#metadataYear").value = project.year || "";
-    $("#metadataPreface").value = project.preface || "";
+    activeProjectPreface = project.preface || "";
     $("#metadataGenre").value = project.genre || "";
     $("#metadataEditionNote").value = project.edition_note || project.edition_note_suggestion || "";
     $("#metadataAudience").value = project.audience || "";
@@ -93,7 +94,7 @@ $("#metadataForm").addEventListener("submit", async (event) => {
     author: $("#metadataAuthor").value.trim(),
     subtitle: $("#metadataSubtitle").value.trim(),
     year: $("#metadataYear").value.trim(),
-    preface: $("#metadataPreface").value.trim(),
+    preface: activeProjectPreface,
     genre: $("#metadataGenre").value.trim(),
     edition_note: $("#metadataEditionNote").value.trim(),
     audience: $("#metadataAudience").value.trim(),
@@ -136,7 +137,7 @@ function switchEditorTab(tab) {
     button.setAttribute("aria-selected", String(selected));
   });
   document.querySelectorAll(".editor-panel").forEach(panel => {
-    panel.hidden = panel.id !== (tab === "preface" ? "prefacePanel" : tab === "technical" ? "technicalPanel" : "bookPanel");
+    panel.hidden = panel.id !== (tab === "technical" ? "technicalPanel" : "bookPanel");
     panel.classList.toggle("active", !panel.hidden);
   });
 }
