@@ -8,6 +8,9 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = ROOT / "config" / "editorial.json"
+TEMPLATES_DIR = ROOT / "config" / "templates"
+
+ALLOWED_TEMPLATES = {"presentation", "technical_sheet", "summary", "preface", "main_text"}
 
 
 class EditorialConfigError(ValueError):
@@ -98,3 +101,26 @@ def load_editorial_config(path: Path | None = None) -> dict[str, Any]:
     config.setdefault("edition_name", "Projeto Editorial")
     config["fonts"] = fonts
     return config
+
+
+
+def load_template_config(name: str) -> dict[str, Any]:
+    """Load one independent page-template configuration by its registered name."""
+    if name not in ALLOWED_TEMPLATES:
+        raise EditorialConfigError(f"Modelo editorial desconhecido: {name}")
+    template_path = TEMPLATES_DIR / f"{name}.json"
+    try:
+        template = json.loads(template_path.read_text(encoding="utf-8-sig"))
+    except FileNotFoundError as exc:
+        raise EditorialConfigError(
+            f"Configuração do modelo '{name}' não encontrada: {template_path}"
+        ) from exc
+    except json.JSONDecodeError as exc:
+        raise EditorialConfigError(
+            f"JSON inválido no modelo '{name}', linha {exc.lineno}, coluna {exc.colno}."
+        ) from exc
+    if not isinstance(template, dict) or template.get("model") != name:
+        raise EditorialConfigError(
+            f"A configuração do modelo '{name}' possui identificação inválida."
+        )
+    return template
