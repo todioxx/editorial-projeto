@@ -57,6 +57,14 @@ def init_db():
             )
         """)
         con.execute("""
+            CREATE TABLE IF NOT EXISTS project_page_element_edits (
+                project_id INTEGER PRIMARY KEY,
+                edits_json TEXT NOT NULL DEFAULT '[]',
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
+            )
+        """)
+        con.execute("""
             CREATE TABLE IF NOT EXISTS project_sections (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 project_id INTEGER NOT NULL,
@@ -147,6 +155,7 @@ def save_source(project_id: int, text: str):
             (text, project_id)
         )
         con.execute("DELETE FROM project_page_layouts WHERE project_id = ?", (project_id,))
+        con.execute("DELETE FROM project_page_element_edits WHERE project_id = ?", (project_id,))
         con.commit()
         if cur.rowcount == 0:
             raise ValueError("Projeto não encontrado.")
@@ -160,6 +169,7 @@ def save_project_content(project_id: int, text: str):
             (text, project_id),
         )
         con.execute("DELETE FROM project_page_layouts WHERE project_id = ?", (project_id,))
+        con.execute("DELETE FROM project_page_element_edits WHERE project_id = ?", (project_id,))
         con.commit()
         if cur.rowcount == 0:
             raise ValueError("Projeto não encontrado.")
@@ -200,6 +210,7 @@ def replace_project_sections(project_id: int, sections: list[dict]) -> list[dict
             raise ValueError("Projeto não encontrado.")
         con.execute("DELETE FROM project_sections WHERE project_id = ?", (project_id,))
         con.execute("DELETE FROM project_page_layouts WHERE project_id = ?", (project_id,))
+        con.execute("DELETE FROM project_page_element_edits WHERE project_id = ?", (project_id,))
         for section in sections:
             con.execute(
                 """INSERT INTO project_sections
@@ -252,6 +263,15 @@ def duplicate_project(project_id: int) -> int:
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (new_id, *section),
             )
+        existing_edits = con.execute(
+            "SELECT edits_json FROM project_page_element_edits WHERE project_id = ?",
+            (project_id,),
+        ).fetchone()
+        if existing_edits:
+            con.execute(
+                "INSERT INTO project_page_element_edits (project_id, edits_json) VALUES (?, ?)",
+                (new_id, existing_edits[0]),
+            )
         con.commit()
         return new_id
 
@@ -259,6 +279,8 @@ def duplicate_project(project_id: int) -> int:
 def delete_project(project_id: int) -> bool:
     with sqlite3.connect(DB_PATH) as con:
         con.execute("DELETE FROM project_sections WHERE project_id = ?", (project_id,))
+        con.execute("DELETE FROM project_page_element_edits WHERE project_id = ?", (project_id,))
+        con.execute("DELETE FROM project_page_layouts WHERE project_id = ?", (project_id,))
         cur = con.execute("DELETE FROM projects WHERE id = ?", (project_id,))
         con.commit()
         return cur.rowcount > 0
@@ -284,5 +306,39 @@ def save_project_page_layout(project_id: int, layout: list[dict]):
                ON CONFLICT(project_id) DO UPDATE SET
                layout_json = excluded.layout_json, updated_at = CURRENT_TIMESTAMP""",
             (project_id, json.dumps(layout, ensure_ascii=False)),
+        )
+        con.commit()
+
+
+
+def get_project_page_element_edits(project_id: int) -> list[dict]:
+    with sqlite3.connect(DB_PATH) as con:
+        row = con.execute(
+            "SELECT edits_json FROM project_page_element_edits WHERE project_id = ?",
+            (project_id,),
+        ).fetchone()
+        return json.loads(row[0]) if row else []
+
+
+def save_project_page_element_edits(project_id: int, edits: list[dict]):
+    with sqlite3.connect(DB_PATH) as con:
+        exists = con.execute("SELECT 1 FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not exists:
+            raise ValueError("Projeto não encontrado.")
+        con.execute(
+            """INSERT INTO project_page_element_edits (project_id, edits_json, updated_at)
+               VALUES (?, ?, CURRENT_TIMESTAMP)
+               ON CONFLICT(project_id) DO UPDATE SET
+               edits_json = excluded.edits_json, updated_at = CURRENT_TIMESTAMP""",
+            (project_id, json.dumps(edits, ensure_ascii=False)),
+        )
+        con.commit()
+
+
+def clear_project_page_element_edits(project_id: int):
+    with sqlite3.connect(DB_PATH) as con:
+        con.execute(
+            "DELETE FROM project_page_element_edits WHERE project_id = ?",
+            (project_id,),
         )
         con.commit()
