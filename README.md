@@ -51,6 +51,16 @@ As fontes EB Garamond devem ser colocadas em `fonts/` conforme os nomes configur
 - `tests/`: testes automatizados.
 - `workspace/`: arquivos locais e PDFs gerados.
 
+## Estrutura automática do livro
+
+Na versão 0.3, a importação de TXT detecta capítulos, partes e divisões editoriais conhecidas. A estrutura é salva separadamente dos metadados do livro, pode ser revisada na interface e é utilizada na composição dos títulos no PDF.
+
+Consulte [Detecção e revisão da estrutura](docs/DETECCAO_E_REVISAO_DA_ESTRUTURA.md) para conhecer os padrões, os níveis de confiança e as limitações do detector.
+
+Execute os testes com:
+
+    python -m unittest discover -s tests -v
+
 ## Direção editorial
 
 Identidade literária minimalista, com tipografia serifada, ornamentação discreta e preservação da ortografia original dos textos.
