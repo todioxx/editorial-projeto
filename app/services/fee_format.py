@@ -67,8 +67,8 @@ def parse_fee_text(source_text: str) -> FEEParseResult:
             continue
 
         if pending_kind and stripped:
-            title = stripped[:240]
-            start_offset = output_length
+            title = stripped
+            start_offset = output_length + len(raw_line) - len(raw_line.lstrip())
             sections.append({
                 "title": title,
                 "kind": pending_kind,
