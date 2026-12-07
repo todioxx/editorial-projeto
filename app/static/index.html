@@ -1,113 +1,30 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Editorial Engine</title>
-  <link rel="stylesheet" href="/static/styles.css">
-</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#292821"><title>Editorial Engine</title><link rel="stylesheet" href="/static/styles.css"></head>
 <body>
-  <aside class="sidebar">
-    <div class="brand-mark">E</div>
-    <div class="brand">
-      <strong>EDITORIAL</strong>
-      <span>ENGINE · 0.1</span>
-    </div>
-    <nav>
-      <a class="active" href="#"><span>▦</span> Estúdio</a>
-      <a href="#projects"><span>▤</span> Projetos</a>
-      <a href="#workflow"><span>◈</span> Produção</a>
-      <a href="#settings"><span>⚙</span> Configurações</a>
-    </nav>
-    <div class="sidebar-bottom">
-      <span class="status-dot"></span> Ambiente local
-    </div>
+  <aside class="sidebar"><div class="brand-mark">E</div><div class="brand"><strong>EDITORIAL</strong><span>ENGINE · 0.2</span></div>
+    <nav aria-label="Navegação principal"><a class="active" href="#studio"><span>▦</span> Estúdio</a><a href="#projects"><span>▤</span> Projetos</a><a href="#workflow"><span>◈</span> Produção</a></nav>
+    <div class="sidebar-bottom"><span class="status-dot"></span> Ambiente local</div>
   </aside>
-
-  <main class="main">
-    <header class="topbar">
-      <div><span class="eyebrow">AMBIENTE DE PRODUÇÃO</span><h1>Estúdio editorial</h1></div>
-      <div class="top-pill"><span class="status-dot"></span> Sistema operacional</div>
-    </header>
-
-    <section class="welcome">
-      <div>
-        <span class="eyebrow light">PUBLICAÇÃO DIGITAL · A5</span>
-        <h2>Uma obra.<br><em>Uma identidade.</em></h2>
-        <p>Organize o conteúdo, estabeleça os padrões editoriais e transforme textos em edições cuidadosamente diagramadas.</p>
-        <button class="primary" id="newProjectBtn">＋ Novo projeto</button>
-      </div>
-      <div class="book-art" aria-label="Representação de um livro">
-        <div class="book-cover">
-          <div class="cover-rule"></div>
-          <span class="cover-small">COLEÇÃO EDITORIAL</span>
-          <div class="cover-title">A arte<br>de editar</div>
-          <div class="cover-ornament">✳</div>
-          <div class="cover-author">EDITORIAL ENGINE</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="metrics">
-      <article><span>FORMATO PADRÃO</span><strong>A5</strong><small>148 × 210 mm</small></article>
-      <article><span>TIPOGRAFIA</span><strong>EB Garamond</strong><small>Família principal</small></article>
-      <article><span>ARMAZENAMENTO</span><strong>Local</strong><small>Arquivos no computador</small></article>
-    </section>
-
-    <section class="projects" id="projects">
-      <div class="section-heading"><div><span class="eyebrow">BIBLIOTECA</span><h2>Seus projetos</h2></div><button class="secondary" id="refreshBtn">Atualizar</button></div>
-      <div id="projectList" class="project-list"><div class="empty">Carregando projetos...</div></div>
-    </section>
-
-    <section class="workflow" id="workflow">
-      <span class="eyebrow">FLUXO DE TRABALHO</span>
-      <div class="steps">
-        <div><b>01</b><strong>Importar</strong><small>Texto original</small></div>
-        <div><b>02</b><strong>Configurar</strong><small>Identidade visual</small></div>
-        <div><b>03</b><strong>Diagramar</strong><small>Composição A5</small></div>
-        <div><b>04</b><strong>Exportar</strong><small>PDF de prova</small></div>
-      </div>
-    </section>
-    <footer>EDITORIAL ENGINE <span>VERSÃO 0.1.0 · EXECUÇÃO LOCAL</span></footer>
+  <main class="main" id="studio">
+    <header class="topbar"><div><span class="eyebrow">AMBIENTE DE PRODUÇÃO</span><h1>Estúdio editorial</h1></div><div class="top-pill"><span class="status-dot"></span> Sistema operacional</div></header>
+    <section class="welcome"><div><span class="eyebrow light">PUBLICAÇÃO DIGITAL · A5</span><h2>Uma obra.<br><em>Uma identidade.</em></h2><p>Organize o conteúdo, confira a estrutura e transforme textos em edições cuidadosamente diagramadas.</p><button class="primary" id="newProjectBtn">＋ Novo projeto</button></div><div class="book-art" aria-label="Representação de um livro"><div class="book-cover"><div class="cover-rule"></div><span class="cover-small">COLEÇÃO EDITORIAL</span><div class="cover-title">A arte<br>de editar</div><div class="cover-ornament">✳</div><div class="cover-author">EDITORIAL ENGINE</div></div></div></section>
+    <section class="metrics" aria-label="Configurações padrão"><article><span>FORMATO PADRÃO</span><strong>A5</strong><small>148 × 210 mm</small></article><article><span>TIPOGRAFIA</span><strong>EB Garamond</strong><small>Família principal · fallback seguro</small></article><article><span>ARMAZENAMENTO</span><strong>Local</strong><small>Projetos e arquivos no computador</small></article></section>
+    <section class="projects" id="projects"><div class="section-heading"><div><span class="eyebrow">BIBLIOTECA</span><h2>Seus projetos</h2><p class="section-note">Abra uma edição para continuar de onde parou.</p></div><button class="secondary" id="refreshBtn">Atualizar</button></div><div id="projectList" class="project-list" aria-live="polite"><div class="empty">Carregando projetos...</div></div></section>
+    <section class="workflow" id="workflow"><span class="eyebrow">FLUXO DE TRABALHO</span><div class="steps"><div><b>01</b><strong>Importar</strong><small>Texto original</small></div><div><b>02</b><strong>Analisar</strong><small>Estrutura e integridade</small></div><div><b>03</b><strong>Configurar</strong><small>Dados da edição</small></div><div><b>04</b><strong>Revisar e exportar</strong><small>Prévia e PDF final</small></div></div></section>
+    <footer>EDITORIAL ENGINE <span>VERSÃO 0.2.0 · EXECUÇÃO LOCAL</span></footer>
   </main>
-
-  <dialog id="projectDialog">
-    <form id="projectForm">
-      <div class="dialog-head"><span class="eyebrow">NOVO PROJETO</span><button type="button" class="close" id="closeDialog">×</button></div>
-      <h2>Criar uma edição</h2>
-      <label>Título da obra<input id="titleInput" required maxlength="180" placeholder="Ex.: Dom Casmurro"></label>
-      <label>Autor<input id="authorInput" maxlength="180" placeholder="Ex.: Machado de Assis"></label>
-      <div class="dialog-actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button class="primary" type="submit">Criar projeto</button></div>
-    </form>
-  </dialog>
-  <dialog id="metadataDialog">
-    <form id="metadataForm">
-      <div class="dialog-head"><span class="eyebrow">INFORMAÇÕES DO LIVRO</span><button type="button" class="close" id="closeMetadataDialog">×</button></div>
-      <h2>Dados da edição</h2>
-      <div class="editor-tabs" role="tablist" aria-label="Seções da edição">
-        <button type="button" class="editor-tab active" data-tab="book" role="tab" aria-selected="true">Livro</button>
-        <button type="button" class="editor-tab" data-tab="technical" role="tab" aria-selected="false">Ficha técnica</button>
-      </div>
-      <section class="editor-panel active" id="bookPanel" role="tabpanel">
-        <p class="dialog-description">Informe o subtítulo que será utilizado na Folha de apresentação.</p>
-        <label>Subtítulo <small>Opcional</small><input id="metadataSubtitle" maxlength="240" placeholder="Subtítulo da edição"></label>
-      </section>
-      <section class="editor-panel" id="technicalPanel" role="tabpanel" hidden>
-        <p class="dialog-description">Os dados desta aba serão compartilhados pela Folha de apresentação (página 2) e pela Folha de ficha técnica (página 3). A sugestão de “Esta edição” pode ser editada livremente.</p>
-        <label>Título do livro <span class="required-mark">*</span><input id="metadataTitle" maxlength="180" placeholder="Ex.: Dom Casmurro"></label>
-        <label>Nome do autor <span class="required-mark">*</span><input id="metadataAuthor" maxlength="180" placeholder="Ex.: Machado de Assis"></label>
-        <label>Ano de publicação <small>Opcional</small><input id="metadataYear" maxlength="20" placeholder="Ex.: 1899"></label>
-        <label>Gênero literário <small>Confirme ou edite</small><input id="metadataGenre" maxlength="240" placeholder="Ex.: Romance · Realismo"></label>
-        <label>Esta edição <small>Sugestão automática e editável</small><textarea id="metadataEditionNote" rows="5" maxlength="4000" placeholder="Resumo dos procedimentos e características desta edição..."></textarea></label>
-        <label>Público <small>Preenchimento manual</small><input id="metadataAudience" maxlength="500" placeholder="Ex.: Estudantes e leitores de literatura clássica"></label>
-        <label>Organização de <small>Nome que aparecerá na Folha de apresentação e na ficha técnica</small><input id="metadataOrganization" maxlength="180" placeholder="Ex.: Anderson Abreu"></label>
-        <label>Data da edição <input id="metadataEditionDate" maxlength="40" placeholder="Ex.: 6 de dezembro de 2026"></label>
-        <p class="field-hint">A ficha técnica será diagramada como a terceira página do PDF. Campos sem conteúdo serão omitidos.</p>
-      </section>
-      <div class="dialog-actions"><button type="button" class="secondary" id="cancelMetadata">Cancelar</button><button class="primary" type="submit">Gerar PDF</button></div>
-    </form>
-  </dialog>
-  <div id="toast" class="toast" role="status"></div>
-  <script src="/static/app.js"></script>
-</body>
-</html>
+  <dialog id="projectDialog"><form id="projectForm"><div class="dialog-head"><span class="eyebrow">NOVO PROJETO</span><button type="button" class="close" id="closeDialog" aria-label="Fechar">×</button></div><h2>Criar uma edição</h2><p class="dialog-description">Comece identificando a obra. Você poderá completar os dados bibliográficos depois.</p><label>Título da obra<input id="titleInput" required maxlength="180" placeholder="Ex.: Dom Casmurro"></label><label>Autor <small>Opcional</small><input id="authorInput" maxlength="180" placeholder="Ex.: Machado de Assis"></label><div class="dialog-actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button class="primary" type="submit">Criar projeto</button></div></form></dialog>
+  <dialog id="metadataDialog" class="wide-dialog"><form id="metadataForm"><div class="dialog-head"><span class="eyebrow">INFORMAÇÕES DO LIVRO</span><button type="button" class="close" id="closeMetadataDialog" aria-label="Fechar">×</button></div><h2>Dados da edição</h2>
+    <div class="editor-tabs" role="tablist" aria-label="Seções da edição"><button type="button" class="editor-tab active" data-tab="book" role="tab" aria-selected="true">Livro</button><button type="button" class="editor-tab" data-tab="technical" role="tab" aria-selected="false">Ficha técnica</button></div>
+    <section class="editor-panel active" id="bookPanel" role="tabpanel"><p class="dialog-description">O subtítulo é utilizado na Folha de apresentação. Os demais dados bibliográficos ficam na aba Ficha técnica.</p><label>Subtítulo <small>Opcional</small><input id="metadataSubtitle" maxlength="240" placeholder="Subtítulo da edição"></label></section>
+    <section class="editor-panel" id="technicalPanel" role="tabpanel" hidden><p class="dialog-description">Os dados serão compartilhados pela Folha de apresentação (página 2) e pela Folha de ficha técnica (página 3). Campos opcionais vazios não aparecem no PDF.</p>
+      <div class="metadata-grid"><label>Título do livro <span class="required-mark">*</span><input id="metadataTitle" required maxlength="180" placeholder="Ex.: Dom Casmurro"></label><label>Nome do autor <small>Opcional</small><input id="metadataAuthor" maxlength="180" placeholder="Ex.: Machado de Assis"></label><label>Ano de publicação <small>Opcional</small><input id="metadataYear" maxlength="20" placeholder="Ex.: 1899"></label><label>Gênero literário <small>Confirme ou edite</small><input id="metadataGenre" maxlength="240" placeholder="Ex.: Romance · Realismo"></label><label class="full-field">Esta edição <small>Sugestão automática e editável</small><textarea id="metadataEditionNote" rows="4" maxlength="4000" placeholder="Resumo dos procedimentos e características desta edição..."></textarea></label><label class="full-field">Público <small>Preenchimento manual</small><input id="metadataAudience" maxlength="500" placeholder="Ex.: Estudantes e leitores de literatura clássica"></label><label>Organização de <small>Opcional</small><input id="metadataOrganization" maxlength="180" placeholder="Nome do responsável"></label><label>Data da edição <small>Opcional</small><input id="metadataEditionDate" maxlength="40" placeholder="Ex.: 6 de dezembro de 2026"></label></div>
+      <p class="field-hint">Título é o único dado obrigatório para salvar. O autor pode permanecer em branco quando não for conhecido.</p>
+    </section>
+    <div class="dialog-actions editor-actions"><button type="button" class="secondary" id="cancelMetadata">Fechar</button><span class="action-spacer"></span><button type="button" class="secondary" id="saveMetadataBtn">Salvar informações</button><button class="primary" type="submit">Gerar prévia</button></div>
+  </form></dialog>
+  <dialog id="previewDialog" class="preview-dialog"><div class="preview-head"><div><span class="eyebrow">REVISÃO DA EDIÇÃO</span><h2>Pré-visualização do PDF</h2><p id="previewStatus">Confira a composição antes de exportar.</p></div><button type="button" class="close" id="closePreview" aria-label="Fechar">×</button></div><iframe id="pdfPreview" title="Pré-visualização do livro em PDF"></iframe><div class="dialog-actions"><button type="button" class="secondary" id="backToMetadata">Voltar às informações</button><span class="action-spacer"></span><a class="primary button-link" id="downloadPdf" href="#" download>Exportar PDF</a></div></dialog>
+  <dialog id="analysisDialog"><div class="dialog-head"><span class="eyebrow">DIAGNÓSTICO DO TEXTO</span><button type="button" class="close" id="closeAnalysis" aria-label="Fechar">×</button></div><h2>Análise do arquivo</h2><div id="analysisContent"></div><div class="dialog-actions"><button type="button" class="primary" id="closeAnalysisAction">Entendi</button></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="/static/app.js"></script>
+</body></html>
