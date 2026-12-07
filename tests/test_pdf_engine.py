@@ -1,4 +1,4 @@
-from app.services.pdf_engine import _build_body_blocks, _chapter_toc_title
+from app.services.pdf_engine import _build_body_blocks, _chapter_toc_title, _strip_leading_source_toc
 
 
 def test_summary_uses_real_title_when_chapter_name_is_on_same_line():
@@ -66,3 +66,46 @@ def test_body_does_not_skip_next_section_when_chapter_has_no_separate_title():
         ("section_1", "Seção A", subsection),
         ("body", "Texto da seção.", None),
     ]
+
+
+
+def test_pdf_generation_cleanup_also_handles_legacy_imported_projects():
+    source = (
+        "A Arte da Guerra\n"
+        "Sun Tzu\n\n"
+        "SUMÁRIO\n"
+        "I — Planejando\n\n"
+        "CAPÍTULO I\n"
+        "Planejando\n"
+        "Texto do capítulo.\n"
+    )
+    chapter_offset = source.index("CAPÍTULO I")
+    sections = [{
+        "kind": "chapter",
+        "title": "CAPÍTULO I",
+        "start_offset": chapter_offset,
+        "end_offset": len(source),
+    }]
+
+    cleaned, adjusted = _strip_leading_source_toc(source, sections)
+
+    assert cleaned.startswith("CAPÍTULO I\nPlanejando")
+    assert adjusted[0]["start_offset"] == 0
+    assert adjusted[0]["end_offset"] == len(cleaned)
+    # The caller's stored section object is not mutated.
+    assert sections[0]["start_offset"] == chapter_offset
+
+
+def test_pdf_generation_cleanup_keeps_front_matter_before_dedication():
+    source = "Título\nSUMÁRIO\nI — Capítulo\nDEDICATÓRIA\nTexto.\n"
+    sections = [{
+        "kind": "dedication",
+        "title": "DEDICATÓRIA",
+        "start_offset": source.index("DEDICATÓRIA"),
+        "end_offset": len(source),
+    }]
+
+    cleaned, adjusted = _strip_leading_source_toc(source, sections)
+
+    assert cleaned == source
+    assert adjusted[0]["start_offset"] == sections[0]["start_offset"]
