@@ -223,6 +223,7 @@ def duplicate_project(project_id: int) -> int:
 
 def delete_project(project_id: int) -> bool:
     with sqlite3.connect(DB_PATH) as con:
+        con.execute("DELETE FROM project_sections WHERE project_id = ?", (project_id,))
         cur = con.execute("DELETE FROM projects WHERE id = ?", (project_id,))
         con.commit()
         return cur.rowcount > 0
