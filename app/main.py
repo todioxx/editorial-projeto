@@ -1,7 +1,7 @@
 from pathlib import Path
 import re
 import shutil
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, Query
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from app.database import (
@@ -193,8 +193,8 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
 
 
 @app.get("/api/projects/{project_id}/pdf")
-def download_pdf(project_id: int):
+def download_pdf(project_id: int, download: bool = Query(default=False)):
     path = WORKSPACE / f"project_{project_id}" / "prova_editorial.pdf"
     if not path.exists():
         raise HTTPException(404, "PDF ainda não foi gerado.")
-    return FileResponse(path, media_type="application/pdf", filename=f"projeto_{project_id}_prova.pdf")
+    return FileResponse(path, media_type="application/pdf", filename=f"projeto_{project_id}_prova.pdf", content_disposition_type="attachment" if download else "inline")
