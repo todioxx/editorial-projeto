@@ -258,7 +258,7 @@ function renderPageProperties() {
       '<label>Família tipográfica<select id="elementFont"><option value="tiro" '+(selected.font==="tiro"?"selected":"")+'>Serifada</option><option value="helv" '+(selected.font==="helv"?"selected":"")+'>Sem serifa</option><option value="cour" '+(selected.font==="cour"?"selected":"")+'>Monoespaçada</option></select></label>'+
       '<label>Alinhamento<select id="elementAlign"><option value="left" '+(selected.align==="left"?"selected":"")+'>Esquerda</option><option value="center" '+(selected.align==="center"?"selected":"")+'>Centralizado</option><option value="right" '+(selected.align==="right"?"selected":"")+'>Direita</option></select></label>'+
       '<button type="button" class="primary" id="saveTextElement">Aplicar aparência</button>'+
-      '<p class="field-hint">Para mudar as palavras, clique diretamente no texto da página. O novo conteúdo precisa caber na área definida.</p></div>';
+      '<p class="field-hint">Para mudar as palavras, clique diretamente no texto da página. A caixa aumenta automaticamente quando o texto precisa de mais espaço. Os blocos abaixo são reposicionados para evitar sobreposição.</p></div>';
   }
   $("#pageProperties").innerHTML='<div class="page-property-number">PÁGINA '+(selectedPreviewPage+1)+'</div><p>'+(page.blank?"Página manual em branco.":"Página original "+(page.source+1)+" da composição.")+'</p>'+editor+
     '<div class="page-actions-divider"></div><button type="button" class="secondary" id="propertyDuplicatePage">Duplicar página</button><button type="button" class="secondary" id="propertyInsertBlank">Inserir página em branco depois</button><button type="button" class="danger-button" id="propertyDeletePage">Excluir página</button>';
