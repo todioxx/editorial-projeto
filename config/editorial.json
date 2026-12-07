@@ -45,25 +45,5 @@
     "front_matter": "roman",
     "main_matter": "arabic",
     "hide_cover_number": true
-  },
-  "title_page": {
-    "subtitle": "Edição anotada, com prefácio e posfácio",
-    "organization": "",
-    "publisher": "PROJETO EDITORIAL",
-    "year": "2026",
-    "show_subtitle": true,
-    "show_organization": true,
-    "show_publisher": true,
-    "show_year": true,
-    "layout": {
-      "ornament_top_y": 0.805,
-      "title_y": 0.715,
-      "subtitle_y": 0.665,
-      "author_y": 0.625,
-      "ornament_bottom_y": 0.575,
-      "organization_y": 0.535,
-      "publisher_y": 0.425,
-      "year_y": 0.395
-    }
   }
 }
