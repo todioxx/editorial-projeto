@@ -1,4 +1,5 @@
 from app.services.fee_notes import extract_fee_notes, render_note_reference_markup
+from app.services.fee_format import VERSION_MARKER, parse_fee_text
 
 
 def test_extracts_endnotes_and_keeps_inline_reference_markers_in_body():
@@ -89,3 +90,21 @@ def test_malformed_empty_note_block_preserves_unclassified_text():
     assert "Texto sem marcador de nota." in result["body_text"]
     assert result["notes"] == []
     assert any("nenhuma nota válida" in item for item in result["warnings"])
+
+
+def test_fee_import_keeps_note_control_markers_for_pdf_generation():
+    source = (
+        VERSION_MARKER + "\\n"
+        "[[FEE:CHAPTER]]\\nCAPÍTULO I\\n"
+        "Texto,2[[FEE:NOTE_REF:2]].\\n"
+        "[[FEE:NOTES_START]]\\n"
+        "[[FEE:NOTE:2]]\\n2. Nota explicativa.\\n"
+    )
+
+    result = parse_fee_text(source)
+
+    assert result.detected is True
+    assert "[[FEE:CHAPTER]]" not in result.text
+    assert "[[FEE:NOTE_REF:2]]" in result.text
+    assert "[[FEE:NOTES_START]]" in result.text
+    assert "[[FEE:NOTE:2]]" in result.text
