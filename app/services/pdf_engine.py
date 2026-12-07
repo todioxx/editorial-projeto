@@ -53,7 +53,7 @@ def register_fonts(config: dict) -> str:
 
 def clean_paragraph(text: str) -> str:
     """Escape user text before passing it to ReportLab's paragraph parser."""
-    return escape(text.strip()).replace("\\n", "<br/>")
+    return escape(text.strip()).replace("\n", "<br/>")
 
 
 def _draw_centered(canvas, text: str, y: float, font: str, size: float,
@@ -225,7 +225,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path):
     story = [PageBreak()]
     paragraphs = [
         paragraph.strip()
-        for paragraph in re.split(r"\\n\\s*\\n", source_text)
+        for paragraph in re.split(r"\n\s*\n", source_text)
         if paragraph.strip()
     ]
     for paragraph in paragraphs:
