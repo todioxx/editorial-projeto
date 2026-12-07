@@ -10,11 +10,10 @@ from app.database import (
     clear_project_preface, get_project_sections, replace_project_sections,
 )
 from app.schemas import ProjectCreate, BookMetadata, StructureUpdate
-from app.services.chapter_detector import detect_sections
 from app.services.pdf_engine import make_pdf
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Editorial Engine", version="0.3.0")
+app = FastAPI(title="Editorial Engine", version="0.4.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
@@ -30,23 +29,15 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.3.0"}
+    return {"status": "ok", "version": "0.4.0"}
 
 
 def suggest_edition_note(source_text: str, preface: str = "") -> str:
-    """Create a lightweight, editable description without re-running full detection."""
-    chapter_matches = re.findall(
-        r"(?im)^\s*(?:CAP[IÍ]TULO|CHAPTER)\s+(?:[IVXLCDM]+|\d+)\b",
-        source_text,
-    )
-    parts = ["Texto-base integral preparado para composição editorial."]
-    if chapter_matches:
-        parts.append(f"Conteúdo organizado em {len(chapter_matches)} capítulos identificados.")
-    else:
-        parts.append("A estrutura de capítulos deverá ser conferida editorialmente.")
+    """Provide neutral editorial wording; chapter structure is always manual."""
+    parts = ["Texto-base preparado para composição editorial."]
     if preface.strip():
         parts.append("Inclui prefácio preparado para esta edição.")
-    parts.append("Revisão ortográfica, tradução e notas editoriais somente serão mencionadas quando essas etapas forem efetivamente realizadas.")
+    parts.append("Características como organização em capítulos, revisão, tradução e notas devem ser informadas após conferência editorial.")
     return " ".join(parts)
 
 
@@ -88,8 +79,8 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
         source_text = raw.decode("cp1252", errors="replace")
         encoding = "Windows-1252 (recuperação automática)"
     save_source(project_id, source_text)
-    detected_sections = detect_sections(source_text)
-    replace_project_sections(project_id, detected_sections)
+    # A troca do TXT invalida posições antigas. A estrutura será cadastrada manualmente.
+    replace_project_sections(project_id, [])
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
     (project_dir / "source.txt").write_text(source_text, encoding="utf-8")
