@@ -1,5 +1,4 @@
 from pathlib import Path
-from datetime import date
 import re
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse, FileResponse
@@ -34,7 +33,7 @@ def health():
 def suggest_edition_note(source_text: str, preface: str = "") -> str:
     """Create a cautious, editable description from facts detectable in the source."""
     chapter_matches = re.findall(
-        r"(?im)^\\s*(?:CAP[IÍ]TULO|CHAPTER)\\s+(?:[IVXLCDM]+|\\d+)\\b",
+        r"(?im)^\s*(?:CAP[IÍ]TULO|CHAPTER)\s+(?:[IVXLCDM]+|\d+)\b",
         source_text
     )
     parts = ["Texto-base integral preparado para composição editorial."]
@@ -57,6 +56,7 @@ def projects():
             item.get("edition_note", "").strip()
             or suggest_edition_note(item.get("source_text", ""), item.get("preface", ""))
         )
+        item.pop("source_text", None)
     return items
 
 
