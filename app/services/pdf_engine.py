@@ -23,6 +23,20 @@ from app.services.editorial_config import ROOT, load_editorial_config, load_temp
 FONT_DIR = ROOT / "fonts"
 
 
+def _chapter_toc_title(title: str, section: dict | None = None) -> str:
+    """Use the actual chapter name in the TOC, not the 'CAPÍTULO I' label."""
+    if section and section.get("summary_title"):
+        return str(section["summary_title"]).strip()
+    match = re.match(
+        r"^\\s*cap[ií]tulo\\s+(?:[ivxlcdm]+|\\d+)(?:\\s*º)?\\s*(?:[—–:.)-]\\s*)?(.*?)\\s*$",
+        title,
+        re.IGNORECASE,
+    )
+    if match and match.group(1).strip(" \\t—–-:.)"):
+        return match.group(1).strip(" \\t—–-:.)")
+    return title.strip()
+
+
 def _roman_numeral(number: int) -> str:
     """Convert a positive integer to an uppercase Roman numeral."""
     if number < 1:
@@ -228,9 +242,9 @@ def _draw_minimal_ornament(canvas, page_width: float, y: float, accent,
     canvas.restoreState()
 
 
-def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> list[tuple[str, str]]:
-    """Rebuild prose paragraphs without mistaking PDF line/page breaks for paragraphs."""
-    paragraphs: list[tuple[str, str]] = []
+def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> list[tuple[str, str, dict | None]]:
+    """Rebuild prose paragraphs and retain metadata for each structural heading."""
+    paragraphs: list[tuple[str, str, dict | None]] = []
     current_lines: list[str] = []
     offset = 0
 
@@ -240,7 +254,7 @@ def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> 
             paragraph_text = " ".join(part.strip() for part in current_lines if part.strip())
             paragraph_text = re.sub(r"\s+", " ", paragraph_text).strip()
             if paragraph_text:
-                paragraphs.append(("body", paragraph_text))
+                paragraphs.append(("body", paragraph_text, None))
             current_lines.clear()
 
     def ends_sentence(lines: list[str]) -> bool:
@@ -255,7 +269,7 @@ def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> 
         section = section_by_offset.get(heading_offset)
         if section:
             flush_body_paragraph()
-            paragraphs.append((section.get("kind", "chapter"), section["title"]))
+            paragraphs.append((section.get("kind", "chapter"), section["title"], section))
         elif line.strip():
             current_lines.append(line)
         elif current_lines and ends_sentence(current_lines):
@@ -552,7 +566,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     chapter_seen = False
     chapter_number = 0
     part_number = 0
-    for kind, paragraph in paragraphs:
+    for kind, paragraph, section in paragraphs:
         if kind == "body":
             story.append(Paragraph(clean_paragraph(paragraph), body_style))
         else:
@@ -565,7 +579,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             if kind == "chapter":
                 roman = _roman_numeral(chapter_number)
                 heading._toc_level = chapter_level
-                heading._toc_label = escape(f"{roman}. {paragraph}")
+                heading._toc_label = escape(f"{roman}. {_chapter_toc_title(paragraph, section)}")
                 heading._toc_key = f"editorial-chapter-{chapter_number}"
             elif kind == "part":
                 part_number += 1
