@@ -267,14 +267,17 @@ def _page_text_blocks(page) -> list[dict]:
         )
         source_font = str(first.get("font", "")).lower()
         font = "helv" if any(token in source_font for token in ("sans", "arial", "helvetica")) else "tiro"
+        bbox = [round(float(value), 2) for value in block["bbox"]]
+        centered = abs(((bbox[0] + bbox[2]) / 2) - (float(page.rect.width) / 2)) < 12
         result.append({
             "block_index": block_index,
             "text": text,
-            "bbox": [round(float(value), 2) for value in block["bbox"]],
+            "bbox": bbox,
+            "page_size": [float(page.rect.width), float(page.rect.height)],
             "font_size": round(float(first.get("size", 11)), 1),
             "font": font,
             "color": color,
-            "align": "left",
+            "align": "center" if centered else "left",
         })
     return result
 
@@ -303,9 +306,21 @@ def _validated_element_edit(raw: dict, valid_blocks: dict[int, dict]) -> dict:
     align = str(raw.get("align", "left"))
     if align not in EDITABLE_TEXT_ALIGNMENTS:
         raise ValueError("Alinhamento inválido.")
+    bbox = raw.get("bbox", valid_blocks[block_index]["bbox"])
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        raise ValueError("Posição ou dimensões do bloco inválidas.")
+    try:
+        bbox = [float(value) for value in bbox]
+    except (TypeError, ValueError):
+        raise ValueError("Posição ou dimensões do bloco inválidas.")
+    page_width, page_height = valid_blocks[block_index]["page_size"]
+    if (bbox[0] < 0 or bbox[1] < 0 or bbox[2] > page_width or bbox[3] > page_height
+            or bbox[2] - bbox[0] < 15 or bbox[3] - bbox[1] < 8):
+        raise ValueError("O elemento precisa permanecer dentro da página e ter dimensões válidas.")
     return {
         "source_page": int(raw.get("source_page", 0)),
         "block_index": block_index,
+        "bbox": [round(value, 2) for value in bbox],
         "text": text,
         "font_size": font_size,
         "font": font,
@@ -327,11 +342,13 @@ def _apply_page_element_edits(document, page_index: int, edits: list[dict]):
         block_index = int(edit["block_index"])
         if block_index not in blocks:
             raise ValueError("Um bloco de texto não existe mais na página. Gere uma nova prévia.")
-        normalized.append((edit, fitz.Rect(blocks[block_index]["bbox"])))
-    for _, rect in normalized:
-        page.add_redact_annot(rect, fill=(1, 1, 1), cross_out=False)
+        original_rect = fitz.Rect(blocks[block_index]["bbox"])
+        target_rect = fitz.Rect(edit.get("bbox", blocks[block_index]["bbox"]))
+        normalized.append((edit, original_rect, target_rect))
+    for _, original_rect, _ in normalized:
+        page.add_redact_annot(original_rect, fill=(1, 1, 1), cross_out=False)
     page.apply_redactions(images=0, graphics=0)
-    for edit, rect in normalized:
+    for edit, _, rect in normalized:
         if not edit["text"]:
             continue
         color = edit["color"].lstrip("#")
@@ -499,9 +516,11 @@ def get_page_text_elements(project_id: int, source_page: int):
         }
         for element in elements:
             original_text = element["text"]
+            original_bbox = element["bbox"]
             element.update(saved.get(element["block_index"], {}))
             element["source_page"] = source_page
             element["original_text"] = original_text
+            element["original_bbox"] = original_bbox
         return {"source_page": source_page, "width": width, "height": height, "elements": elements}
     except HTTPException:
         raise
