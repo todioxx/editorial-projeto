@@ -17,7 +17,7 @@ from reportlab.platypus import (
 )
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
-from app.services.editorial_config import ROOT, load_editorial_config
+from app.services.editorial_config import ROOT, load_editorial_config, load_template_config
 
 FONT_DIR = ROOT / "fonts"
 
@@ -165,7 +165,8 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     margins = page["margins_mm"]
     typography = config["typography"]
     palette = config["colors"]
-    title_page = config.get("title_page", {})
+    title_page = load_template_config("presentation")
+    technical_sheet = load_template_config("technical_sheet")
     layout = title_page.get("layout", {})
 
     font = register_fonts(config)
@@ -242,18 +243,18 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             float(typography.get("title_size_pt", 24)), ink, page_width
         )
 
-        subtitle_text = subtitle.strip() or title_page.get("subtitle", "Edição anotada, com prefácio e posfácio").strip()
-        if title_page.get("show_subtitle", True) and subtitle_text:
+        subtitle_text = subtitle.strip() or title_page.get("subtitle", "").strip()
+        if title_page.get("show", {}).get("subtitle", True) and subtitle_text:
             _draw_centered(
                 canvas, subtitle_text, y_position("subtitle_y", 0.665),
-                italic_font, float(title_page.get("subtitle_size_pt", 9)),
+                italic_font, float(title_page.get("typography", {}).get("subtitle_size_pt", 9)),
                 secondary, page_width
             )
 
         _draw_centered(
             canvas, format_author_name(author), y_position("author_y", 0.625), font,
             float(typography.get("author_size_pt", 10)), accent, page_width,
-            char_space=float(title_page.get("author_char_space", 2.2))
+            char_space=float(title_page.get("typography", {}).get("author_char_space", 2.2))
         )
 
         if ornament.get("style", "minimal") != "none":
@@ -263,67 +264,84 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             )
 
         organization_name = organization.strip()
-        if title_page.get("show_organization", True) and organization_name:
+        if title_page.get("show", {}).get("organization", True) and organization_name:
             organization_line = f"Organização de {organization_name}"
             _draw_centered(
                 canvas, organization_line, y_position("organization_y", 0.535),
-                font, float(title_page.get("organization_size_pt", 9)),
+                font, float(title_page.get("typography", {}).get("organization_size_pt", 9)),
                 ink, page_width
             )
 
         publisher = title_page.get("publisher", "").strip()
-        if title_page.get("show_publisher", True) and publisher:
+        if title_page.get("show", {}).get("publisher", True) and publisher:
             _draw_centered(
                 canvas, publisher, y_position("publisher_y", 0.425),
-                font, float(title_page.get("publisher_size_pt", 8)),
+                font, float(title_page.get("typography", {}).get("publisher_size_pt", 8)),
                 accent, page_width,
-                char_space=float(title_page.get("publisher_char_space", 2.5))
+                char_space=float(title_page.get("typography", {}).get("publisher_char_space", 2.5))
             )
 
         year_text = str(year).strip()
-        if title_page.get("show_year", True) and year_text:
+        if title_page.get("show", {}).get("year", True) and year_text:
             _draw_centered(
                 canvas, year_text, y_position("year_y", 0.395), font,
-                float(title_page.get("year_size_pt", 9)), secondary, page_width
+                float(title_page.get("typography", {}).get("year_size_pt", 9)), secondary, page_width
             )
         canvas.restoreState()
 
     # Page 1: cover placeholder. Page 2: presentation. Page 3: technical sheet.
     story = [PageBreak(), PageBreak()]
 
+    ficha_title = technical_sheet.get("title", {})
+    ficha_label = technical_sheet.get("label", {})
+    ficha_value = technical_sheet.get("value", {})
     ficha_title_style = ParagraphStyle(
         "TechnicalSheetTitle", parent=styles["Normal"], fontName=font,
-        fontSize=10, leading=14, alignment=TA_CENTER, textColor=accent,
-        spaceAfter=12 * mm
+        fontSize=float(ficha_title.get("font_size_pt", 10)),
+        leading=float(ficha_title.get("leading_pt", 14)),
+        alignment=TA_CENTER, textColor=accent,
+        spaceAfter=float(ficha_title.get("space_after_mm", 12)) * mm
     )
     ficha_label_style = ParagraphStyle(
         "TechnicalSheetLabel", parent=styles["Normal"], fontName=font,
-        fontSize=7.5, leading=9, textColor=accent, spaceBefore=0, spaceAfter=1.2 * mm
+        fontSize=float(ficha_label.get("font_size_pt", 7.5)),
+        leading=float(ficha_label.get("leading_pt", 9)),
+        textColor=accent, spaceBefore=0,
+        spaceAfter=float(ficha_label.get("space_after_mm", 1.2)) * mm
     )
     ficha_value_style = ParagraphStyle(
         "TechnicalSheetValue", parent=styles["Normal"], fontName=font,
-        fontSize=10.5, leading=13, textColor=ink, spaceAfter=4.2 * mm
+        fontSize=float(ficha_value.get("font_size_pt", 10.5)),
+        leading=float(ficha_value.get("leading_pt", 13)),
+        textColor=ink,
+        spaceAfter=float(ficha_value.get("space_after_mm", 4.2)) * mm
     )
-    ficha_fields = [
-        ("TÍTULO", format_book_title(title)),
-        ("AUTOR", format_author_name(author)),
-        ("ANO DE PUBLICAÇÃO", str(year).strip()),
-        ("GÊNERO LITERÁRIO", genre),
-        ("ESTA EDIÇÃO", edition_note),
-        ("PÚBLICO", audience),
-        ("ORGANIZAÇÃO", organization),
-        ("EDIÇÃO", edition_date or str(year).strip()),
-    ]
+    ficha_values = {
+        "title": format_book_title(title),
+        "author": format_author_name(author),
+        "year": str(year).strip(),
+        "genre": genre,
+        "edition_note": edition_note,
+        "audience": audience,
+        "organization": organization,
+        "edition_date": edition_date or str(year).strip(),
+    }
     story.append(LetterSpacedLabel(
-        "FICHA TÉCNICA", font, ficha_title_style.fontSize,
-        ficha_title_style.leading, accent, char_space=1.5,
+        ficha_title.get("text", "FICHA TÉCNICA"), font,
+        ficha_title_style.fontSize, ficha_title_style.leading, accent,
+        char_space=float(ficha_title.get("char_space_pt", 1.5)),
         centered=True, space_after=ficha_title_style.spaceAfter
     ))
-    for label, value in ficha_fields:
-        if value and value.strip():
+    for field in technical_sheet.get("fields", []):
+        value = ficha_values.get(field.get("key", ""), "")
+        if value and str(value).strip():
             story.append(KeepTogether([
-                LetterSpacedLabel(label, font, ficha_label_style.fontSize, ficha_label_style.leading, accent),
-                Paragraph(clean_paragraph(value), ficha_value_style),
+                LetterSpacedLabel(
+                    field.get("label", "").upper(), font,
+                    ficha_label_style.fontSize, ficha_label_style.leading,
+                    accent, char_space=float(ficha_label.get("char_space_pt", 1.5))
+                ),
+                Paragraph(clean_paragraph(str(value)), ficha_value_style),
             ]))
     story.append(PageBreak())
     preface_paragraphs = [
