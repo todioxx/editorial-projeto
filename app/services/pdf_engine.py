@@ -367,7 +367,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         if item.get("kind") in {
             "chapter", "part", "preface", "afterword", "introduction",
             "dedication", "epigraph", "summary"
-        }
+        } and (float(item.get("confidence", 1)) >= 0.8 or bool(item.get("confirmed")))
     }
     paragraphs = []
     current_lines = []
