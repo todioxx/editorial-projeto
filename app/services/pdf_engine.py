@@ -464,16 +464,16 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     summary_leading = float(summary_typography.get("leading_pt", 14))
     summary_space_after = float(summary_typography.get("space_after_mm", 2)) * mm
     summary_levels = summary_template.get("levels", [])
-    chapter_level = next(
-        (int(item.get("level", 1)) for item in summary_levels
-         if int(item.get("level", 1)) == 1),
-        1,
-    )
-    part_level = next(
-        (int(item.get("level", 0)) for item in summary_levels
-         if int(item.get("level", 0)) == 0),
-        0,
-    )
+    configured_levels = {
+        int(item.get("level", 1)): item for item in summary_levels
+    }
+    chapter_level = 1
+    part_level = 0
+    subsection_levels = {
+        "section_1": 2,
+        "section_2": 3,
+        "section_3": 4,
+    }
     summary_title = str(summary_template.get("title", "SUMÁRIO")).upper()
     summary_entry_style = ParagraphStyle(
         "SummaryEntry", parent=styles["Normal"], fontName=font,
@@ -486,15 +486,26 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         fontSize=summary_entry_size, leading=summary_leading,
         textColor=accent, spaceBefore=summary_space_after,
     )
+    summary_level_styles = [summary_part_style, summary_entry_style]
+    for level in range(2, 5):
+        level_config = configured_levels.get(level, {})
+        summary_level_styles.append(ParagraphStyle(
+            f"SummaryLevel{level}", parent=summary_entry_style,
+            leftIndent=float(level_config.get("indent_mm", (level - 1) * 5)) * mm,
+            fontSize=float(level_config.get("font_size_pt", max(8.5, summary_entry_size - (level - 1) * 0.3))),
+            leading=summary_leading,
+            textColor=ink,
+        ))
     toc = TableOfContents()
     toc.dotsMinLevel = 0
-    toc.levelStyles = [summary_part_style, summary_entry_style]
+    toc.levelStyles = summary_level_styles
     story.append(Spacer(1, float(summary_template.get("entries_top_gap_mm", 9)) * mm))
-    confirmed_chapters = [
+    summary_entry_kinds = {"part", "chapter", "section_1", "section_2", "section_3"}
+    confirmed_summary_entries = [
         item for item in (sections or [])
-        if item.get("kind") == "chapter" and bool(item.get("confirmed"))
+        if item.get("kind") in summary_entry_kinds and bool(item.get("confirmed"))
     ]
-    if confirmed_chapters:
+    if confirmed_summary_entries:
         story.append(toc)
     else:
         empty_style = ParagraphStyle(
@@ -532,7 +543,8 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         for item in (sections or [])
         if item.get("kind") in {
             "chapter", "part", "preface", "afterword", "introduction",
-            "dedication", "epigraph", "summary"
+            "dedication", "epigraph", "summary",
+            "section_1", "section_2", "section_3"
         } and bool(item.get("confirmed"))
     }
     paragraphs = _build_body_blocks(source_text, section_by_offset)
@@ -560,6 +572,10 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
                 heading._toc_level = part_level
                 heading._toc_label = escape(paragraph)
                 heading._toc_key = f"editorial-part-{part_number}"
+            elif kind in subsection_levels:
+                heading._toc_level = subsection_levels[kind]
+                heading._toc_label = escape(paragraph)
+                heading._toc_key = f"editorial-{kind}-{len(story)}"
             story.append(heading)
 
     if not paragraphs:

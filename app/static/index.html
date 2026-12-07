@@ -47,12 +47,12 @@
   <dialog id="structureDialog" class="wide-dialog structure-dialog">
     <div class="dialog-head"><span class="eyebrow">MAPA ESTRUTURAL DO LIVRO</span><button type="button" class="close" id="closeStructure" aria-label="Fechar">×</button></div>
     <h2>Leitor e estrutura do livro</h2>
-    <p class="dialog-description">Edite o texto de trabalho e selecione manualmente uma linha para cadastrá-la como capítulo, parte ou outra seção. O TXT importado originalmente permanece preservado.</p>
+    <p class="dialog-description">O mapa pode ser preenchido automaticamente ao importar um TXT no Formato Editorial Estruturado (FEE). Você também pode conferir, corrigir ou cadastrar divisões manualmente. O TXT original permanece preservado.</p>
     <section class="structure-reader">
       <div class="structure-reader-head"><div><strong>TEXTO DO LIVRO</strong><small id="workingTextStatus">Carregando conteúdo...</small></div><span id="workingTextCount">0 caracteres</span></div>
       <textarea id="structureText" spellcheck="false" aria-label="Texto editável do livro" placeholder="Importe um arquivo TXT para começar..."></textarea>
       <div class="structure-reader-actions"><button type="button" class="secondary" id="registerSelectedLine">＋ Cadastrar linha selecionada</button><button type="button" class="primary" id="saveWorkingText">Salvar texto de trabalho</button></div>
-      <p class="field-hint">Para cadastrar uma seção, clique na linha correspondente no texto e use “Cadastrar linha selecionada”. A classificação continua sendo manual. Salvar alterações no texto limpa o mapa estrutural antigo, pois as posições podem mudar.</p>
+      <p class="field-hint">Para cadastrar uma seção manualmente, selecione sua linha no texto. TXT com marcações FEE são interpretados durante a importação. Salvar alterações no texto limpa o mapa estrutural antigo, pois as posições podem mudar.</p>
     </section>
     <div id="structureSummary" class="structure-summary"></div>
     <div id="structureList" class="structure-list"></div>
@@ -60,7 +60,7 @@
       <strong>Adicionar seção manualmente</strong>
       <div class="structure-add-grid">
         <label>Título<input id="newSectionTitle" maxlength="240" placeholder="Ex.: Capítulo V — A descoberta"></label>
-        <label>Tipo<select id="newSectionKind"><option value="chapter">Capítulo</option><option value="part">Parte</option><option value="introduction">Introdução</option><option value="preface">Prefácio</option><option value="afterword">Posfácio</option><option value="dedication">Dedicatória</option><option value="epigraph">Epígrafe</option><option value="summary">Sumário</option></select></label>
+        <label>Tipo<select id="newSectionKind"><option value="part">Parte</option><option value="chapter">Capítulo</option><option value="section_1">Subseção — nível 1</option><option value="section_2">Subseção — nível 2</option><option value="section_3">Subseção — nível 3</option><option value="introduction">Introdução</option><option value="preface">Prefácio</option><option value="afterword">Posfácio</option><option value="dedication">Dedicatória</option><option value="epigraph">Epígrafe</option><option value="summary">Sumário</option></select></label>
         <label>Posição no texto (caracteres)<input id="newSectionPosition" type="number" min="0" step="1" placeholder="Ex.: 1250"></label>
       </div>
       <p class="field-hint">A posição é o número de caracteres desde o início do TXT. Use a posição inicial da linha que contém o título.</p>

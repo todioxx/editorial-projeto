@@ -18,9 +18,10 @@ from app.database import (
 from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorContentUpdate
 from app.services.pdf_engine import make_pdf
 from app.services.pdf_import import extract_pdf_text, PDFImportError
+from app.services.fee_format import parse_fee_text
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Editorial Engine", version="1.2.0")
+app = FastAPI(title="Editorial Engine", version="1.3.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
@@ -36,7 +37,7 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "1.2.0"}
+    return {"status": "ok", "version": "1.3.0"}
 
 
 @app.get("/api/projects")
@@ -72,13 +73,24 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
     except UnicodeDecodeError:
         source_text = raw.decode("cp1252", errors="replace")
         encoding = "Windows-1252 (recuperação automática)"
-    save_source(project_id, source_text)
-    # A troca do TXT invalida posições antigas. A estrutura será cadastrada manualmente.
-    replace_project_sections(project_id, [])
+    fee_result = parse_fee_text(source_text)
+    imported_text = fee_result.text if fee_result.detected else source_text
+    imported_sections = fee_result.sections if fee_result.detected else []
+    save_source(project_id, imported_text)
+    # FEE supplies explicit positions; ordinary TXT keeps the manual workflow.
+    replace_project_sections(project_id, imported_sections)
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
-    (project_dir / "source.txt").write_text(source_text, encoding="utf-8")
-    return {"message": "Texto importado.", "characters": len(source_text), "encoding": encoding, "analysis": analyze_text_content(source_text, [])}
+    (project_dir / "source.txt").write_text(imported_text, encoding="utf-8")
+    return {
+        "message": "TXT estruturado importado." if fee_result.detected else "Texto importado.",
+        "characters": len(imported_text),
+        "encoding": encoding,
+        "fee_imported": fee_result.detected,
+        "structure_count": len(imported_sections),
+        "structure_warnings": fee_result.warnings,
+        "analysis": analyze_text_content(imported_text, imported_sections),
+    }
 
 
 
@@ -103,10 +115,11 @@ async def extract_pdf_import(
 
 
 def analyze_text_content(source_text: str, sections: list[dict] | None = None) -> dict:
-    """Return objective text statistics and manually registered section counts."""
+    """Return objective text statistics and counts for the current structural map."""
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", source_text) if p.strip()]
     lines = [line.strip() for line in source_text.splitlines() if line.strip()]
     registered = sections or []
+    fee_count = sum(1 for item in registered if item.get("origin") == "fee")
     return {
         "characters": len(source_text),
         "words": len(re.findall(r"\b[\wÀ-ÿ'-]+\b", source_text)),
@@ -114,8 +127,14 @@ def analyze_text_content(source_text: str, sections: list[dict] | None = None) -
         "nonempty_lines": len(lines),
         "chapters": sum(1 for item in registered if item.get("kind") == "chapter"),
         "section_count": len(registered),
+        "fee_sections": fee_count,
+        "manual_sections": len(registered) - fee_count,
         "has_text": bool(source_text.strip()),
-        "notice": "A identificação e a classificação de capítulos e seções são feitas manualmente no mapa estrutural do projeto.",
+        "notice": (
+            "Estrutura importada pelo FEE; confira títulos e hierarquia no mapa estrutural."
+            if fee_count else
+            "Este TXT não contém marcações FEE. Cadastre as divisões manualmente ou importe um TXT estruturado."
+        ),
     }
 
 
@@ -173,7 +192,8 @@ def update_project_structure(project_id: int, payload: StructureUpdate):
     previous_start = -1
     allowed_kinds = {
         "chapter", "part", "introduction", "preface", "afterword",
-        "dedication", "epigraph", "summary"
+        "dedication", "epigraph", "summary",
+        "section_1", "section_2", "section_3"
     }
     source_text = working_text
     for section in sections:
