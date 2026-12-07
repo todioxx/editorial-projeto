@@ -24,7 +24,7 @@ class TextBoxReflowTests(unittest.TestCase):
                 first, second, third = blocks[:3]
                 expanded = dict(first)
                 expanded["bbox"] = list(first["bbox"])
-                expanded["bbox"][3] += 35
+                expanded["bbox"][3] += 110
                 edits = [expanded]
 
                 result = _reflow_blocks_below(
@@ -32,9 +32,13 @@ class TextBoxReflowTests(unittest.TestCase):
                 )
                 moved = {item["block_index"]: item for item in result}
 
+                self.assertGreater(
+                    moved[second["block_index"]]["bbox"][1],
+                    second["bbox"][1],
+                )
                 self.assertAlmostEqual(
                     moved[second["block_index"]]["bbox"][1],
-                    second["bbox"][1] + 35,
+                    expanded["bbox"][3],
                     delta=0.1,
                 )
                 # A third block with enough existing whitespace stays anchored.
