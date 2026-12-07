@@ -13,6 +13,7 @@ let previewPageLayout = [];
 let selectedPreviewPage = 0;
 let pageTextElements = [];
 let selectedTextBlock = null;
+let inlineEditingBlock = null;
 let selectedPageDimensions = null;
 const PDF_POINTS_PER_MM = 72 / 25.4;
 const toast = (message) => {
@@ -106,7 +107,7 @@ async function generatePreview(event) {
     const data = await api("/api/projects/" + activeProjectId + "/generate", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(metadataPayload())});
     const url = data.download + "?t=" + Date.now();
     $("#downloadPdf").href = data.download + "?download=1";
-    $("#previewStatus").textContent = "Clique em um bloco de texto para editar conteúdo, tipografia e posição. Você também pode reorganizar as páginas.";
+    $("#previewStatus").textContent = "Passe o mouse sobre um texto e clique para editá-lo diretamente na folha. Use o painel lateral para ajustar a aparência.";
     metadataDialog.close(); previewDialog.showModal();
     await loadVisualPageEditor();
   } catch (error) { toast(error.message); }
@@ -165,6 +166,7 @@ async function renderPageCanvas(page,canvas,scale) {
 async function renderSelectedVisualPage() {
   const page=previewPageLayout[selectedPreviewPage]; if(!page) return;
   selectedTextBlock = null;
+  inlineEditingBlock = null;
   pageTextElements = [];
   selectedPageDimensions = null;
   $("#selectedPageLabel").textContent="Página "+(selectedPreviewPage+1)+" de "+previewPageLayout.length;
@@ -194,26 +196,53 @@ function renderPageTextOverlays() {
   surface.style.height=canvas.getBoundingClientRect().height+"px";
   layer.innerHTML="";
   pageTextElements.forEach(element=>{
-    const box=document.createElement("button");
     const [x0,y0,x1,y1]=element.bbox;
+    const left=x0*scale, top=y0*scale, width=Math.max(5,(x1-x0)*scale), height=Math.max(8,(y1-y0)*scale);
+    if(inlineEditingBlock===element.block_index){
+      const wrapper=document.createElement("div");
+      wrapper.className="inline-text-editor";
+      wrapper.style.left=left+"px"; wrapper.style.top=top+"px";
+      wrapper.style.width=width+"px"; wrapper.style.minHeight=height+"px";
+      const editor=document.createElement("div");
+      editor.className="inline-text-input";
+      editor.contentEditable="true";
+      editor.setAttribute("role","textbox");
+      editor.setAttribute("aria-multiline","true");
+      editor.setAttribute("aria-label","Editar texto diretamente na página");
+      editor.spellcheck=true;
+      editor.textContent=element.text;
+      editor.style.fontSize=(Number(element.font_size||11)*scale)+"px";
+      editor.style.color=element.color||"#24211d";
+      editor.style.textAlign=element.align||"left";
+      editor.style.fontFamily=element.font==="helv"?"Arial, sans-serif":element.font==="cour"?"Courier New, monospace":"Georgia, 'Times New Roman', serif";
+      editor.style.minHeight=Math.max(8,height)+"px";
+      editor.style.height=Math.max(8,height)+"px";
+      wrapper.appendChild(editor);
+      const tools=document.createElement("div");
+      tools.className="inline-text-tools";
+      tools.innerHTML='<button type="button" data-inline-save>Salvar</button><button type="button" data-inline-cancel>Cancelar</button>';
+      wrapper.appendChild(tools);
+      layer.appendChild(wrapper);
+      requestAnimationFrame(()=>{editor.focus(); const range=document.createRange();range.selectNodeContents(editor);range.collapse(false);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);});
+      return;
+    }
+    const box=document.createElement("button");
     box.type="button";
     box.className="page-text-hitbox"+(selectedTextBlock===element.block_index?" selected":"");
-    box.style.left=(x0*scale)+"px";
-    box.style.top=(y0*scale)+"px";
-    box.style.width=Math.max(5,(x1-x0)*scale)+"px";
-    box.style.height=Math.max(8,(y1-y0)*scale)+"px";
+    box.style.left=left+"px"; box.style.top=top+"px";
+    box.style.width=width+"px"; box.style.height=height+"px";
     box.dataset.textBlock=element.block_index;
-    box.title="Editar: "+element.text.slice(0,100);
+    box.title="Clique para editar diretamente: "+element.text.slice(0,100);
+    box.setAttribute("aria-label","Editar texto: "+element.text.slice(0,100));
     layer.appendChild(box);
   });
 }
 function renderPageProperties() {
   const page=previewPageLayout[selectedPreviewPage]; if(!page) return;
   const selected=pageTextElements.find(item=>item.block_index===selectedTextBlock);
-  let editor='<p class="field-hint">Clique em um bloco de texto na página para selecioná-lo e editar suas propriedades.</p>';
+  let editor='<p class="field-hint">Passe o mouse sobre o texto na folha e clique para editar diretamente. As opções de aparência ficam aqui.</p>';
   if(selected) {
-    editor='<div class="element-editor"><div class="element-editor-heading">ELEMENTO DE TEXTO</div>'+
-      '<label>Conteúdo<textarea id="elementTextInput" rows="6">'+escapeHtml(selected.text)+'</textarea></label>'+
+    editor='<div class="element-editor"><div class="element-editor-heading">APARÊNCIA DO TEXTO</div>'+
       '<div class="element-property-grid"><label>Tamanho (pt)<input id="elementFontSize" type="number" min="5" max="48" step="0.5" value="'+Number(selected.font_size)+'"></label>'+
       '<label>Cor<input id="elementColor" type="color" value="'+escapeHtml(selected.color)+'"></label></div>'+
       '<div class="element-editor-heading">POSIÇÃO E DIMENSÕES · MM</div>'+
@@ -223,35 +252,56 @@ function renderPageProperties() {
       '<label>Altura<input id="elementHeight" type="number" min="3" step="0.5" value="'+((selected.bbox[3]-selected.bbox[1])/PDF_POINTS_PER_MM).toFixed(1)+'"></label></div>'+
       '<label>Família tipográfica<select id="elementFont"><option value="tiro" '+(selected.font==="tiro"?"selected":"")+'>Serifada</option><option value="helv" '+(selected.font==="helv"?"selected":"")+'>Sem serifa</option><option value="cour" '+(selected.font==="cour"?"selected":"")+'>Monoespaçada</option></select></label>'+
       '<label>Alinhamento<select id="elementAlign"><option value="left" '+(selected.align==="left"?"selected":"")+'>Esquerda</option><option value="center" '+(selected.align==="center"?"selected":"")+'>Centralizado</option><option value="right" '+(selected.align==="right"?"selected":"")+'>Direita</option></select></label>'+
-      '<button type="button" class="primary" id="saveTextElement">Aplicar alteração</button>'+
-      '<p class="field-hint">O texto novo precisa caber na área original do bloco. Se não couber, reduza o tamanho ou o conteúdo.</p></div>';
+      '<button type="button" class="primary" id="saveTextElement">Aplicar aparência</button>'+
+      '<p class="field-hint">Para mudar as palavras, clique diretamente no texto da página. O novo conteúdo precisa caber na área definida.</p></div>';
   }
   $("#pageProperties").innerHTML='<div class="page-property-number">PÁGINA '+(selectedPreviewPage+1)+'</div><p>'+(page.blank?"Página manual em branco.":"Página original "+(page.source+1)+" da composição.")+'</p>'+editor+
     '<div class="page-actions-divider"></div><button type="button" class="secondary" id="propertyDuplicatePage">Duplicar página</button><button type="button" class="secondary" id="propertyInsertBlank">Inserir página em branco depois</button><button type="button" class="danger-button" id="propertyDeletePage">Excluir página</button>';
 }
-async function saveSelectedTextElement() {
+async function saveSelectedTextElement(textOverride = null) {
   const selected=pageTextElements.find(item=>item.block_index===selectedTextBlock);
   const page=previewPageLayout[selectedPreviewPage];
   if(!selected||!page||page.blank) return;
-  const x=Number($("#elementX").value), y=Number($("#elementY").value);
-  const width=Number($("#elementWidth").value), height=Number($("#elementHeight").value);
-  const payload={block_index:selected.block_index,text:$("#elementTextInput").value,
-    font_size:Number($("#elementFontSize").value),font:$("#elementFont").value,
-    color:$("#elementColor").value,align:$("#elementAlign").value,
+  const read=(selector,fallback)=>$(selector)?.value ?? fallback;
+  const x=Number(read("#elementX",(selected.bbox[0]/PDF_POINTS_PER_MM).toFixed(1)));
+  const y=Number(read("#elementY",(selected.bbox[1]/PDF_POINTS_PER_MM).toFixed(1)));
+  const width=Number(read("#elementWidth",((selected.bbox[2]-selected.bbox[0])/PDF_POINTS_PER_MM).toFixed(1)));
+  const height=Number(read("#elementHeight",((selected.bbox[3]-selected.bbox[1])/PDF_POINTS_PER_MM).toFixed(1)));
+  const payload={block_index:selected.block_index,text:textOverride===null?selected.text:textOverride,
+    font_size:Number(read("#elementFontSize",selected.font_size)),font:read("#elementFont",selected.font),
+    color:read("#elementColor",selected.color),align:read("#elementAlign",selected.align),
     bbox:[x,y,x+width,y+height].map(value=>value*PDF_POINTS_PER_MM)};
   try {
     await api("/api/projects/"+activeProjectId+"/pages/"+page.source+"/elements",{
       method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({elements:[payload]})
     });
-    $("#previewStatus").textContent="Alteração de texto salva automaticamente.";
+    inlineEditingBlock=null;
+    $("#previewStatus").textContent="Texto e aparência salvos diretamente na página.";
     const savedBlockIndex=selectedTextBlock;
     await renderSelectedVisualPage();
     selectedTextBlock=savedBlockIndex;
     renderPageTextOverlays();
     renderPageProperties();
     $("#downloadPdf").href="/api/projects/"+activeProjectId+"/pdf?download=1&t="+Date.now();
-    toast("Elemento atualizado no PDF.");
-  } catch(error) { toast(error.message); }
+    toast("Texto atualizado na folha.");
+  } catch(error) {
+    toast(error.message);
+    throw error;
+  }
+}
+function cancelInlineTextEdit() {
+  inlineEditingBlock=null;
+  renderPageTextOverlays();
+}
+async function saveInlineTextEdit() {
+  const editor=$("#pageTextOverlays .inline-text-input");
+  if(!editor) return;
+  const text=editor.innerText.replace(/\r/g,"").replace(/\n+$/,"");
+  if(!text.trim()) { toast("O texto não pode ficar vazio. Use o painel de propriedades para aplicar um conteúdo."); return; }
+  const saveButton=$("#pageTextOverlays [data-inline-save]");
+  if(saveButton) { saveButton.disabled=true; saveButton.textContent="Salvando..."; }
+  try { await saveSelectedTextElement(text); }
+  catch(error) { if(saveButton) { saveButton.disabled=false; saveButton.textContent="Salvar"; } }
 }
 async function saveVisualPageLayout() {
   if(!previewPageLayout.length) return;
@@ -475,12 +525,21 @@ $("#pageThumbnailList").addEventListener("drop", async event => {
   selectedPreviewPage=to;
   renderVisualPageList(); await renderSelectedVisualPage(); await saveVisualPageLayout();
 });
-$("#selectedPageCanvas").addEventListener("click", event => {
+$("#selectedPageCanvas").addEventListener("click", async event => {
+  if(event.target.closest("[data-inline-save]")) { event.preventDefault(); await saveInlineTextEdit(); return; }
+  if(event.target.closest("[data-inline-cancel]")) { event.preventDefault(); cancelInlineTextEdit(); return; }
+  if(event.target.closest(".inline-text-input")) return;
   const hitbox=event.target.closest("[data-text-block]");
   if(!hitbox) return;
   selectedTextBlock=Number(hitbox.dataset.textBlock);
+  inlineEditingBlock=selectedTextBlock;
   renderPageTextOverlays();
   renderPageProperties();
+});
+$("#selectedPageCanvas").addEventListener("keydown", async event => {
+  if(!event.target.closest(".inline-text-input")) return;
+  if(event.key==="Escape") { event.preventDefault(); cancelInlineTextEdit(); }
+  if(event.key==="Enter"&&(event.ctrlKey||event.metaKey)) { event.preventDefault(); await saveInlineTextEdit(); }
 });
 $("#pageProperties").addEventListener("click", async event => {
   if(event.target.closest("#saveTextElement")) await saveSelectedTextElement();

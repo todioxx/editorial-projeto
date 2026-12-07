@@ -19,7 +19,7 @@ from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorCont
 from app.services.pdf_engine import make_pdf
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Editorial Engine", version="0.8.0")
+app = FastAPI(title="Editorial Engine", version="0.9.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
@@ -35,7 +35,7 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.8.0"}
+    return {"status": "ok", "version": "0.9.0"}
 
 
 @app.get("/api/projects")
