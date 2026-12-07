@@ -121,22 +121,22 @@ const structureKinds = {chapter:"Capítulo",part:"Parte",introduction:"Introduç
 function renderStructureList() {
   const list = $("#structureList");
   if (!activeStructure.length) {
-    list.innerHTML = '<div class="empty">Nenhuma seção identificada. Adicione capítulos manualmente abaixo.</div>';
+    list.innerHTML = '<div class="empty">Nenhuma seção cadastrada. Adicione capítulos e outras divisões manualmente abaixo.</div>';
     return;
   }
   list.innerHTML = activeStructure.map((item,index) => {
-    const confidence = Number(item.confidence || 0);
-    const label = confidence >= .8 ? "Alta confiança" : "Revisar";
-    const cls = confidence >= .8 ? "high" : "review";
+    
+    
+    
     const options = Object.entries(structureKinds).map(([value,name]) =>
       '<option value="' + value + '"' + (item.kind === value ? " selected" : "") + '>' + name + '</option>'
     ).join("");
     return '<article class="structure-row" data-index="' + index + '">' +
-      '<div class="structure-row-head"><span>ITEM ' + (index + 1) + '</span><span class="confidence ' + cls + '">' + label + ' · ' + Math.round(confidence * 100) + '%</span><button type="button" class="danger-link" data-remove-section="' + index + '">Remover</button></div>' +
+      '<div class="structure-row-head"><span>ITEM ' + (index + 1) + '</span><span class="confidence high">Cadastro manual</span><button type="button" class="danger-link" data-remove-section="' + index + '">Remover</button></div>' +
       '<div class="structure-row-fields"><label>Título<input data-field="title" maxlength="240" value="' + escapeHtml(item.title) + '"></label>' +
       '<label>Tipo<select data-field="kind">' + options + '</select></label>' +
       '<label>Posição (caracteres)<input data-field="start_offset" type="number" min="0" max="' + structureCharacterCount + '" value="' + Number(item.start_offset || 0) + '"></label></div>' +
-      '<p class="field-hint">' + (item.origin === "automatic" ? "Identificado automaticamente" : "Adicionado ou ajustado manualmente") + '</p></article>';
+      '<p class="field-hint">' + ("Seção cadastrada manualmente") + '</p></article>';
   }).join("");
 }
 async function openStructureEditor(projectId) {
@@ -152,7 +152,7 @@ async function openStructureEditor(projectId) {
   } catch (error) { toast(error.message); }
 }
 function updateStructureSummary() {
-  $("#structureSummary").innerHTML = '<strong>' + activeStructure.length + '</strong> seções identificadas · ' +
+  $("#structureSummary").innerHTML = '<strong>' + activeStructure.length + '</strong> seções cadastradas · ' +
     activeStructure.filter(item => item.kind === "chapter").length + ' capítulos · ' +
     activeStructure.filter(item => Number(item.confidence) < .8).length + ' itens para revisar';
 }
@@ -251,17 +251,6 @@ $("#addStructureSection").addEventListener("click", () => {
   renderStructureList();
   updateStructureSummary();
 });
-$("#reanalyzeStructure").addEventListener("click", async () => {
-  if (!window.confirm("Reanalisar o TXT substituirá a estrutura atual, inclusive ajustes manuais. Continuar?")) return;
-  try {
-    const result = await api("/api/projects/" + activeProjectId + "/structure/analyze", {method:"POST"});
-    activeStructure = result.sections || [];
-    renderStructureList();
-    updateStructureSummary();
-    toast(result.message);
-  } catch (error) { toast(error.message); }
-});
-
 $("#projectForm").addEventListener("submit", createProject);
 $("#metadataForm").addEventListener("submit", generatePreview);
 $("#saveMetadataBtn").addEventListener("click", () => saveMetadata(true));
