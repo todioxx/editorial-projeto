@@ -34,15 +34,12 @@ def health():
 
 
 def suggest_edition_note(source_text: str, preface: str = "") -> str:
-    """Create a cautious, editable description from facts detectable in the source."""
-    chapter_matches = re.findall(
-        r"(?im)^\s*(?:CAP[IÍ]TULO|CHAPTER)\s+(?:[IVXLCDM]+|\d+)\b",
-        source_text
-    )
+    """Create a cautious, editable description from detected structural facts."""
+    detected = detect_sections(source_text)
+    chapter_count = sum(1 for item in detected if item.get("kind") == "chapter")
     parts = ["Texto-base integral preparado para composição editorial."]
-    if chapter_matches:
-        count = len(chapter_matches)
-        parts.append(f"Conteúdo organizado em {count} capítulos identificados.")
+    if chapter_count:
+        parts.append(f"Conteúdo organizado em {chapter_count} capítulos identificados.")
     else:
         parts.append("A estrutura de capítulos deverá ser conferida editorialmente.")
     if preface.strip():
