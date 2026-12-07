@@ -11,7 +11,6 @@ let activeProjectId = null;
 let activeProjectPreface = "";
 let previewPageLayout = [];
 let selectedPreviewPage = 0;
-let previewPdfDocument = null;
 const toast = (message) => {
   const el = $("#toast"); el.textContent = message; el.classList.add("show");
   window.clearTimeout(toast.timer);
@@ -111,15 +110,16 @@ async function generatePreview(event) {
 }
 function pageKey() { return "p-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); }
 async function loadVisualPageEditor() {
-  if (!window.pdfjsLib) { $("#selectedPageCanvas").innerHTML = "<p>Visualizador não carregado. Verifique sua conexão.</p>"; return; }
   try {
     const result = await api("/api/projects/" + activeProjectId + "/pages");
     previewPageLayout = (result.pages || []).map(item => ({...item, key:pageKey()}));
     selectedPreviewPage = Math.min(selectedPreviewPage, previewPageLayout.length - 1);
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-    previewPdfDocument = await pdfjsLib.getDocument({url:"/api/projects/" + activeProjectId + "/pdf?t=" + Date.now()}).promise;
-    renderVisualPageList(); await renderSelectedVisualPage();
-  } catch (error) { toast(error.message); $("#selectedPageCanvas").innerHTML = "<p>Não foi possível carregar as páginas.</p>"; }
+    renderVisualPageList();
+    await renderSelectedVisualPage();
+  } catch (error) {
+    toast(error.message);
+    $("#selectedPageCanvas").innerHTML = "<p>Não foi possível carregar as páginas.</p>";
+  }
 }
 function renderVisualPageList() {
   $("#pageCountLabel").textContent = previewPageLayout.length + (previewPageLayout.length === 1 ? " página" : " páginas");
@@ -134,16 +134,30 @@ function renderVisualPageList() {
 async function renderPageCanvas(page,canvas,scale) {
   if (!canvas) return;
   const ctx=canvas.getContext("2d");
-  if (page.blank) { canvas.width=180; canvas.height=255; ctx.fillStyle="#fff"; ctx.fillRect(0,0,180,255); return; }
-  if (!previewPdfDocument) return;
+  if (page.blank) {
+    canvas.width=180; canvas.height=255;
+    ctx.fillStyle="#fff"; ctx.fillRect(0,0,180,255);
+    return;
+  }
   try {
-    const pdfPage=await previewPdfDocument.getPage(page.source+1);
-    const viewport=pdfPage.getViewport({scale});
-    const ratio=window.devicePixelRatio||1;
-    canvas.width=Math.ceil(viewport.width*ratio); canvas.height=Math.ceil(viewport.height*ratio);
-    canvas.style.width=Math.ceil(viewport.width)+"px"; canvas.style.height=Math.ceil(viewport.height)+"px";
-    await pdfPage.render({canvasContext:ctx,viewport:pdfPage.getViewport({scale:scale*ratio})}).promise;
-  } catch(error) { ctx.fillStyle="#fff"; ctx.fillRect(0,0,canvas.width,canvas.height); }
+    const image = new Image();
+    image.onload = () => {
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      canvas.style.width = image.naturalWidth + "px";
+      canvas.style.height = image.naturalHeight + "px";
+      ctx.drawImage(image, 0, 0);
+    };
+    image.onerror = () => {
+      canvas.width=180; canvas.height=255;
+      ctx.fillStyle="#fff"; ctx.fillRect(0,0,180,255);
+    };
+    image.src = "/api/projects/" + activeProjectId + "/pages/" + page.source +
+      "/preview?scale=" + encodeURIComponent(scale) + "&t=" + Date.now();
+  } catch(error) {
+    canvas.width=180; canvas.height=255;
+    ctx.fillStyle="#fff"; ctx.fillRect(0,0,180,255);
+  }
 }
 async function renderSelectedVisualPage() {
   const page=previewPageLayout[selectedPreviewPage]; if(!page) return;
