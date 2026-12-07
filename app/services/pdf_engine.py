@@ -108,7 +108,7 @@ def _draw_centered(canvas, text: str, y: float, font: str, size: float,
 class LetterSpacedLabel(Flowable):
     """Draw a single-line technical-sheet label with controlled character spacing."""
 
-    def __init__(self, text: str, font: str, font_size: float, leading: float, color, char_space: float = 0.8, centered: bool = False, space_after: float = 0):
+    def __init__(self, text: str, font: str, font_size: float, leading: float, color, char_space: float = 1.5, centered: bool = False, space_after: float = 0):
         super().__init__()
         self.text = text
         self.font = font
@@ -316,7 +316,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     ]
     story.append(LetterSpacedLabel(
         "FICHA TÉCNICA", font, ficha_title_style.fontSize,
-        ficha_title_style.leading, accent, char_space=0.8,
+        ficha_title_style.leading, accent, char_space=1.5,
         centered=True, space_after=ficha_title_style.spaceAfter
     ))
     for label, value in ficha_fields:
