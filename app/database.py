@@ -17,6 +17,7 @@ def init_db():
                 author TEXT NOT NULL DEFAULT '',
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 source_text TEXT NOT NULL DEFAULT '',
+                edited_text TEXT,
                 subtitle TEXT NOT NULL DEFAULT '',
                 year TEXT NOT NULL DEFAULT '',
                 preface TEXT NOT NULL DEFAULT '',
@@ -28,6 +29,8 @@ def init_db():
             )
         """)
         columns = {row[1] for row in con.execute("PRAGMA table_info(projects)")}
+        if "edited_text" not in columns:
+            con.execute("ALTER TABLE projects ADD COLUMN edited_text TEXT")
         if "subtitle" not in columns:
             con.execute("ALTER TABLE projects ADD COLUMN subtitle TEXT NOT NULL DEFAULT ''")
         if "year" not in columns:
@@ -131,12 +134,30 @@ def clear_project_preface(project_id: int) -> str:
 def save_source(project_id: int, text: str):
     with sqlite3.connect(DB_PATH) as con:
         cur = con.execute(
-            "UPDATE projects SET source_text = ? WHERE id = ?",
+            "UPDATE projects SET source_text = ?, edited_text = NULL WHERE id = ?",
             (text, project_id)
         )
         con.commit()
         if cur.rowcount == 0:
             raise ValueError("Projeto não encontrado.")
+
+
+def save_project_content(project_id: int, text: str):
+    """Save the editable working copy without overwriting the imported original."""
+    with sqlite3.connect(DB_PATH) as con:
+        cur = con.execute(
+            "UPDATE projects SET edited_text = ? WHERE id = ?",
+            (text, project_id),
+        )
+        con.commit()
+        if cur.rowcount == 0:
+            raise ValueError("Projeto não encontrado.")
+
+
+def get_project_content(project: dict) -> str:
+    """Return the working copy when present, otherwise the untouched imported TXT."""
+    edited = project.get("edited_text")
+    return edited if edited is not None else project.get("source_text", "")
 
 
 def get_project(project_id: int):
@@ -196,10 +217,10 @@ def duplicate_project(project_id: int) -> int:
         data = dict(row)
         cur = con.execute(
             """INSERT INTO projects
-               (title, author, source_text, subtitle, year, preface, genre,
+               (title, author, source_text, edited_text, subtitle, year, preface, genre,
                 edition_note, audience, organization, edition_date)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (f"{data['title']} — cópia", data["author"], data["source_text"],
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (f"{data['title']} — cópia", data["author"], data["source_text"], data.get("edited_text"),
              data["subtitle"], data["year"], data["preface"], data["genre"],
              data["edition_note"], data["audience"], data["organization"],
              data["edition_date"])
