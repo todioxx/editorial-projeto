@@ -57,7 +57,7 @@ A identificação de capítulos, partes, prefácio, introdução e demais seçõ
 
 Após importar ou substituir um TXT, o mapa estrutural fica vazio. O usuário cadastra cada seção no editor manual, informando título, tipo e posição no texto. Somente os registros confirmados são utilizados pelo gerador de PDF.
 
-As estatísticas do arquivo (palavras, caracteres e parágrafos) são contagens objetivas e não representam análise ou classificação editorial.
+As estatísticas do arquivo (palavras, caracteres e parágrafos) são contagens objetivas e não representam análise ou classificação editorial. Consulte [a documentação da estrutura manual](docs/ESTRUTURA_MANUAL.md) para detalhes.
 
 
 ## Direção editorial
