@@ -63,7 +63,14 @@ async function importText(id) {
     try {
       const response = await fetch("/api/projects/" + id + "/upload", {method:"POST",body:form});
       const data = await response.json(); if (!response.ok) throw new Error(data.detail || "Erro na importação.");
-      await loadProjects(); toast("TXT importado · " + data.characters.toLocaleString("pt-BR") + " caracteres.");
+      await loadProjects();
+      const importMessage = data.fee_imported
+        ? "TXT FEE importado · " + Number(data.structure_count || 0) + " marcações estruturais reconhecidas."
+        : "TXT importado · " + data.characters.toLocaleString("pt-BR") + " caracteres.";
+      toast(importMessage);
+      if (data.structure_warnings?.length) {
+        window.alert("Avisos da estrutura FEE:\\n\\n" + data.structure_warnings.join("\\n"));
+      }
       showAnalysis(data.analysis, picker.files[0].name, data.encoding, id);
     } catch (error) { toast(error.message); }
   };
@@ -345,7 +352,7 @@ function showAnalysis(data, filename = "Texto importado", encoding = "", project
   analysisDialog.showModal();
 }
 
-const structureKinds = {chapter:"Capítulo",part:"Parte",introduction:"Introdução",preface:"Prefácio",afterword:"Posfácio",dedication:"Dedicatória",epigraph:"Epígrafe",summary:"Sumário"};
+const structureKinds = {part:"Parte",chapter:"Capítulo",section_1:"Subseção — nível 1",section_2:"Subseção — nível 2",section_3:"Subseção — nível 3",introduction:"Introdução",preface:"Prefácio",afterword:"Posfácio",dedication:"Dedicatória",epigraph:"Epígrafe",summary:"Sumário"};
 function renderStructureList() {
   const list = $("#structureList");
   if (!activeStructure.length) {
@@ -360,7 +367,7 @@ function renderStructureList() {
       '<option value="' + value + '"' + (item.kind === value ? " selected" : "") + '>' + name + '</option>'
     ).join("");
     return '<article class="structure-row" data-index="' + index + '">' +
-      '<div class="structure-row-head"><span>ITEM ' + (index + 1) + '</span><span>CADASTRO MANUAL</span><button type="button" class="danger-link" data-remove-section="' + index + '">Remover</button></div>' +
+      '<div class="structure-row-head"><span>ITEM ' + (index + 1) + '</span><span>' + (item.origin === "fee" ? "IMPORTADO DO FEE" : "CADASTRO MANUAL") + '</span><button type="button" class="danger-link" data-remove-section="' + index + '">Remover</button></div>' +
       '<div class="structure-row-fields"><label>Título<input data-field="title" maxlength="240" value="' + escapeHtml(item.title) + '"></label>' +
       '<label>Tipo<select data-field="kind">' + options + '</select></label>' +
       '<label>Posição (caracteres)<input data-field="start_offset" type="number" min="0" max="' + structureCharacterCount + '" value="' + Number(item.start_offset || 0) + '"></label></div>' +
@@ -387,7 +394,9 @@ async function openStructureEditor(projectId) {
   } catch (error) { toast(error.message); }
 }
 function updateStructureSummary() {
-  $("#structureSummary").innerHTML = '<strong>' + activeStructure.length + '</strong> seções cadastradas manualmente · ' + activeStructure.filter(item => item.kind === "chapter").length + ' capítulos.';
+  const imported = activeStructure.filter(item => item.origin === "fee").length;
+  const chapters = activeStructure.filter(item => item.kind === "chapter").length;
+  $("#structureSummary").innerHTML = '<strong>' + activeStructure.length + '</strong> divisões estruturais · ' + chapters + ' capítulos · ' + imported + ' importadas pelo FEE.';
 }
 function collectStructureRows() {
   return Array.from($("#structureList").querySelectorAll(".structure-row")).map(row => {
