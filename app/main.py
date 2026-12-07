@@ -1,4 +1,6 @@
 from pathlib import Path
+from datetime import date
+import re
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -29,9 +31,33 @@ def health():
     return {"status": "ok", "version": "0.1.0"}
 
 
+def suggest_edition_note(source_text: str, preface: str = "") -> str:
+    """Create a cautious, editable description from facts detectable in the source."""
+    chapter_matches = re.findall(
+        r"(?im)^\\s*(?:CAP[IÍ]TULO|CHAPTER)\\s+(?:[IVXLCDM]+|\\d+)\\b",
+        source_text
+    )
+    parts = ["Texto-base integral preparado para composição editorial."]
+    if chapter_matches:
+        count = len(chapter_matches)
+        parts.append(f"Conteúdo organizado em {count} capítulos identificados.")
+    else:
+        parts.append("A estrutura de capítulos deverá ser conferida editorialmente.")
+    if preface.strip():
+        parts.append("Inclui prefácio preparado para esta edição.")
+    parts.append("Revisão ortográfica, tradução e notas editoriais somente serão mencionadas quando essas etapas forem efetivamente realizadas.")
+    return " ".join(parts)
+
+
 @app.get("/api/projects")
 def projects():
-    return list_projects()
+    items = list_projects()
+    for item in items:
+        item["edition_note_suggestion"] = (
+            item.get("edition_note", "").strip()
+            or suggest_edition_note(item.get("source_text", ""), item.get("preface", ""))
+        )
+    return items
 
 
 @app.post("/api/projects")
@@ -74,14 +100,19 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
         raise HTTPException(422, "Preencha o título e o nome do autor.")
 
     save_project_metadata(
-        project_id, title, author, metadata.subtitle, metadata.year, metadata.preface
+        project_id, title, author, metadata.subtitle, metadata.year, metadata.preface,
+        metadata.genre, metadata.edition_note, metadata.audience,
+        metadata.organization, metadata.edition_date
     )
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
     output = project_dir / "prova_editorial.pdf"
     make_pdf(
         title, author, project["source_text"], output,
-        subtitle=metadata.subtitle, year=metadata.year, preface=metadata.preface
+        subtitle=metadata.subtitle, year=metadata.year, preface=metadata.preface,
+        genre=metadata.genre, edition_note=metadata.edition_note,
+        audience=metadata.audience, organization=metadata.organization,
+        edition_date=metadata.edition_date
     )
     return {"message": "PDF gerado.", "download": f"/api/projects/{project_id}/pdf"}
 
