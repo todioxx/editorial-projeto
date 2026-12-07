@@ -1,49 +1,34 @@
-# Editor visual de páginas — versão 0.8
+# Editor visual de páginas — versão 0.9
 
 ## Organização das páginas
 
-O editor mantém as operações existentes:
+O editor mantém seleção por miniaturas, reordenação, duplicação, exclusão, inserção de páginas em branco, salvamento da composição e exportação do PDF.
 
-- Selecionar páginas por miniaturas.
-- Reordenar, duplicar e excluir páginas.
-- Inserir páginas em branco.
-- Salvar a composição automaticamente.
-- Exportar o PDF com a sequência definida.
+## Edição direta sobre a folha
 
-## Seleção e edição de texto
+- Ao passar o cursor sobre um bloco de texto, sua área fica destacada.
+- Ao clicar, o texto abre em um campo editável sobre a própria página.
+- A edição não exige abrir um campo de conteúdo no painel lateral.
+- Use **Salvar** ou **Ctrl+Enter** para aplicar.
+- Use **Cancelar** ou **Esc** para descartar.
+- O painel lateral permanece disponível para tipografia, cor, alinhamento e geometria.
+- A alteração é persistida no SQLite do projeto e reaplicada na prévia e no PDF exportado.
 
-Na página ampliada, os blocos de texto detectados são destacados ao passar o cursor. Clique em um bloco para selecioná-lo. O painel lateral oferece:
+## Como funciona
 
-- Conteúdo textual.
-- Família tipográfica-base: serifada, sem serifa ou monoespaçada.
-- Tamanho em pontos.
-- Cor hexadecimal.
-- Alinhamento à esquerda, centralizado ou à direita.
-- Posição X/Y e largura/altura em milímetros.
+A página visual continua sendo renderizada a partir do PDF local. Uma camada HTML posicionada sobre o canvas reproduz a caixa do bloco selecionado e oferece edição inline. Ao salvar, o navegador envia o texto e as propriedades ao endpoint de elementos; o backend valida o bloco e o espaço disponível, atualiza a camada editada e recompõe o PDF.
 
-As alterações são salvas no banco SQLite por projeto e reaplicadas na prévia PNG e no PDF exportado. O TXT original não é alterado.
+O TXT original não é sobrescrito. As coordenadas continuam em pontos no PDF e são apresentadas em milímetros no painel lateral.
 
-## Como a edição é aplicada
+## Limitações
 
-O PDF-base permanece preservado. Para cada elemento alterado, o backend identifica o bloco de texto original, remove visualmente sua área e escreve o conteúdo atualizado na área definida. O PDF final é recomposto com a ordem de páginas salva pelo editor.
+- A edição é por bloco de texto detectado no PDF, não por caractere ou seleção parcial de palavras.
+- Texto convertido em imagem não pode ser editado como texto.
+- O texto novo precisa caber na caixa atual; o sistema não faz reflow automático dos demais elementos nem cria novas páginas.
+- A substituição usa fontes-base PDF (serifada, sem serifa ou monoespaçada), sem preservar todos os detalhes da fonte incorporada original.
+- O fundo da área editada é branco; em páginas com textura ou arte por trás do texto, a cobertura pode ficar visível.
+- A geração de uma nova prévia a partir do conteúdo original invalida coordenadas e remove edições visuais anteriores.
 
-As coordenadas são armazenadas em pontos no PDF; a interface apresenta os valores em milímetros.
+## Persistência
 
-## Limitações conhecidas desta primeira versão
-
-- A unidade selecionável é um bloco de texto extraído do PDF, não cada caractere individual.
-- A seleção depende de os textos estarem presentes como texto no PDF. Texto convertido em imagem não é editável por este painel.
-- A substituição usa fontes-base PDF (serifada, sem serifa ou monoespaçada). Ela não preserva automaticamente todos os detalhes da fonte original incorporada, como EB Garamond, peso, itálico ou kerning.
-- O conteúdo novo precisa caber na caixa definida. Se não couber, o servidor rejeita a alteração para evitar texto cortado.
-- A remoção do texto original usa uma área branca. Em páginas com fundo colorido, textura ou elementos gráficos atrás do texto, a cobertura pode ficar visível.
-- Alterar posição ou dimensões pode criar sobreposição com outros elementos. O editor não faz reflow automático do restante da página.
-- Duplicatas de uma página de origem compartilham a mesma edição do bloco, pois ambas apontam para o mesmo conteúdo-base.
-- Gerar uma nova prévia a partir do TXT e dos metadados limpa as edições visuais anteriores, porque os índices e as coordenadas dos blocos podem mudar.
-
-## Persistência e integridade
-
-A tabela `project_page_element_edits` guarda as alterações por projeto. O TXT original permanece intacto e a cópia de trabalho textual continua separada. Ao importar outro TXT, salvar mudanças no texto ou atualizar o mapa estrutural, as edições visuais são limpas para evitar aplicar coordenadas antigas a uma paginação diferente.
-
-## Próxima evolução recomendada
-
-A evolução estrutural deve migrar gradualmente os elementos especiais (folha de apresentação, ficha técnica, títulos de capítulos e parágrafos) para um modelo semântico editável antes da geração do PDF. Isso permitirá reflow de texto, fontes incorporadas, alinhamento preciso e estilos reutilizáveis sem depender da reconstrução de blocos já desenhados no PDF.
+As edições ficam na tabela `project_page_element_edits`, separadas do TXT importado e da cópia de trabalho. Importar outro TXT, alterar o conteúdo de trabalho, modificar a estrutura ou gerar uma nova prévia limpa as edições que dependem das coordenadas antigas.
