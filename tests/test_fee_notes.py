@@ -94,11 +94,11 @@ def test_malformed_empty_note_block_preserves_unclassified_text():
 
 def test_fee_import_keeps_note_control_markers_for_pdf_generation():
     source = (
-        VERSION_MARKER + "\\n"
-        "[[FEE:CHAPTER]]\\nCAPÍTULO I\\n"
-        "Texto,2[[FEE:NOTE_REF:2]].\\n"
-        "[[FEE:NOTES_START]]\\n"
-        "[[FEE:NOTE:2]]\\n2. Nota explicativa.\\n"
+        VERSION_MARKER + "\n"
+        "[[FEE:CHAPTER]]\nCAPÍTULO I\n"
+        "Texto,2[[FEE:NOTE_REF:2]].\n"
+        "[[FEE:NOTES_START]]\n"
+        "[[FEE:NOTE:2]]\n2. Nota explicativa.\n"
     )
 
     result = parse_fee_text(source)
