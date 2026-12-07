@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#292821"><title>Editorial Engine</title><link rel="stylesheet" href="/static/styles.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#292821"><title>Editorial Engine</title><link rel="stylesheet" href="/static/styles.css"><link rel="stylesheet" href="/static/pdf-import.css"></head>
 <body>
   <aside class="sidebar"><div class="brand-mark">E</div><div class="brand"><strong>EDITORIAL</strong><span>ENGINE · 1.1</span></div>
     <nav aria-label="Navegação principal"><a class="active" href="#studio"><span>▦</span> Estúdio</a><a href="#projects"><span>▤</span> Projetos</a><a href="#workflow"><span>◈</span> Produção</a></nav>
@@ -8,7 +8,7 @@
   </aside>
   <main class="main" id="studio">
     <header class="topbar"><div><span class="eyebrow">AMBIENTE DE PRODUÇÃO</span><h1>Estúdio editorial</h1></div><div class="top-pill"><span class="status-dot"></span> Sistema operacional</div></header>
-    <section class="welcome"><div><span class="eyebrow light">PUBLICAÇÃO DIGITAL · A5</span><h2>Uma obra.<br><em>Uma identidade.</em></h2><p>Organize o conteúdo, confira a estrutura e transforme textos em edições cuidadosamente diagramadas.</p><button class="primary" id="newProjectBtn">＋ Novo projeto</button></div><div class="book-art" aria-label="Representação de um livro"><div class="book-cover"><div class="cover-rule"></div><span class="cover-small">COLEÇÃO EDITORIAL</span><div class="cover-title">A arte<br>de editar</div><div class="cover-ornament">✳</div><div class="cover-author">EDITORIAL ENGINE</div></div></div></section>
+    <section class="welcome"><div><span class="eyebrow light">PUBLICAÇÃO DIGITAL · A5</span><h2>Uma obra.<br><em>Uma identidade.</em></h2><p>Organize o conteúdo, confira a estrutura e transforme textos em edições cuidadosamente diagramadas.</p><div class="welcome-actions"><button class="primary" id="newProjectBtn">＋ Novo projeto</button><button class="secondary" id="openPdfImporter">⇧ Importar PDF</button></div></div><div class="book-art" aria-label="Representação de um livro"><div class="book-cover"><div class="cover-rule"></div><span class="cover-small">COLEÇÃO EDITORIAL</span><div class="cover-title">A arte<br>de editar</div><div class="cover-ornament">✳</div><div class="cover-author">EDITORIAL ENGINE</div></div></div></section>
     <section class="metrics" aria-label="Configurações padrão"><article><span>FORMATO PADRÃO</span><strong>A5</strong><small>148 × 210 mm</small></article><article><span>TIPOGRAFIA</span><strong>EB Garamond</strong><small>Família principal · fallback seguro</small></article><article><span>ARMAZENAMENTO</span><strong>Local</strong><small>Projetos e arquivos no computador</small></article></section>
     <section class="projects" id="projects"><div class="section-heading"><div><span class="eyebrow">BIBLIOTECA</span><h2>Seus projetos</h2><p class="section-note">Abra uma edição para continuar de onde parou.</p></div><button class="secondary" id="refreshBtn">Atualizar</button></div><div id="projectList" class="project-list" aria-live="polite"><div class="empty">Carregando projetos...</div></div></section>
     <section class="workflow" id="workflow"><span class="eyebrow">FLUXO DE TRABALHO</span><div class="steps"><div><b>01</b><strong>Importar</strong><small>Texto original</small></div><div><b>02</b><strong>Organizar</strong><small>Cadastro manual da estrutura</small></div><div><b>03</b><strong>Configurar</strong><small>Dados da edição</small></div><div><b>04</b><strong>Revisar e exportar</strong><small>Prévia e PDF final</small></div></div></section>
@@ -73,5 +73,21 @@
       <button type="button" class="primary" id="saveStructure">Salvar estrutura</button>
     </div>
   </dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="/static/app.js"></script>
+
+  <dialog id="pdfImportDialog" class="pdf-import-dialog">
+    <div class="pdf-import-head"><div><span class="eyebrow">IMPORTAÇÃO DE CONTEÚDO</span><h2>Extrair texto de PDF</h2><p>O sistema identifica texto digital e tenta OCR nas páginas digitalizadas. Imagens não são incluídas no TXT.</p></div><button type="button" class="pdf-import-close" id="closePdfImporter" aria-label="Fechar">×</button></div>
+    <div class="pdf-import-controls">
+      <label>Arquivo PDF<input id="pdfImportFile" type="file" accept="application/pdf,.pdf"></label>
+      <label>Idioma do OCR<select id="pdfOcrLanguage"><option value="por">Português</option><option value="eng">Inglês</option><option value="spa">Espanhol</option><option value="fra">Francês</option><option value="deu">Alemão</option><option value="ita">Italiano</option></select></label>
+    </div>
+    <div class="pdf-import-checks"><label><input id="enablePdfOcr" type="checkbox" checked> Ativar OCR para páginas sem texto selecionável</label><label><input id="useCleanedPdfText" type="checkbox"> Aplicar limpeza conservadora</label></div>
+    <div class="pdf-import-actions" style="justify-content:flex-start"><button type="button" class="primary" id="runPdfExtraction">Extrair texto</button></div>
+    <p class="pdf-import-status" id="pdfImportStatus" role="status">Selecione um PDF para começar.</p>
+    <div class="pdf-import-stats" id="pdfImportStats">Nenhum texto extraído.</div>
+    <textarea id="pdfImportText" class="pdf-import-preview" spellcheck="true" placeholder="O texto extraído aparecerá aqui. Você poderá revisar e editar antes de exportar ou importar para um projeto." aria-label="Texto extraído do PDF"></textarea>
+    <p class="pdf-import-note">A limpeza conservadora remove apenas elementos repetitivos detectados com segurança. Confira o texto antes de utilizá-lo. Para OCR, é necessário instalar o Tesseract no computador e os dados do idioma selecionado.</p>
+    <div class="pdf-import-actions"><button type="button" class="secondary" id="downloadExtractedTxt" disabled>Baixar TXT</button><button type="button" class="primary" id="createProjectFromPdfText" disabled>Criar projeto com este texto</button></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="/static/app.js"></script><script src="/static/pdf-import.js"></script>
 </body></html>
