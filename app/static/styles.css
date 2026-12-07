@@ -30,3 +30,9 @@ button:disabled{opacity:.65;cursor:wait}
 .preface-label{display:block!important}
 .preface-label textarea{grid-column:1/-1;width:100%;min-height:230px;resize:vertical;border:1px solid var(--line);border-radius:4px;padding:12px;background:#fff;font:14px/1.65 var(--serif);color:var(--ink)}
 .field-hint{font:11px/1.5 var(--sans);color:var(--muted);margin:8px 0 0}
+
+
+#technicalPanel textarea{grid-column:1/-1;width:100%;resize:vertical;border:1px solid var(--line);border-radius:4px;padding:12px;background:#fff;font:14px/1.55 var(--serif);color:var(--ink);min-height:105px}
+#technicalPanel label{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:5px;align-items:center}
+#technicalPanel label input,#technicalPanel label textarea{grid-column:1/-1;width:100%}
+#technicalPanel{max-height:58vh;overflow-y:auto;padding-right:5px}
