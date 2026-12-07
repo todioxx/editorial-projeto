@@ -369,7 +369,7 @@ def _apply_page_element_edits(document, page_index: int, edits: list[dict]):
 
 
 def _reflow_blocks_below(document, page_index: int, edits: list[dict], changed_block_index: int, prior_edits: dict[int, dict]) -> list[dict]:
-    """Push following text blocks down when an edited frame grows vertically."""
+    """Flow following text blocks downward only when the expanded frame collides with them."""
     page = document.load_page(page_index)
     blocks = {item["block_index"]: item for item in _page_text_blocks(page)}
     changed = next((item for item in edits if int(item["block_index"]) == changed_block_index), None)
@@ -377,30 +377,39 @@ def _reflow_blocks_below(document, page_index: int, edits: list[dict], changed_b
     if changed is None or original is None:
         return edits
     previous = prior_edits.get(changed_block_index, original)
-    delta = float(changed["bbox"][3]) - float(previous.get("bbox", original["bbox"])[3])
+    old_bbox = previous.get("bbox", original["bbox"])
+    delta = float(changed["bbox"][3]) - float(old_bbox[3])
     if delta <= 0.5:
         return edits
     page_height = float(page.rect.height)
     by_index = {int(item["block_index"]): item for item in edits}
-    for block_index, block in blocks.items():
-        if block_index == changed_block_index:
-            continue
+    cursor = float(changed["bbox"][3])
+    following = sorted(
+        (block for index, block in blocks.items()
+         if index != changed_block_index and float(block["bbox"][1]) >= float(old_bbox[3]) - 1.0),
+        key=lambda block: float(block["bbox"][1]),
+    )
+    for block in following:
+        block_index = int(block["block_index"])
         existing = by_index.get(block_index)
         current_bbox = list(existing["bbox"] if existing else block["bbox"])
-        if float(current_bbox[1]) < float(previous.get("bbox", original["bbox"])[3]) - 1.0:
-            continue
-        moved = [current_bbox[0], current_bbox[1] + delta, current_bbox[2], current_bbox[3] + delta]
-        if moved[3] > page_height - 2:
-            raise ValueError("Não há espaço livre até o fim da página para expandir esta caixa. Reduza a altura ou mova parte do conteúdo para outra página.")
-        if existing:
-            existing["bbox"] = [round(value, 2) for value in moved]
-        else:
-            by_index[block_index] = {
-                "source_page": page_index, "block_index": block_index,
-                "bbox": [round(value, 2) for value in moved], "text": block["text"],
-                "font_size": block["font_size"], "font": block["font"],
-                "color": block["color"], "align": block["align"],
-            }
+        if current_bbox[1] < cursor:
+            shift = cursor - float(current_bbox[1])
+            moved = [current_bbox[0], current_bbox[1] + shift,
+                     current_bbox[2], current_bbox[3] + shift]
+            if moved[3] > page_height - 2:
+                raise ValueError("Não há espaço livre até o fim da página para acomodar o texto. Reduza a caixa ou mova parte do conteúdo para outra página.")
+            if existing:
+                existing["bbox"] = [round(value, 2) for value in moved]
+            else:
+                by_index[block_index] = {
+                    "source_page": page_index, "block_index": block_index,
+                    "bbox": [round(value, 2) for value in moved], "text": block["text"],
+                    "font_size": block["font_size"], "font": block["font"],
+                    "color": block["color"], "align": block["align"],
+                }
+            current_bbox = moved
+        cursor = max(cursor, float(current_bbox[3]))
     return list(by_index.values())
 
 
