@@ -37,9 +37,10 @@ class TextBoxReflowTests(unittest.TestCase):
                     second["bbox"][1] + 35,
                     delta=0.1,
                 )
+                # A third block with enough existing whitespace stays anchored.
                 self.assertAlmostEqual(
-                    moved[third["block_index"]]["bbox"][1],
-                    third["bbox"][1] + 35,
+                    moved.get(third["block_index"], third)["bbox"][1],
+                    third["bbox"][1],
                     delta=0.1,
                 )
 
