@@ -28,7 +28,7 @@ def _chapter_toc_title(title: str, section: dict | None = None) -> str:
     if section and section.get("summary_title"):
         return str(section["summary_title"]).strip()
     match = re.match(
-        r"^\s*cap[ií]tulo\s+(?:[ivxlcdm]+|\\d+)(?:\s*º)?\s*(?:[—–:.)-]\s*)?(.*?)\s*$",
+        r"^\s*cap[ií]tulo\s+(?:[ivxlcdm]+|\d+)(?:\s*º)?\s*(?:[—–:.)-]\s*)?(.*?)\s*$",
         title,
         re.IGNORECASE,
     )
