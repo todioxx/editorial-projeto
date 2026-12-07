@@ -226,6 +226,10 @@ async function saveWorkingText() {
 }
 function registerSelectedLine() {
   const editor = $("#structureText");
+  if (editor.value !== originalWorkingText) {
+    toast("Salve o texto de trabalho antes de cadastrar seções. As posições precisam corresponder ao conteúdo salvo.");
+    return;
+  }
   const cursor = editor.selectionStart;
   const lineStart = editor.value.lastIndexOf("\n", Math.max(0, cursor - 1)) + 1;
   const lineEndIndex = editor.value.indexOf("\n", cursor);
