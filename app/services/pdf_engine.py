@@ -204,7 +204,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             float(typography.get("title_size_pt", 24)), ink, page_width
         )
 
-        subtitle_text = subtitle.strip()
+        subtitle_text = subtitle.strip() or title_page.get("subtitle", "Edição anotada, com prefácio e posfácio").strip()
         if title_page.get("show_subtitle", True) and subtitle_text:
             _draw_centered(
                 canvas, subtitle_text, y_position("subtitle_y", 0.665),
