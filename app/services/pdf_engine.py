@@ -80,6 +80,27 @@ def format_book_title(title: str) -> str:
     )
 
 
+def format_author_name(author: str) -> str:
+    """Format a person's name in Portuguese name case, preserving lowercase particles."""
+    particles = {
+        "da", "das", "de", "do", "dos", "e", "del", "della",
+        "di", "du", "van", "von",
+    }
+
+    def format_word(word: str) -> str:
+        parts = word.split("-")
+        formatted = []
+        for index, part in enumerate(parts):
+            lower = part.lower()
+            if index == 0 and lower in particles:
+                formatted.append(lower)
+            else:
+                formatted.append(lower[:1].upper() + lower[1:])
+        return "-".join(formatted)
+
+    return " ".join(format_word(word) for word in author.strip().split())
+
+
 def clean_paragraph(text: str) -> str:
     """Escape user text before passing it to ReportLab's paragraph parser."""
     return escape(text.strip()).replace("\n", "<br/>")
@@ -269,8 +290,8 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         fontSize=10.5, leading=13, textColor=ink, spaceAfter=4.2 * mm
     )
     ficha_fields = [
-        ("TÍTULO", title),
-        ("AUTOR", author),
+        ("TÍTULO", format_book_title(title)),
+        ("AUTOR", format_author_name(author)),
         ("ANO DE PUBLICAÇÃO", str(year).strip()),
         ("GÊNERO LITERÁRIO", genre),
         ("ESTA EDIÇÃO", edition_note),
