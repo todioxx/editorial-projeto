@@ -123,7 +123,7 @@ def _draw_minimal_ornament(canvas, page_width: float, y: float, accent,
 
 
 def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = "", preface: str = "", genre: str = "", edition_note: str = "", audience: str = "", organization: str = "Projeto Editorial", edition_date: str = ""):
-    """Generate a proof PDF with a configurable, typographic title page."""
+    """Generate a proof PDF with Folha de apresentação on page 2 and Folha de ficha técnica on page 3."""
     config = load_editorial_config()
     page = config["page"]
     margins = page["margins_mm"]
@@ -270,6 +270,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     ficha_fields = [
         ("TÍTULO", title),
         ("AUTOR", author),
+        ("ANO DE PUBLICAÇÃO", str(year).strip()),
         ("GÊNERO LITERÁRIO", genre),
         ("ESTA EDIÇÃO", edition_note),
         ("PÚBLICO", audience),
