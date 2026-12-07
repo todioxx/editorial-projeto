@@ -53,12 +53,14 @@ def init_db():
                 start_offset INTEGER NOT NULL,
                 end_offset INTEGER NOT NULL,
                 confidence REAL NOT NULL DEFAULT 1.0,
-                origin TEXT NOT NULL DEFAULT 'automatic',
+                origin TEXT NOT NULL DEFAULT 'manual',
                 confirmed INTEGER NOT NULL DEFAULT 0,
                 line_number INTEGER NOT NULL DEFAULT 0,
                 FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
             )
         """)
+        # Remove registros criados pelo detector automático da versão anterior.
+        con.execute("DELETE FROM project_sections WHERE origin = 'automatic'")
         con.commit()
 
 
