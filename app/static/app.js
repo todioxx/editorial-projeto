@@ -124,7 +124,7 @@ async function loadVisualPageEditor() {
 function renderVisualPageList() {
   $("#pageCountLabel").textContent = previewPageLayout.length + (previewPageLayout.length === 1 ? " página" : " páginas");
   $("#pageThumbnailList").innerHTML = previewPageLayout.map((page,index) =>
-    '<article class="page-thumb ' + (index === selectedPreviewPage ? "selected" : "") + '">' +
+    '<article class="page-thumb ' + (index === selectedPreviewPage ? "selected" : "") + '" draggable="true" data-drag-index="' + index + '">' +
     '<button type="button" class="page-thumb-select" data-select-page="' + index + '"><canvas id="page-thumb-canvas-' + index + '"></canvas><span class="page-thumb-number">' + (index+1) + '</span>' + (page.blank ? '<span class="blank-page-tag">EM BRANCO</span>' : '') + '</button>' +
     '<div class="page-thumb-actions"><button type="button" data-page-action="up" data-index="' + index + '" ' + (index===0?'disabled':'') + '>↑</button><button type="button" data-page-action="down" data-index="' + index + '" ' + (index===previewPageLayout.length-1?'disabled':'') + '>↓</button><button type="button" data-page-action="duplicate" data-index="' + index + '">＋</button><button type="button" class="remove-page" data-page-action="delete" data-index="' + index + '">×</button></div></article>'
   ).join("");
@@ -355,6 +355,27 @@ $("#pageThumbnailList").addEventListener("click", async event => {
   if(action) { await changeVisualPage(action.dataset.pageAction,Number(action.dataset.index)); return; }
   const select=event.target.closest("[data-select-page]");
   if(select) { selectedPreviewPage=Number(select.dataset.selectPage); renderVisualPageList(); await renderSelectedVisualPage(); }
+});
+$("#pageThumbnailList").addEventListener("dragstart", event => {
+  const card=event.target.closest("[data-drag-index]");
+  if(!card) return;
+  event.dataTransfer.setData("text/plain",card.dataset.dragIndex);
+  event.dataTransfer.effectAllowed="move";
+});
+$("#pageThumbnailList").addEventListener("dragover", event => {
+  if(event.target.closest("[data-drag-index]")) { event.preventDefault(); event.dataTransfer.dropEffect="move"; }
+});
+$("#pageThumbnailList").addEventListener("drop", async event => {
+  const target=event.target.closest("[data-drag-index]");
+  if(!target) return;
+  event.preventDefault();
+  const from=Number(event.dataTransfer.getData("text/plain"));
+  const to=Number(target.dataset.dragIndex);
+  if(!Number.isInteger(from)||from===to||from<0||to<0) return;
+  const [moved]=previewPageLayout.splice(from,1);
+  previewPageLayout.splice(to,0,moved);
+  selectedPreviewPage=to;
+  renderVisualPageList(); await renderSelectedVisualPage(); await saveVisualPageLayout();
 });
 $("#pageProperties").addEventListener("click", async event => {
   if(event.target.closest("#propertyDuplicatePage")) await changeVisualPage("duplicate",selectedPreviewPage);
