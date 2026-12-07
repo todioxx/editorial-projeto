@@ -35,16 +35,16 @@ def test_notes_between_chapters_keep_later_chapter_in_toc_and_pdf(tmp_path):
     from app.services.fee_format import VERSION_MARKER, parse_fee_text
 
     source = (
-        VERSION_MARKER + "\\n"
-        "[[FEE:CHAPTER]]\\nCAPÍTULO I\\n"
-        "[[FEE:CHAPTER_TITLE]]\\nPlanejando\\n"
-        "A narrativa começa,1[[FEE:NOTE_REF:1]] e continua.\\n"
-        "[[FEE:NOTES_START]]\\n"
-        "NOTAS DO TRADUTOR\\n"
-        "[[FEE:NOTE:1]] 1. Esta nota explica o trecho citado.\\n"
-        "[[FEE:CHAPTER]]\\nCAPÍTULO II\\n"
-        "[[FEE:CHAPTER_TITLE]]\\nConduzindo a guerra\\n"
-        "O segundo capítulo continua normalmente.\\n"
+        VERSION_MARKER + "\n"
+        "[[FEE:CHAPTER]]\nCAPÍTULO I\n"
+        "[[FEE:CHAPTER_TITLE]]\nPlanejando\n"
+        "A narrativa começa,1[[FEE:NOTE_REF:1]] e continua.\n"
+        "[[FEE:NOTES_START]]\n"
+        "NOTAS DO TRADUTOR\n"
+        "[[FEE:NOTE:1]] 1. Esta nota explica o trecho citado.\n"
+        "[[FEE:CHAPTER]]\nCAPÍTULO II\n"
+        "[[FEE:CHAPTER_TITLE]]\nConduzindo a guerra\n"
+        "O segundo capítulo continua normalmente.\n"
     )
     parsed = parse_fee_text(source)
     output = tmp_path / "notas-entre-capitulos.pdf"
@@ -58,7 +58,7 @@ def test_notes_between_chapters_keep_later_chapter_in_toc_and_pdf(tmp_path):
     )
 
     with fitz.open(output) as document:
-        all_text = "\\n".join(page.get_text() for page in document)
+        all_text = "\n".join(page.get_text() for page in document)
         links = [
             link
             for page in document
