@@ -77,7 +77,7 @@ async function generate(id) {
     $("#metadataGenre").value = project.genre || "";
     $("#metadataEditionNote").value = project.edition_note || project.edition_note_suggestion || "";
     $("#metadataAudience").value = project.audience || "";
-    $("#metadataOrganization").value = project.organization || "Projeto Editorial";
+    $("#metadataOrganization").value = project.organization || "";
     $("#metadataEditionDate").value = project.edition_date || new Date().toLocaleDateString("pt-BR");
     switchEditorTab("book");
     metadataDialog.showModal();
