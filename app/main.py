@@ -115,7 +115,7 @@ async def extract_pdf_import(
 
 
 def analyze_text_content(source_text: str, sections: list[dict] | None = None) -> dict:
-    """Return objective text statistics and manually registered section counts."""
+    """Return objective text statistics and counts for the current structural map."""
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", source_text) if p.strip()]
     lines = [line.strip() for line in source_text.splitlines() if line.strip()]
     registered = sections or []
