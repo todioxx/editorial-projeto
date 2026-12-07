@@ -16,7 +16,7 @@ O primeiro conteúdo não vazio do arquivo deve ser:
 [[FEE:VERSION:1]]
 ```
 
-Cada marcação estrutural deve ocupar uma linha isolada e ser colocada imediatamente antes da linha que contém o título correspondente. Linhas vazias entre a marcação e o título são permitidas.
+Cada marcação estrutural deve ocupar uma linha isolada. Para capítulos, [[FEE:CHAPTER]] identifica o cabeçalho (por exemplo, CAPÍTULO I). Quando houver um nome próprio separado, [[FEE:CHAPTER_TITLE]] deve ser colocado antes da linha desse nome. Linhas vazias entre marcador e conteúdo são permitidas.
 
 ```text
 [[FEE:PART]]
@@ -31,14 +31,19 @@ Também são aceitos títulos em duas linhas:
 
 [[FEE:CHAPTER]]
 CAPÍTULO II
-
+[[FEE:CHAPTER_TITLE]]
 O NOME REAL DO CAPÍTULO
 
 Texto integral do capítulo...
 
-No sumário, o Editorial Engine apresenta somente o nome real do capítulo
-("TÍTULO DO CAPÍTULO" ou "O NOME REAL DO CAPÍTULO"), sem repetir a palavra
-"CAPÍTULO" nem sua numeração original. O texto original permanece intacto.
+Quando o capítulo não possuir nome próprio separado, não use CHAPTER_TITLE:
+
+[[FEE:CHAPTER]]
+CAPÍTULO III
+
+O texto narrativo começa imediatamente aqui...
+
+No sumário, o Editorial Engine apresenta o título explicitamente marcado em CHAPTER_TITLE. Se essa marcação não existir, apresenta o identificador do capítulo (por exemplo, "CAPÍTULO III"). Nunca presume que o primeiro parágrafo seja o título. O texto original permanece intacto.
 
 [[FEE:SECTION_1]]
 1.1 — Título da primeira subdivisão
@@ -86,14 +91,14 @@ Ao importar um TXT cujo primeiro conteúdo seja `[[FEE:VERSION:1]]`, o programa:
 
 - reconhece o formato FEE v1;
 - remove as linhas de controle FEE;
-- identifica o nome real de capítulos no formato `CAPÍTULO I — Nome` ou `CAPÍTULO I` seguido pelo nome na linha seguinte; o nome passa a ser o título estrutural usado no sumário e na página do capítulo;
+- identifica títulos próprios de capítulos por meio de `[[FEE:CHAPTER_TITLE]]`; sem essa marcação, usa o identificador do capítulo como título estrutural e nunca interpreta o primeiro parágrafo como nome do capítulo;
 - quando o primeiro item estrutural for uma parte ou capítulo e o texto anterior contiver um cabeçalho isolado `SUMÁRIO`/`SUMARIO`, remove do texto de composição todo esse bloco inicial (título, autor e sumário original), mantendo o capítulo a partir de seu identificador; os dados bibliográficos devem estar preenchidos nos campos do projeto;
 - preserva o restante do texto da obra;
 - calcula offsets e números de linha;
 - cria seções com origem `fee` e estado confirmado;
 - disponibiliza capítulos, partes e subdivisões no mapa estrutural;
 - alimenta o sumário com partes, capítulos e subdivisões;
-- exibe o nome real do capítulo no sumário e na abertura do capítulo, sem duplicar o identificador e o título em linhas separadas;
+- exibe o título explicitamente marcado no sumário e na abertura do capítulo; quando não houver título próprio, exibe o identificador do capítulo;
 - calcula a página real de início de cada entrada durante a geração do PDF.
 
 Um TXT sem o cabeçalho FEE continua seguindo o fluxo convencional e não recebe análise estrutural automática.

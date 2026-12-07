@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 
 VERSION_MARKER = "[[FEE:VERSION:1]]"
+CHAPTER_TITLE_MARKER = "[[FEE:CHAPTER_TITLE]]"
 SECTION_MARKER = re.compile(
     r"^\s*\[\[FEE:(PART|CHAPTER|SECTION_1|SECTION_2|SECTION_3|INTRODUCTION|PREFACE|AFTERWORD|DEDICATION|EPIGRAPH)\]\]\s*$"
 )
@@ -36,25 +37,13 @@ class FEEParseResult:
     version: int | None = None
 
 
-def _chapter_display_title(title: str, source_lines: list[str], heading_line_number: int) -> str:
-    """Resolve a chapter name from either a one-line or two-line heading."""
+def _chapter_display_title(title: str) -> str:
+    """Use only a title written on the chapter heading itself; never infer prose."""
     match = CHAPTER_PREFIX.match(title)
     if not match:
         return title.strip()
-
     inline_title = match.group(1).strip(" \t—–-:.)")
-    if inline_title:
-        return inline_title
-
-    # A following FEE marker means the chapter has no separate display-title
-    # line; do not mistake the next section's heading for the chapter title.
-    for raw_line in source_lines[heading_line_number:]:
-        stripped = raw_line.strip()
-        if SECTION_MARKER.match(stripped):
-            break
-        if stripped:
-            return stripped
-    return title.strip()
+    return inline_title or title.strip()
 
 
 def _remove_leading_metadata_and_source_toc(
@@ -91,8 +80,8 @@ def _remove_leading_metadata_and_source_toc(
 def parse_fee_text(source_text: str) -> FEEParseResult:
     """Remove FEE control lines and convert them to confirmed structural offsets.
 
-    A marker applies to the next non-empty source heading line. For chapter
-    headings, the following line may contain the actual chapter name.
+    CHAPTER_TITLE explicitly identifies a separate chapter display title.
+    Without it, a bare chapter heading remains the chapter's display title.
     """
     lines = source_text.splitlines(keepends=True)
     first_content = next((line.strip() for line in lines if line.strip()), "")
@@ -103,6 +92,7 @@ def parse_fee_text(source_text: str) -> FEEParseResult:
     sections: list[dict] = []
     warnings: list[str] = []
     pending_kind: str | None = None
+    pending_chapter_title = False
     line_number = 0
     output_length = 0
 
@@ -113,14 +103,42 @@ def parse_fee_text(source_text: str) -> FEEParseResult:
         if stripped == VERSION_MARKER:
             continue
 
+        if stripped == CHAPTER_TITLE_MARKER:
+            if pending_chapter_title:
+                warnings.append(
+                    f"Marcador CHAPTER_TITLE sem título antes da linha {line_number}."
+                )
+            if pending_kind:
+                warnings.append(
+                    f"Marcador CHAPTER_TITLE encontrado antes de um capítulo ser identificado (linha {line_number})."
+                )
+                pending_chapter_title = False
+            elif not sections or sections[-1].get("kind") != "chapter":
+                warnings.append(
+                    f"Marcador CHAPTER_TITLE sem capítulo anterior na linha {line_number}."
+                )
+                pending_chapter_title = False
+            else:
+                pending_chapter_title = True
+            continue
+
         marker = SECTION_MARKER.match(stripped)
         if marker:
+            if pending_chapter_title:
+                warnings.append(
+                    f"Marcador CHAPTER_TITLE sem título antes da linha {line_number}."
+                )
+                pending_chapter_title = False
             if pending_kind:
                 warnings.append(
                     f"Marcador {pending_kind} sem título antes da linha {line_number}."
                 )
             pending_kind = KIND_BY_MARKER[marker.group(1)]
             continue
+
+        if pending_chapter_title and stripped:
+            sections[-1]["title"] = stripped
+            pending_chapter_title = False
 
         if pending_kind and stripped:
             heading = stripped
@@ -142,6 +160,8 @@ def parse_fee_text(source_text: str) -> FEEParseResult:
 
     if pending_kind:
         warnings.append(f"Marcador {pending_kind} no fim do arquivo sem título.")
+    if pending_chapter_title:
+        warnings.append("Marcador CHAPTER_TITLE no fim do arquivo sem título.")
 
     clean_text = "".join(output)
     for index, section in enumerate(sections):
@@ -157,9 +177,7 @@ def parse_fee_text(source_text: str) -> FEEParseResult:
 
     for section in sections:
         if section["kind"] == "chapter":
-            section["title"] = _chapter_display_title(
-                section["title"], lines, section["line_number"]
-            )
+            section["title"] = _chapter_display_title(section["title"])
 
     if not sections:
         warnings.append("O arquivo contém o cabeçalho FEE, mas nenhuma marcação estrutural válida.")

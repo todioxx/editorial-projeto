@@ -68,7 +68,7 @@ def test_orphaned_fee_marker_returns_warning_without_fabricating_a_section():
     assert any("sem título" in warning for warning in result.warnings)
 
 
-def test_chapter_name_on_next_line_becomes_saved_section_title():
+def test_unmarked_line_after_bare_chapter_is_not_inferred_as_its_title():
     source = (
         VERSION_MARKER + "\n"
         "[[FEE:CHAPTER]]\n"
@@ -79,9 +79,37 @@ def test_chapter_name_on_next_line_becomes_saved_section_title():
     )
     result = parse_fee_text(source)
     chapter = result.sections[0]
-    assert chapter["title"] == "A chegada de Bentinho"
+    assert chapter["title"] == "CAPÍTULO II"
     assert result.text.startswith("CAPÍTULO II\n\nA chegada de Bentinho")
     assert result.text[chapter["start_offset"]:].startswith("CAPÍTULO II")
+
+
+
+
+def test_explicit_chapter_title_marker_sets_title_without_removing_source_text():
+    source = (
+        VERSION_MARKER + "\n"
+        "[[FEE:CHAPTER]]\n"
+        "CAPÍTULO I\n"
+        "[[FEE:CHAPTER_TITLE]]\n"
+        "O começo da jornada\n"
+        "Primeiro parágrafo da narrativa.\n"
+    )
+    result = parse_fee_text(source)
+    assert result.sections[0]["title"] == "O começo da jornada"
+    assert "O começo da jornada\n" in result.text
+    assert result.text.endswith("Primeiro parágrafo da narrativa.\n")
+
+
+def test_chapter_without_explicit_title_keeps_chapter_identifier_as_title():
+    source = (
+        VERSION_MARKER + "\n"
+        "[[FEE:CHAPTER]]\n"
+        "CAPÍTULO I\n"
+        "O Sr. Jones entrou na granja.\n"
+    )
+    result = parse_fee_text(source)
+    assert result.sections[0]["title"] == "CAPÍTULO I"
 
 
 def test_inline_chapter_title_becomes_saved_section_title():
@@ -105,10 +133,12 @@ def test_leading_title_author_and_source_summary_are_removed_from_composition_te
         "II — Conduzindo a guerra\n\n"
         "[[FEE:CHAPTER]]\n"
         "CAPÍTULO I\n"
+        "[[FEE:CHAPTER_TITLE]]\n"
         "Planejando\n"
         "Texto do primeiro capítulo.\n\n"
         "[[FEE:CHAPTER]]\n"
         "CAPÍTULO II\n"
+        "[[FEE:CHAPTER_TITLE]]\n"
         "Conduzindo a guerra\n"
         "Texto do segundo capítulo.\n"
     )
