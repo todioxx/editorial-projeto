@@ -34,7 +34,7 @@ async function loadProjects() {
         '<div class="project-card-top"><span class="project-index">PROJETO #' + p.id + '</span><span class="project-status ' + (imported ? "ready" : "pending") + '">' + (imported ? "TXT importado" : "Aguardando texto") + '</span></div>' +
         '<h3>' + escapeHtml(p.title) + '</h3><p>' + escapeHtml(p.author || "Autoria não informada") + '</p>' +
         '<div class="card-actions"><button class="secondary" data-action="import" data-id="' + p.id + '">' + (imported ? "Substituir TXT" : "Importar TXT") + '</button>' +
-        '<button class="secondary" data-action="analysis" data-id="' + p.id + '">Analisar</button><button class="primary" data-action="edit" data-id="' + p.id + '">Abrir edição</button></div>' +
+        '<button class="secondary" data-action="analysis" data-id="' + p.id + '">Diagnóstico</button><button class="primary" data-action="edit" data-id="' + p.id + '">Abrir edição</button></div>' +
         '<div class="card-utility"><button data-action="duplicate" data-id="' + p.id + '">Duplicar</button><button class="danger-link" data-action="delete" data-id="' + p.id + '">Excluir projeto</button></div></article>';
     }).join("");
   } catch (error) { list.innerHTML = '<div class="empty">' + escapeHtml(error.message) + '</div>'; }
