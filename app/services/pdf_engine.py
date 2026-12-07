@@ -66,6 +66,32 @@ def _chapter_toc_title(
     return title.strip()
 
 
+def _strip_leading_source_toc(
+    source_text: str, sections: list[dict] | None
+) -> tuple[str, list[dict]]:
+    """Remove an unmarked title/author/source-TOC prefix for legacy projects too."""
+    normalized_sections = [dict(item) for item in (sections or [])]
+    if not normalized_sections:
+        return source_text, normalized_sections
+
+    first = min(normalized_sections, key=lambda item: int(item["start_offset"]))
+    if first.get("kind") not in {"part", "chapter"}:
+        return source_text, normalized_sections
+
+    cut = int(first["start_offset"])
+    prefix = source_text[:cut]
+    if not any(
+        line.strip().casefold() in {"sumário", "sumario"}
+        for line in prefix.splitlines()
+    ):
+        return source_text, normalized_sections
+
+    for item in normalized_sections:
+        item["start_offset"] = int(item["start_offset"]) - cut
+        item["end_offset"] = int(item["end_offset"]) - cut
+    return source_text[cut:], normalized_sections
+
+
 def _roman_numeral(number: int) -> str:
     """Convert a positive integer to an uppercase Roman numeral."""
     if number < 1:
@@ -338,6 +364,9 @@ def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> 
 
 def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = "", preface: str = "", genre: str = "", edition_note: str = "", audience: str = "", organization: str = "Projeto Editorial", edition_date: str = "", sections: list[dict] | None = None):
     """Generate a proof PDF with presentation, technical sheet and automatic multi-page summary."""
+    # Apply the same narrow legacy cleanup at generation time so existing
+    # projects imported before FEE 1.4 do not need to be re-imported.
+    source_text, sections = _strip_leading_source_toc(source_text, sections)
     config = load_editorial_config()
     page = config["page"]
     margins = page["margins_mm"]
