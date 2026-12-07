@@ -716,10 +716,15 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
                 if preamble_paragraph.strip():
                     story.append(Paragraph(clean_paragraph(preamble_paragraph), notes_body_style))
         rendered_note_ids: set[str] = set()
+        duplicate_note_counts: dict[str, int] = {}
         for note in note_data["notes"]:
             note_id = note["id"]
-            anchor_id = f"note-{note_id}" if note_id not in rendered_note_ids else f"note-{note_id}-duplicate-{len(rendered_note_ids)}"
-            first_occurrence = note_id not in rendered_note_ids
+            duplicate_note_counts[note_id] = duplicate_note_counts.get(note_id, 0) + 1
+            first_occurrence = duplicate_note_counts[note_id] == 1
+            anchor_id = (
+                f"note-{note_id}" if first_occurrence
+                else f"note-{note_id}-duplicate-{duplicate_note_counts[note_id]}"
+            )
             rendered_note_ids.add(note_id)
             note_paragraphs = [
                 " ".join(line.strip() for line in block.splitlines() if line.strip())
