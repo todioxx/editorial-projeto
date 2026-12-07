@@ -276,7 +276,8 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
         subtitle=metadata.subtitle, year=metadata.year, preface=metadata.preface,
         genre=metadata.genre, edition_note=metadata.edition_note,
         audience=metadata.audience, organization=metadata.organization,
-        edition_date=metadata.edition_date
+        edition_date=metadata.edition_date,
+        sections=get_project_sections(project_id)
     )
     return {"message": "PDF gerado.", "download": f"/api/projects/{project_id}/pdf"}
 
