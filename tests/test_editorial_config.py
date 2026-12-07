@@ -7,6 +7,7 @@ from app.services.editorial_config import (
     EditorialConfigError,
     load_editorial_config,
 )
+from app.services.pdf_engine import format_author_name, format_book_title
 
 
 class EditorialConfigTests(unittest.TestCase):
@@ -83,6 +84,12 @@ class EditorialConfigTests(unittest.TestCase):
             path.write_text(json.dumps(config), encoding="utf-8")
             with self.assertRaises(EditorialConfigError):
                 load_editorial_config(path)
+
+    def test_book_title_uses_sentence_case(self):
+        self.assertEqual(format_book_title("dom casmurro"), "Dom casmurro")
+
+    def test_author_name_uses_name_case(self):
+        self.assertEqual(format_author_name("machado de assis"), "Machado de Assis")
 
 
 if __name__ == "__main__":
