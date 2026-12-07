@@ -19,7 +19,7 @@ from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorCont
 from app.services.pdf_engine import make_pdf
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Editorial Engine", version="0.9.0")
+app = FastAPI(title="Editorial Engine", version="1.0.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
@@ -35,7 +35,7 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.9.0"}
+    return {"status": "ok", "version": "1.0.0"}
 
 
 @app.get("/api/projects")
@@ -368,6 +368,42 @@ def _apply_page_element_edits(document, page_index: int, edits: list[dict]):
             )
 
 
+def _reflow_blocks_below(document, page_index: int, edits: list[dict], changed_block_index: int, prior_edits: dict[int, dict]) -> list[dict]:
+    """Push following text blocks down when an edited frame grows vertically."""
+    page = document.load_page(page_index)
+    blocks = {item["block_index"]: item for item in _page_text_blocks(page)}
+    changed = next((item for item in edits if int(item["block_index"]) == changed_block_index), None)
+    original = blocks.get(changed_block_index)
+    if changed is None or original is None:
+        return edits
+    previous = prior_edits.get(changed_block_index, original)
+    delta = float(changed["bbox"][3]) - float(previous.get("bbox", original["bbox"])[3])
+    if delta <= 0.5:
+        return edits
+    page_height = float(page.rect.height)
+    by_index = {int(item["block_index"]): item for item in edits}
+    for block_index, block in blocks.items():
+        if block_index == changed_block_index:
+            continue
+        existing = by_index.get(block_index)
+        current_bbox = list(existing["bbox"] if existing else block["bbox"])
+        if float(current_bbox[1]) < float(previous.get("bbox", original["bbox"])[3]) - 1.0:
+            continue
+        moved = [current_bbox[0], current_bbox[1] + delta, current_bbox[2], current_bbox[3] + delta]
+        if moved[3] > page_height - 2:
+            raise ValueError("Não há espaço livre até o fim da página para expandir esta caixa. Reduza a altura ou mova parte do conteúdo para outra página.")
+        if existing:
+            existing["bbox"] = [round(value, 2) for value in moved]
+        else:
+            by_index[block_index] = {
+                "source_page": page_index, "block_index": block_index,
+                "bbox": [round(value, 2) for value in moved], "text": block["text"],
+                "font_size": block["font_size"], "font": block["font"],
+                "color": block["color"], "align": block["align"],
+            }
+    return list(by_index.values())
+
+
 def _apply_all_page_element_edits(document, edits: list[dict]):
     grouped = {}
     for edit in edits:
@@ -551,6 +587,10 @@ def update_page_text_elements(project_id: int, source_page: int, payload: dict):
             # Validate geometry and fit before persisting anything.
             _apply_page_element_edits(document, source_page, page_edits)
         all_edits = get_project_page_element_edits(project_id)
+        prior_page_edits = {
+            int(item["block_index"]): item for item in all_edits
+            if int(item.get("source_page", -1)) == source_page
+        }
         by_key = {
             (int(item.get("source_page", -1)), int(item.get("block_index", -1))): item
             for item in all_edits
@@ -558,6 +598,11 @@ def update_page_text_elements(project_id: int, source_page: int, payload: dict):
         for item in page_edits:
             by_key[(source_page, int(item["block_index"]))] = item
         all_edits = list(by_key.values())
+        with fitz.open(base_path) as document:
+            for item in page_edits:
+                all_edits = _reflow_blocks_below(
+                    document, source_page, all_edits, int(item["block_index"]), prior_page_edits
+                )
         save_project_page_element_edits(project_id, all_edits)
         project_dir = WORKSPACE / f"project_{project_id}"
         edited_base = project_dir / "prova_editorial_editada.pdf"
