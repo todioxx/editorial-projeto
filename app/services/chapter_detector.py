@@ -12,6 +12,8 @@ _HEADING_PATTERNS = (
     ("part", re.compile(rf"^\s*(?:PARTE|PART)\s+({ROMAN}|{NUMBER})\b\s*[:.\-–—]?\s*(.*?)\s*$", re.I)),
     ("chapter", re.compile(rf"^\s*({ROMAN})\s*[.\-–—:]\s*(\S.*?)\s*$", re.I)),
     ("chapter", re.compile(rf"^\s*({NUMBER})\s*[.)\-–—:]\s*(\S.*?)\s*$", re.I)),
+    ("chapter", re.compile(rf"^\s*({ROMAN})\s*$", re.I)),
+    ("chapter", re.compile(rf"^\s*({NUMBER})\s*$", re.I)),
 )
 _FRONT_MATTER = {
     "PREFÁCIO": "preface", "PREFACIO": "preface", "FOREWORD": "preface",
@@ -20,6 +22,10 @@ _FRONT_MATTER = {
     "DEDICATÓRIA": "dedication", "DEDICATORIA": "dedication",
     "EPÍGRAFE": "epigraph", "EPIGRAFE": "epigraph",
     "SUMÁRIO": "summary", "SUMARIO": "summary", "CONTENTS": "summary",
+}
+_ORDINAL_PARTS = {
+    "PRIMEIRA PARTE": "Parte I", "SEGUNDA PARTE": "Parte II",
+    "TERCEIRA PARTE": "Parte III", "QUARTA PARTE": "Parte IV",
 }
 _COMMON_UPPER_LINES = {
     "FIM", "FIM DO LIVRO", "THE END", "NOTAS", "BIBLIOGRAFIA",
@@ -70,6 +76,10 @@ def detect_sections(source_text: str) -> list[dict[str, Any]]:
         if upper in _FRONT_MATTER:
             kind = _FRONT_MATTER[upper]
             confidence = 0.98
+        elif upper in _ORDINAL_PARTS:
+            kind = "part"
+            title = _ORDINAL_PARTS[upper]
+            confidence = 0.96
         else:
             for pattern_kind, pattern in _HEADING_PATTERNS:
                 match = pattern.match(line)
@@ -78,7 +88,10 @@ def detect_sections(source_text: str) -> list[dict[str, Any]]:
                     kind = pattern_kind
                     prefix = "Parte" if kind == "part" else "Capítulo"
                     title = f"{prefix} {number.upper()}" + (f" — {heading.strip()}" if heading.strip() else "")
-                    confidence = 0.99 if line.upper().startswith(("CAPÍTULO", "CAPITULO", "CHAPTER", "PARTE", "PART")) else 0.86
+                    if not heading.strip():
+                        confidence = 0.78
+                    else:
+                        confidence = 0.99 if line.upper().startswith(("CAPÍTULO", "CAPITULO", "CHAPTER", "PARTE", "PART")) else 0.86
                     break
 
         if not kind and record["blank_before"] and record["blank_after"] and len(line) <= 90:
