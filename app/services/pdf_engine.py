@@ -64,6 +64,20 @@ class SummaryEndMarker(Flowable):
 
     _summary_end_marker = True
 
+    def __init__(self):
+        super().__init__()
+        self._page = 0
+        self._last_page = -1
+
+    def isIndexing(self):
+        return 1
+
+    def beforeBuild(self):
+        self._last_page = self._page
+
+    def isSatisfied(self):
+        return self._page == self._last_page
+
     def wrap(self, available_width, available_height):
         return 0, 0
 
