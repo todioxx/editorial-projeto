@@ -15,11 +15,58 @@ from reportlab.platypus import (
     KeepTogether,
     Flowable,
 )
+from reportlab.platypus.tableofcontents import TableOfContents
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
 from app.services.editorial_config import ROOT, load_editorial_config, load_template_config
 
 FONT_DIR = ROOT / "fonts"
+
+
+def _roman_numeral(number: int) -> str:
+    """Convert a positive integer to an uppercase Roman numeral."""
+    if number < 1:
+        raise ValueError("A numeração romana começa em I.")
+    values = (
+        (1000, "M"), (900, "CM"), (500, "D"), (400, "CD"),
+        (100, "C"), (90, "XC"), (50, "L"), (40, "XL"),
+        (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"),
+    )
+    result = []
+    remainder = number
+    for value, symbol in values:
+        count, remainder = divmod(remainder, value)
+        result.extend([symbol] * count)
+    return "".join(result)
+
+
+class EditorialDocTemplate(SimpleDocTemplate):
+    """Simple document template that registers chapter headings for the TOC."""
+
+    def afterFlowable(self, flowable):
+        if getattr(flowable, "_summary_end_marker", False):
+            self._summary_end_page = self.page
+        level = getattr(flowable, "_toc_level", None)
+        if level is None:
+            return
+        key = getattr(flowable, "_toc_key", "")
+        if key:
+            self.canv.bookmarkPage(key)
+        self.notify(
+            "TOCEntry",
+            (level, getattr(flowable, "_toc_label", flowable.getPlainText()),
+             max(1, self.page - 2), key),
+        )
+
+
+class SummaryEndMarker(Flowable):
+    """Zero-height marker used to identify the final automatically generated TOC page."""
+
+    def wrap(self, available_width, available_height):
+        return 0, 0
+
+    def draw(self):
+        return
 
 
 def register_fonts(config: dict) -> str:
@@ -199,7 +246,7 @@ def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> 
 
 
 def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = "", preface: str = "", genre: str = "", edition_note: str = "", audience: str = "", organization: str = "Projeto Editorial", edition_date: str = "", sections: list[dict] | None = None):
-    """Generate a proof PDF with Folha de apresentação on page 2 and Folha de ficha técnica on page 3."""
+    """Generate a proof PDF with presentation, technical sheet and automatic multi-page summary."""
     config = load_editorial_config()
     page = config["page"]
     margins = page["margins_mm"]
@@ -207,6 +254,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     palette = config["colors"]
     title_page = load_template_config("presentation")
     technical_sheet = load_template_config("technical_sheet")
+    summary_template = load_template_config("summary")
     layout = title_page.get("layout", {})
 
     font = register_fonts(config)
@@ -220,7 +268,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
 
     page_width = page["width_mm"] * mm
     page_height = page["height_mm"] * mm
-    doc = SimpleDocTemplate(
+    doc = EditorialDocTemplate(
         str(output_path),
         pagesize=(page_width, page_height),
         rightMargin=margins["outer"] * mm,
@@ -331,6 +379,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         canvas.restoreState()
 
     # Page 1: cover placeholder. Page 2: presentation. Page 3: technical sheet.
+    # Page 4 onward: the summary, which grows automatically when its entries overflow.
     story = [PageBreak(), PageBreak()]
 
     ficha_title = technical_sheet.get("title", {})
@@ -385,6 +434,59 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
                 Paragraph(clean_paragraph(str(value)), ficha_value_style),
             ]))
     story.append(PageBreak())
+
+    summary_typography = summary_template.get("typography", {})
+    summary_title_size = float(summary_typography.get("title_size_pt", 16))
+    summary_entry_size = float(summary_typography.get("entry_size_pt", 10.5))
+    summary_leading = float(summary_typography.get("leading_pt", 14))
+    summary_space_after = float(summary_typography.get("space_after_mm", 2)) * mm
+    summary_levels = summary_template.get("levels", [])
+    chapter_level = next(
+        (int(item.get("level", 1)) for item in summary_levels
+         if int(item.get("level", 1)) == 1),
+        1,
+    )
+    part_level = next(
+        (int(item.get("level", 0)) for item in summary_levels
+         if int(item.get("level", 0)) == 0),
+        0,
+    )
+    summary_title = str(summary_template.get("title", "SUMÁRIO")).upper()
+    summary_entry_style = ParagraphStyle(
+        "SummaryEntry", parent=styles["Normal"], fontName=font,
+        fontSize=summary_entry_size, leading=summary_leading,
+        textColor=ink, leftIndent=float(summary_template.get("indent_mm", 0)) * mm,
+        spaceAfter=summary_space_after,
+    )
+    summary_part_style = ParagraphStyle(
+        "SummaryPart", parent=summary_entry_style,
+        fontSize=summary_entry_size, leading=summary_leading,
+        textColor=accent, spaceBefore=summary_space_after,
+    )
+    toc = TableOfContents()
+    toc.dotsMinLevel = 0
+    toc.levelStyles = [summary_part_style, summary_entry_style]
+    story.append(Spacer(1, float(summary_template.get("entries_top_gap_mm", 9)) * mm))
+    confirmed_chapters = [
+        item for item in (sections or [])
+        if item.get("kind") == "chapter" and bool(item.get("confirmed"))
+    ]
+    if confirmed_chapters:
+        story.append(toc)
+    else:
+        empty_style = ParagraphStyle(
+            "EmptySummary", parent=summary_entry_style,
+            textColor=secondary, alignment=TA_CENTER,
+        )
+        story.append(Paragraph(
+            escape(str(summary_template.get(
+                "empty_message", "Nenhum capítulo foi cadastrado para esta obra."
+            ))),
+            empty_style,
+        ))
+    story.append(SummaryEndMarker())
+    story.append(PageBreak())
+
     preface_paragraphs = [
         paragraph.strip()
         for paragraph in re.split(r"\n\s*\n", preface)
@@ -413,6 +515,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     paragraphs = _build_body_blocks(source_text, section_by_offset)
 
     chapter_seen = False
+    chapter_number = 0
     for kind, paragraph in paragraphs:
         if kind == "body":
             story.append(Paragraph(clean_paragraph(paragraph), body_style))
@@ -421,7 +524,18 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
                 story.append(PageBreak())
             if kind == "chapter":
                 chapter_seen = True
-            story.append(Paragraph(clean_paragraph(paragraph), chapter_style))
+                chapter_number += 1
+            heading = Paragraph(clean_paragraph(paragraph), chapter_style)
+            if kind == "chapter":
+                roman = _roman_numeral(chapter_number)
+                heading._toc_level = chapter_level
+                heading._toc_label = escape(f"{roman}. {paragraph}")
+                heading._toc_key = f"editorial-chapter-{chapter_number}"
+            elif kind == "part":
+                heading._toc_level = part_level
+                heading._toc_label = escape(paragraph)
+                heading._toc_key = f"editorial-part-{chapter_number + 1}"
+            story.append(heading)
 
     if not paragraphs:
         story.append(Paragraph("Nenhum texto foi importado.", body_style))
@@ -430,14 +544,22 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         if document.page == 2:
             draw_title_page(canvas, document)
             return
+        canvas.saveState()
+        if 4 <= document.page <= getattr(document, "_summary_end_page", 0):
+            canvas.setFont(font, summary_title_size)
+            canvas.setFillColor(accent)
+            canvas.drawCentredString(
+                page_width / 2,
+                page_height - float(summary_template.get("title_top_mm", 14)) * mm,
+                summary_title,
+            )
         if document.page >= 3:
-            canvas.saveState()
             canvas.setFont(font, typography["small_size_pt"])
             canvas.setFillColor(secondary)
             canvas.drawCentredString(
                 page_width / 2, 10 * mm, str(document.page - 2)
             )
-            canvas.restoreState()
+        canvas.restoreState()
 
     def blank_cover_page(canvas, document):
         # Reserved for a cover image; intentionally blank until cover upload exists.
@@ -446,5 +568,5 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         canvas.rect(0, 0, page_width, page_height, fill=1, stroke=0)
         canvas.restoreState()
 
-    doc.build(story, onFirstPage=blank_cover_page, onLaterPages=draw_page)
+    doc.multiBuild(story, onFirstPage=blank_cover_page, onLaterPages=draw_page, maxPasses=6)
     return output_path
