@@ -64,7 +64,9 @@ async function openEditor(id) {
     activeProjectId = id;
     $("#metadataTitle").value = project.title || ""; $("#metadataAuthor").value = project.author || "";
     $("#metadataSubtitle").value = project.subtitle || ""; $("#metadataYear").value = project.year || "";
-    activeProjectPreface = project.preface || ""; $("#metadataGenre").value = project.genre || "";
+    activeProjectPreface = project.preface || "";
+    $("#legacyPrefaceNotice").hidden = !activeProjectPreface.trim();
+    $("#metadataGenre").value = project.genre || "";
     $("#metadataEditionNote").value = project.edition_note || project.edition_note_suggestion || "";
     $("#metadataAudience").value = project.audience || ""; $("#metadataOrganization").value = project.organization || "";
     $("#metadataEditionDate").value = project.edition_date || new Date().toLocaleDateString("pt-BR");
@@ -149,6 +151,18 @@ $("#closeAnalysisAction").addEventListener("click", () => analysisDialog.close()
 $("#projectForm").addEventListener("submit", createProject);
 $("#metadataForm").addEventListener("submit", generatePreview);
 $("#saveMetadataBtn").addEventListener("click", () => saveMetadata(true));
+$("#clearLegacyPreface").addEventListener("click", async () => {
+  if (!activeProjectId || !activeProjectPreface.trim()) return;
+  if (!window.confirm("Remover definitivamente o prefácio antigo deste projeto? O restante dos dados será preservado.")) return;
+  try {
+    const result = await api("/api/projects/" + activeProjectId + "/preface", {method:"DELETE"});
+    activeProjectPreface = "";
+    $("#metadataEditionNote").value = result.edition_note || "";
+    $("#legacyPrefaceNotice").hidden = true;
+    await loadProjects();
+    toast("Prefácio antigo removido. A página 4 não exibirá mais esse texto.");
+  } catch (error) { toast(error.message); }
+});
 document.querySelectorAll(".editor-tab").forEach(button => button.addEventListener("click", () => switchEditorTab(button.dataset.tab)));
 $("#projectList").addEventListener("click", event => {
   const button = event.target.closest("button[data-action]"); if (!button) return;
