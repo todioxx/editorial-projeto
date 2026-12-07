@@ -59,7 +59,7 @@ A página apresenta os campos na seguinte ordem, com o rótulo em cima e o conte
 5. **ESTA EDIÇÃO** — resumo dos procedimentos e características desta edição.
 6. **PÚBLICO** — público ao qual a edição se destina.
 7. **ORGANIZAÇÃO** — identificação da organização editorial.
-8. **DATA DA EDIÇÃO** — data desta edição.
+8. **EDIÇÃO** — data desta edição.
 
 Campos sem conteúdo podem ser omitidos na composição, exceto título e autor, que são obrigatórios.
 
