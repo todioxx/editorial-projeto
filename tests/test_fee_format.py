@@ -63,3 +63,34 @@ def test_orphaned_fee_marker_returns_warning_without_fabricating_a_section():
     assert result.detected is True
     assert result.sections == []
     assert any("sem título" in warning for warning in result.warnings)
+
+
+
+def test_chapter_summary_title_removes_chapter_prefix_from_inline_heading():
+    source = (
+        VERSION_MARKER + "\\n"
+        "[[FEE:CHAPTER]]\\n"
+        "CAPÍTULO I — A chegada de Bentinho\\n"
+        "Texto do capítulo.\\n"
+    )
+    result = parse_fee_text(source)
+    chapter = result.sections[0]
+    assert chapter["title"] == "CAPÍTULO I — A chegada de Bentinho"
+    assert chapter["summary_title"] == "A chegada de Bentinho"
+    assert "CAPÍTULO I — A chegada de Bentinho" in result.text
+
+
+def test_chapter_summary_title_uses_following_line_when_chapter_label_is_separate():
+    source = (
+        VERSION_MARKER + "\\n"
+        "[[FEE:CHAPTER]]\\n"
+        "CAPÍTULO II\\n"
+        "\\n"
+        "A chegada de Bentinho\\n"
+        "Texto do capítulo.\\n"
+    )
+    result = parse_fee_text(source)
+    chapter = result.sections[0]
+    assert chapter["title"] == "CAPÍTULO II"
+    assert chapter["summary_title"] == "A chegada de Bentinho"
+    assert result.text.startswith("CAPÍTULO II\\n\\nA chegada de Bentinho")
