@@ -44,6 +44,21 @@ def init_db():
             if column not in columns:
                 con.execute(f"ALTER TABLE projects ADD COLUMN {column} {definition}")
         con.execute("UPDATE projects SET organization = '' WHERE organization = 'Projeto Editorial'")
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS project_sections (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                project_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                kind TEXT NOT NULL DEFAULT 'chapter',
+                start_offset INTEGER NOT NULL,
+                end_offset INTEGER NOT NULL,
+                confidence REAL NOT NULL DEFAULT 1.0,
+                origin TEXT NOT NULL DEFAULT 'automatic',
+                confirmed INTEGER NOT NULL DEFAULT 0,
+                line_number INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
+            )
+        """)
         con.commit()
 
 
@@ -130,8 +145,47 @@ def get_project(project_id: int):
 
 
 
+def get_project_sections(project_id: int):
+    with sqlite3.connect(DB_PATH) as con:
+        con.row_factory = sqlite3.Row
+        rows = con.execute(
+            """SELECT id, title, kind, start_offset, end_offset, confidence,
+                      origin, confirmed, line_number
+               FROM project_sections WHERE project_id = ?
+               ORDER BY start_offset, id""",
+            (project_id,),
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+
+def replace_project_sections(project_id: int, sections: list[dict]) -> list[dict]:
+    """Atomically replace a project's reviewed structural map."""
+    with sqlite3.connect(DB_PATH) as con:
+        exists = con.execute("SELECT 1 FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not exists:
+            raise ValueError("Projeto não encontrado.")
+        con.execute("DELETE FROM project_sections WHERE project_id = ?", (project_id,))
+        for section in sections:
+            con.execute(
+                """INSERT INTO project_sections
+                   (project_id, title, kind, start_offset, end_offset, confidence,
+                    origin, confirmed, line_number)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    project_id, section["title"], section["kind"],
+                    int(section["start_offset"]), int(section["end_offset"]),
+                    float(section.get("confidence", 1.0)),
+                    section.get("origin", "manual"),
+                    int(bool(section.get("confirmed", True))),
+                    int(section.get("line_number", 0)),
+                ),
+            )
+        con.commit()
+    return get_project_sections(project_id)
+
+
 def duplicate_project(project_id: int) -> int:
-    """Duplicate all editorial metadata and source text into a new project."""
+    """Duplicate all editorial metadata, source text, and structural map."""
     with sqlite3.connect(DB_PATH) as con:
         con.row_factory = sqlite3.Row
         row = con.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
@@ -148,8 +202,23 @@ def duplicate_project(project_id: int) -> int:
              data["edition_note"], data["audience"], data["organization"],
              data["edition_date"])
         )
+        new_id = int(cur.lastrowid)
+        sections = con.execute(
+            """SELECT title, kind, start_offset, end_offset, confidence,
+                      origin, confirmed, line_number
+               FROM project_sections WHERE project_id = ? ORDER BY start_offset""",
+            (project_id,),
+        ).fetchall()
+        for section in sections:
+            con.execute(
+                """INSERT INTO project_sections
+                   (project_id, title, kind, start_offset, end_offset, confidence,
+                    origin, confirmed, line_number)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (new_id, *section),
+            )
         con.commit()
-        return int(cur.lastrowid)
+        return new_id
 
 
 def delete_project(project_id: int) -> bool:
