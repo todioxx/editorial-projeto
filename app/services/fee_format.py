@@ -91,8 +91,8 @@ def _remove_leading_metadata_and_source_toc(
 def parse_fee_text(source_text: str) -> FEEParseResult:
     """Remove FEE control lines and convert them to confirmed structural offsets.
 
-    A marker applies to the next non-empty source heading line. For chapter
-    headings, the following line may contain the actual chapter name.
+    CHAPTER_TITLE explicitly identifies a separate chapter display title.
+    Without it, a bare chapter heading remains the chapter's display title.
     """
     lines = source_text.splitlines(keepends=True)
     first_content = next((line.strip() for line in lines if line.strip()), "")
