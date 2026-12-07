@@ -108,7 +108,7 @@ def _draw_centered(canvas, text: str, y: float, font: str, size: float,
 class LetterSpacedLabel(Flowable):
     """Draw a single-line technical-sheet label with controlled character spacing."""
 
-    def __init__(self, text: str, font: str, font_size: float, leading: float, color, char_space: float = 0.8):
+    def __init__(self, text: str, font: str, font_size: float, leading: float, color, char_space: float = 0.8, centered: bool = False, space_after: float = 0):
         super().__init__()
         self.text = text
         self.font = font
@@ -116,14 +116,18 @@ class LetterSpacedLabel(Flowable):
         self.leading = leading
         self.color = color
         self.char_space = char_space
+        self.centered = centered
+        self.space_after = space_after
 
     def wrap(self, avail_width, avail_height):
         self.width = avail_width
-        self.height = self.leading
+        self.height = self.leading + self.space_after
         return self.width, self.height
 
     def draw(self):
-        text_obj = self.canv.beginText(0, (self.leading - self.font_size) / 2)
+        text_width = pdfmetrics.stringWidth(self.text, self.font, self.font_size) + max(0, len(self.text) - 1) * self.char_space
+        x = (self.width - text_width) / 2 if self.centered else 0
+        text_obj = self.canv.beginText(x, (self.leading - self.font_size) / 2 + self.space_after)
         text_obj.setFont(self.font, self.font_size)
         text_obj.setFillColor(self.color)
         text_obj.setCharSpace(self.char_space)
@@ -310,7 +314,11 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         ("ORGANIZAÇÃO", organization),
         ("EDIÇÃO", edition_date or str(year).strip()),
     ]
-    story.append(Paragraph("FICHA TÉCNICA", ficha_title_style))
+    story.append(LetterSpacedLabel(
+        "FICHA TÉCNICA", font, ficha_title_style.fontSize,
+        ficha_title_style.leading, accent, char_space=0.8,
+        centered=True, space_after=ficha_title_style.spaceAfter
+    ))
     for label, value in ficha_fields:
         if value and value.strip():
             story.append(KeepTogether([
