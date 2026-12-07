@@ -1,11 +1,12 @@
 from pathlib import Path
 import re
+import shutil
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from app.database import (
     init_db, list_projects, create_project, save_source,
-    save_project_metadata, get_project, WORKSPACE,
+    save_project_metadata, get_project, WORKSPACE, duplicate_project, delete_project,
 )
 from app.schemas import ProjectCreate, BookMetadata
 from app.services.pdf_engine import make_pdf
@@ -78,13 +79,86 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
     raw = await file.read()
     if len(raw) > 5 * 1024 * 1024:
         raise HTTPException(413, "Arquivo maior que 5 MB.")
-    source_text = raw.decode("utf-8-sig", errors="replace")
+    try:
+        source_text = raw.decode("utf-8-sig")
+        encoding = "UTF-8"
+    except UnicodeDecodeError:
+        source_text = raw.decode("cp1252", errors="replace")
+        encoding = "Windows-1252 (recuperação automática)"
     save_source(project_id, source_text)
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
     (project_dir / "source.txt").write_text(source_text, encoding="utf-8")
-    return {"message": "Texto importado.", "characters": len(source_text)}
+    return {"message": "Texto importado.", "characters": len(source_text), "encoding": encoding, "analysis": analyze_text_content(source_text)}
 
+
+
+def analyze_text_content(source_text: str) -> dict:
+    """Return structural facts without guessing bibliographic metadata."""
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", source_text) if p.strip()]
+    lines = [line.strip() for line in source_text.splitlines() if line.strip()]
+    chapter_pattern = re.compile(
+        r"(?im)^\s*(?:CAP[IÍ]TULO|CHAPTER|PARTE|PART)\s+(?:[IVXLCDM]+|\d+)\b.*$"
+    )
+    chapters = chapter_pattern.findall(source_text)
+    return {
+        "characters": len(source_text),
+        "words": len(re.findall(r"\b[\wÀ-ÿ'-]+\b", source_text)),
+        "paragraphs": len(paragraphs),
+        "nonempty_lines": len(lines),
+        "chapters": len(chapters),
+        "chapter_samples": [item.strip() for item in chapters[:8]],
+        "has_text": bool(source_text.strip()),
+        "metadata_detected": False,
+        "notice": "O arquivo é tratado como texto-base. Título e autoria devem ser confirmados na ficha técnica."
+    }
+
+
+@app.get("/api/projects/{project_id}/analysis")
+def project_analysis(project_id: int):
+    project = get_project(project_id)
+    if not project:
+        raise HTTPException(404, "Projeto não encontrado.")
+    return analyze_text_content(project.get("source_text", ""))
+
+
+@app.put("/api/projects/{project_id}/metadata")
+def update_metadata(project_id: int, metadata: BookMetadata):
+    project = get_project(project_id)
+    if not project:
+        raise HTTPException(404, "Projeto não encontrado.")
+    title = metadata.title.strip()
+    author = metadata.author.strip()
+    if not title:
+        raise HTTPException(422, "Informe o título do livro.")
+    save_project_metadata(
+        project_id, title, author, metadata.subtitle, metadata.year, metadata.preface,
+        metadata.genre, metadata.edition_note, metadata.audience,
+        metadata.organization, metadata.edition_date
+    )
+    return {"message": "Informações salvas.", "id": project_id}
+
+
+@app.post("/api/projects/{project_id}/duplicate")
+def duplicate_project_endpoint(project_id: int):
+    project = get_project(project_id)
+    if not project:
+        raise HTTPException(404, "Projeto não encontrado.")
+    new_id = duplicate_project(project_id)
+    source_dir = WORKSPACE / f"project_{project_id}"
+    target_dir = WORKSPACE / f"project_{new_id}"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    if (source_dir / "source.txt").exists():
+        shutil.copy2(source_dir / "source.txt", target_dir / "source.txt")
+    return {"id": new_id, "message": "Projeto duplicado."}
+
+
+@app.delete("/api/projects/{project_id}")
+def delete_project_endpoint(project_id: int):
+    if not delete_project(project_id):
+        raise HTTPException(404, "Projeto não encontrado.")
+    shutil.rmtree(WORKSPACE / f"project_{project_id}", ignore_errors=True)
+    return {"message": "Projeto excluído."}
 
 @app.post("/api/projects/{project_id}/generate")
 def generate_pdf(project_id: int, metadata: BookMetadata):
