@@ -23,7 +23,7 @@
     "author_size_pt": 10,
     "small_size_pt": 8,
     "paragraph_indent_mm": 5,
-    "paragraph_space_after_mm": 4
+    "paragraph_space_after_mm": 1.5
   },
   "fonts": {
     "regular": "EBGaramond-Regular.ttf",
