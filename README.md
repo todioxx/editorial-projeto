@@ -60,13 +60,13 @@ Após importar ou substituir um TXT, o mapa estrutural fica vazio. O usuário ca
 As estatísticas do arquivo (palavras, caracteres e parágrafos) são contagens objetivas e não representam análise ou classificação editorial. Consulte [a documentação da estrutura manual](docs/ESTRUTURA_MANUAL.md) para detalhes.
 
 
-## Editor visual de páginas (versão 1.0)
+## Editor visual de páginas (versão 1.1)
 
-Durante a edição inline, arraste as alças laterais/inferiores para redimensionar a caixa. Ao aumentar a altura, os blocos de texto seguintes são deslocados para baixo, preservando a distância entre eles. O sistema impede que o conteúdo ultrapasse o limite inferior da página.
+Durante a edição inline, o texto pode crescer além da caixa original: o sistema calcula o espaço necessário, expande a caixa automaticamente e desloca os blocos seguintes apenas quando há colisão. Se a página estiver perto do limite inferior, tenta um ajuste tipográfico moderado antes de orientar a redistribuição do conteúdo. Arraste as alças laterais/inferiores para ajustes manuais.
 
 O editor mantém as operações de composição e permite editar blocos de texto diretamente na página ampliada. Durante a edição, alças laterais e inferiores permitem redimensionar a caixa. A largura recalcula as quebras de linha; ao aumentar a altura, os blocos seguintes são deslocados para baixo mantendo o espaçamento relativo. O painel lateral oferece tipografia, cor, alinhamento e geometria. As alterações são persistidas por projeto e aplicadas à prévia e ao PDF exportado. Consulte [a documentação do editor visual](docs/EDITOR_VISUAL_DE_PAGINAS.md).
 
-**Limites:** a seleção é feita por blocos de texto detectados no PDF; não é uma edição de cada caractere. O motor não transfere texto automaticamente para outra página. Se o deslocamento ultrapassar o limite inferior da página ou o texto não couber na caixa, a operação é rejeitada. A família tipográfica usa fontes-base PDF. Ao gerar uma nova prévia a partir do conteúdo, as edições visuais anteriores são descartadas porque as coordenadas podem mudar.
+**Limites:** a seleção é feita por blocos de texto detectados no PDF; não é uma edição semântica de cada caractere. A edição visual expande a caixa dentro da página e reposiciona blocos em colisão, mas não transporta automaticamente esse bloco editado para outra página. Para texto que precisa fluir por várias páginas, edite o conteúdo no leitor do livro e gere uma nova prévia: o motor ReportLab distribui os parágrafos entre páginas, preserva títulos junto ao parágrafo seguinte e evita palavras longas fora da mancha. A família tipográfica do editor visual usa fontes-base PDF. Ao gerar uma nova prévia, as edições visuais anteriores são descartadas porque as coordenadas podem mudar.
 
 ## Leitor e editor do texto (versão 0.5)\n\nO leitor estrutural permite editar uma cópia de trabalho do TXT e cadastrar seções a partir da linha escolhida pelo usuário. O arquivo original é preservado separadamente. Quando o texto editado é salvo, o mapa estrutural anterior é limpo para evitar posições desatualizadas. Consulte [a documentação do leitor e editor](docs/LEITOR_E_EDITOR_DE_TEXTO.md).\n\n## Direção editorial
 
