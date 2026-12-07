@@ -1,139 +1,134 @@
-const $ = (s) => document.querySelector(s);
+const $ = (selector) => document.querySelector(selector);
 const dialog = $("#projectDialog");
 const metadataDialog = $("#metadataDialog");
+const previewDialog = $("#previewDialog");
+const analysisDialog = $("#analysisDialog");
 let activeProjectId = null;
 let activeProjectPreface = "";
 const toast = (message) => {
   const el = $("#toast"); el.textContent = message; el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 2600);
+  window.clearTimeout(toast.timer);
+  toast.timer = window.setTimeout(() => el.classList.remove("show"), 2800);
 };
-
+const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(url, options = {}) {
+  const response = await fetch(url, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || "Não foi possível concluir a operação.");
+  return data;
+}
 async function loadProjects() {
   const list = $("#projectList");
   try {
-    const response = await fetch("/api/projects");
-    const projects = await response.json();
+    const projects = await api("/api/projects");
     if (!projects.length) {
       list.innerHTML = '<div class="empty">Sua biblioteca está vazia. Crie o primeiro projeto editorial para começar.</div>';
       return;
     }
-    list.innerHTML = projects.map(p => `
-      <article class="project-card">
-        <h3>${escapeHtml(p.title)}</h3>
-        <p>${escapeHtml(p.author || "Autor não informado")} · Projeto #${p.id}</p>
-        <div class="card-actions">
-          <button class="secondary" onclick="importText(${p.id})">Importar TXT</button>
-          <button class="primary" onclick="generate(${p.id})">Informações e PDF</button>
-        </div>
-      </article>`).join("");
-  } catch {
-    list.innerHTML = '<div class="empty">Não foi possível conectar ao servidor local.</div>';
-  }
+    list.innerHTML = projects.map(p => {
+      const imported = Boolean(p.has_source);
+      return '<article class="project-card" data-project="' + p.id + '">' +
+        '<div class="project-card-top"><span class="project-index">PROJETO #' + p.id + '</span><span class="project-status ' + (imported ? "ready" : "pending") + '">' + (imported ? "TXT importado" : "Aguardando texto") + '</span></div>' +
+        '<h3>' + escapeHtml(p.title) + '</h3><p>' + escapeHtml(p.author || "Autoria não informada") + '</p>' +
+        '<div class="card-actions"><button class="secondary" data-action="import" data-id="' + p.id + '">' + (imported ? "Substituir TXT" : "Importar TXT") + '</button>' +
+        '<button class="secondary" data-action="analysis" data-id="' + p.id + '">Analisar</button><button class="primary" data-action="edit" data-id="' + p.id + '">Abrir edição</button></div>' +
+        '<div class="card-utility"><button data-action="duplicate" data-id="' + p.id + '">Duplicar</button><button class="danger-link" data-action="delete" data-id="' + p.id + '">Excluir projeto</button></div></article>';
+    }).join("");
+  } catch (error) { list.innerHTML = '<div class="empty">' + escapeHtml(error.message) + '</div>'; }
 }
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-$("#newProjectBtn").addEventListener("click", () => dialog.showModal());
-$("#closeDialog").addEventListener("click", () => dialog.close());
-$("#cancelDialog").addEventListener("click", () => dialog.close());
-$("#refreshBtn").addEventListener("click", loadProjects);
-$("#closeMetadataDialog").addEventListener("click", () => metadataDialog.close());
-$("#cancelMetadata").addEventListener("click", () => metadataDialog.close());
-
-$("#projectForm").addEventListener("submit", async (event) => {
+async function createProject(event) {
   event.preventDefault();
-  const payload = {title: $("#titleInput").value.trim(), author: $("#authorInput").value.trim()};
-  const response = await fetch("/api/projects", {
-    method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
-  });
-  if (!response.ok) { toast("Não foi possível criar o projeto."); return; }
-  dialog.close(); $("#projectForm").reset(); await loadProjects(); toast("Projeto criado.");
-});
-
+  try {
+    await api("/api/projects", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:$("#titleInput").value.trim(),author:$("#authorInput").value.trim()})});
+    dialog.close(); $("#projectForm").reset(); await loadProjects(); toast("Projeto criado.");
+  } catch (error) { toast(error.message); }
+}
 async function importText(id) {
-  const picker = document.createElement("input");
-  picker.type = "file"; picker.accept = ".txt,text/plain";
+  const picker = document.createElement("input"); picker.type = "file"; picker.accept = ".txt,text/plain";
   picker.onchange = async () => {
     if (!picker.files.length) return;
     const form = new FormData(); form.append("file", picker.files[0]);
-    const response = await fetch(`/api/projects/${id}/upload`, {method:"POST", body:form});
-    const data = await response.json();
-    toast(response.ok ? `Texto importado: ${data.characters} caracteres.` : (data.detail || "Erro na importação."));
+    try {
+      const response = await fetch("/api/projects/" + id + "/upload", {method:"POST",body:form});
+      const data = await response.json(); if (!response.ok) throw new Error(data.detail || "Erro na importação.");
+      await loadProjects(); toast("TXT importado · " + data.characters.toLocaleString("pt-BR") + " caracteres.");
+      showAnalysis(data.analysis, picker.files[0].name, data.encoding);
+    } catch (error) { toast(error.message); }
   };
   picker.click();
 }
-async function generate(id) {
+async function openEditor(id) {
   try {
-    const response = await fetch("/api/projects");
-    const projects = await response.json();
-    const project = projects.find(item => item.id === id);
-    if (!project) { toast("Projeto não encontrado."); return; }
+    const projects = await api("/api/projects"); const project = projects.find(item => item.id === id);
+    if (!project) throw new Error("Projeto não encontrado.");
     activeProjectId = id;
-    $("#metadataTitle").value = project.title || "";
-    $("#metadataAuthor").value = project.author || "";
-    $("#metadataSubtitle").value = project.subtitle || "";
-    $("#metadataYear").value = project.year || "";
-    activeProjectPreface = project.preface || "";
-    $("#metadataGenre").value = project.genre || "";
+    $("#metadataTitle").value = project.title || ""; $("#metadataAuthor").value = project.author || "";
+    $("#metadataSubtitle").value = project.subtitle || ""; $("#metadataYear").value = project.year || "";
+    activeProjectPreface = project.preface || ""; $("#metadataGenre").value = project.genre || "";
     $("#metadataEditionNote").value = project.edition_note || project.edition_note_suggestion || "";
-    $("#metadataAudience").value = project.audience || "";
-    $("#metadataOrganization").value = project.organization || "";
-    $("#metadataEditionDate").value = project.edition_date || new Date().toLocaleDateString("pt-BR");
-    switchEditorTab("book");
-    metadataDialog.showModal();
-  } catch {
-    toast("Não foi possível carregar os dados do projeto.");
-  }
+    $("#metadataAudience").value = project.audience || ""; $("#metadataOrganization").value = project.organization || "";
+    $("#metadataEditionDate").value = project.edition_date || "";
+    switchEditorTab("book"); metadataDialog.showModal();
+  } catch (error) { toast(error.message); }
 }
-
-$("#metadataForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!activeProjectId) return;
-  const payload = {
-    title: $("#metadataTitle").value.trim(),
-    author: $("#metadataAuthor").value.trim(),
-    subtitle: $("#metadataSubtitle").value.trim(),
-    year: $("#metadataYear").value.trim(),
-    preface: activeProjectPreface,
-    genre: $("#metadataGenre").value.trim(),
-    edition_note: $("#metadataEditionNote").value.trim(),
-    audience: $("#metadataAudience").value.trim(),
-    organization: $("#metadataOrganization").value.trim(),
-    edition_date: $("#metadataEditionDate").value.trim()
-  };
-  if (!payload.title || !payload.author) {
-    toast("Preencha o título e o nome do autor.");
-    return;
-  }
-  const button = $("#metadataForm button[type=submit]");
-  button.disabled = true;
-  button.textContent = "Gerando...";
+function metadataPayload() {
+  return {title:$("#metadataTitle").value.trim(),author:$("#metadataAuthor").value.trim(),subtitle:$("#metadataSubtitle").value.trim(),
+    year:$("#metadataYear").value.trim(),preface:activeProjectPreface,genre:$("#metadataGenre").value.trim(),
+    edition_note:$("#metadataEditionNote").value.trim(),audience:$("#metadataAudience").value.trim(),
+    organization:$("#metadataOrganization").value.trim(),edition_date:$("#metadataEditionDate").value.trim()};
+}
+async function saveMetadata(showMessage = true) {
+  if (!activeProjectId) return false;
+  const payload = metadataPayload();
+  if (!payload.title) { switchEditorTab("technical"); $("#metadataTitle").focus(); toast("Informe o título do livro."); return false; }
   try {
-    const response = await fetch(`/api/projects/${activeProjectId}/generate`, {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify(payload)
-    });
-    const data = await response.json();
-    if (!response.ok) { toast(data.detail || "Não foi possível gerar o PDF."); return; }
-    metadataDialog.close();
-    await loadProjects();
-    toast("PDF de prova gerado.");
-    window.open(data.download, "_blank");
-  } catch {
-    toast("Falha ao gerar o PDF.");
-  } finally {
-    button.disabled = false;
-    button.textContent = "Gerar PDF";
-  }
-});
-loadProjects();
-
-
+    await api("/api/projects/" + activeProjectId + "/metadata", {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    await loadProjects(); if (showMessage) toast("Informações salvas."); return true;
+  } catch (error) { toast(error.message); return false; }
+}
+async function generatePreview(event) {
+  event.preventDefault(); if (!activeProjectId) return;
+  const saved = await saveMetadata(false); if (!saved) return;
+  const button = $("#metadataForm button[type=submit]"); button.disabled = true; button.textContent = "Preparando prévia...";
+  try {
+    const data = await api("/api/projects/" + activeProjectId + "/generate", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(metadataPayload())});
+    const url = data.download + "?t=" + Date.now();
+    $("#pdfPreview").src = url; $("#downloadPdf").href = data.download;
+    $("#previewStatus").textContent = "Prévia gerada. Confira as páginas e exporte quando estiver satisfeito.";
+    metadataDialog.close(); previewDialog.showModal();
+  } catch (error) { toast(error.message); }
+  finally { button.disabled = false; button.textContent = "Gerar prévia"; }
+}
+function showAnalysis(data, filename = "Texto importado", encoding = "") {
+  if (!data) return;
+  const samples = (data.chapter_samples || []).map(item => "<li>" + escapeHtml(item) + "</li>").join("");
+  $("#analysisContent").innerHTML =
+    '<p class="analysis-filename">' + escapeHtml(filename) + (encoding ? " · " + escapeHtml(encoding) : "") + '</p>' +
+    '<div class="analysis-stats"><div><strong>' + Number(data.words || 0).toLocaleString("pt-BR") + '</strong><span>Palavras</span></div>' +
+    '<div><strong>' + Number(data.characters || 0).toLocaleString("pt-BR") + '</strong><span>Caracteres</span></div>' +
+    '<div><strong>' + Number(data.paragraphs || 0).toLocaleString("pt-BR") + '</strong><span>Parágrafos</span></div>' +
+    '<div><strong>' + Number(data.chapters || 0).toLocaleString("pt-BR") + '</strong><span>Capítulos detectados</span></div></div>' +
+    '<div class="analysis-note"><strong>Sobre a identificação bibliográfica</strong><p>' + escapeHtml(data.notice || "Confira manualmente título e autoria na ficha técnica.") + '</p></div>' +
+    (samples ? '<div class="chapter-samples"><strong>Estruturas reconhecidas</strong><ul>' + samples + '</ul></div>' :
+      '<p class="field-hint">Nenhum cabeçalho de capítulo foi reconhecido pelos padrões atuais. A estrutura pode ser conferida manualmente.</p>');
+  analysisDialog.showModal();
+}
+async function analyzeProject(id) {
+  try { showAnalysis(await api("/api/projects/" + id + "/analysis"), "Projeto #" + id); }
+  catch (error) { toast(error.message); }
+}
+async function duplicateProject(id) {
+  try { await api("/api/projects/" + id + "/duplicate", {method:"POST"}); await loadProjects(); toast("Cópia do projeto criada."); }
+  catch (error) { toast(error.message); }
+}
+async function removeProject(id) {
+  if (!window.confirm("Excluir este projeto e os arquivos associados? Esta ação não pode ser desfeita.")) return;
+  try { await api("/api/projects/" + id, {method:"DELETE"}); await loadProjects(); toast("Projeto excluído."); }
+  catch (error) { toast(error.message); }
+}
 function switchEditorTab(tab) {
   document.querySelectorAll(".editor-tab").forEach(button => {
-    const selected = button.dataset.tab === tab;
-    button.classList.toggle("active", selected);
+    const selected = button.dataset.tab === tab; button.classList.toggle("active", selected);
     button.setAttribute("aria-selected", String(selected));
   });
   document.querySelectorAll(".editor-panel").forEach(panel => {
@@ -141,6 +136,24 @@ function switchEditorTab(tab) {
     panel.classList.toggle("active", !panel.hidden);
   });
 }
-document.querySelectorAll(".editor-tab").forEach(button => {
-  button.addEventListener("click", () => switchEditorTab(button.dataset.tab));
+$("#newProjectBtn").addEventListener("click", () => dialog.showModal());
+$("#closeDialog").addEventListener("click", () => dialog.close());
+$("#cancelDialog").addEventListener("click", () => dialog.close());
+$("#refreshBtn").addEventListener("click", loadProjects);
+$("#closeMetadataDialog").addEventListener("click", () => metadataDialog.close());
+$("#cancelMetadata").addEventListener("click", () => metadataDialog.close());
+$("#closePreview").addEventListener("click", () => previewDialog.close());
+$("#backToMetadata").addEventListener("click", () => { previewDialog.close(); metadataDialog.showModal(); });
+$("#closeAnalysis").addEventListener("click", () => analysisDialog.close());
+$("#closeAnalysisAction").addEventListener("click", () => analysisDialog.close());
+$("#projectForm").addEventListener("submit", createProject);
+$("#metadataForm").addEventListener("submit", generatePreview);
+$("#saveMetadataBtn").addEventListener("click", () => saveMetadata(true));
+document.querySelectorAll(".editor-tab").forEach(button => button.addEventListener("click", () => switchEditorTab(button.dataset.tab)));
+$("#projectList").addEventListener("click", event => {
+  const button = event.target.closest("button[data-action]"); if (!button) return;
+  const id = Number(button.dataset.id);
+  const actions = {import:() => importText(id),analysis:() => analyzeProject(id),edit:() => openEditor(id),duplicate:() => duplicateProject(id),delete:() => removeProject(id)};
+  if (actions[button.dataset.action]) actions[button.dataset.action]();
 });
+loadProjects();
