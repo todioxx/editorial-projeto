@@ -51,7 +51,12 @@ def test_body_supports_older_saved_section_with_chapter_label_as_title():
 
 def test_body_does_not_skip_next_section_when_chapter_has_no_separate_title():
     source = "CAPÍTULO I\nSeção A\nTexto da seção.\n"
-    chapter = {"kind": "chapter", "title": "CAPÍTULO I", "start_offset": 0}
+    chapter = {
+        "kind": "chapter",
+        "title": "CAPÍTULO I",
+        "start_offset": 0,
+        "end_offset": len("CAPÍTULO I\n"),
+    }
     subsection = {"kind": "section_1", "title": "Seção A", "start_offset": len("CAPÍTULO I\n")}
 
     blocks = _build_body_blocks(source, {0: chapter, subsection["start_offset"]: subsection})
