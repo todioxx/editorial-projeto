@@ -69,7 +69,7 @@ async function importText(id) {
         : "TXT importado · " + data.characters.toLocaleString("pt-BR") + " caracteres.";
       toast(importMessage);
       if (data.structure_warnings?.length) {
-        window.alert("Avisos da estrutura FEE:\\n\\n" + data.structure_warnings.join("\\n"));
+        window.alert("Avisos da estrutura FEE:\n\n" + data.structure_warnings.join("\n"));
       }
       showAnalysis(data.analysis, picker.files[0].name, data.encoding, id);
     } catch (error) { toast(error.message); }
@@ -346,8 +346,8 @@ function showAnalysis(data, filename = "Texto importado", encoding = "", project
     '<div class="analysis-stats"><div><strong>' + Number(data.words || 0).toLocaleString("pt-BR") + '</strong><span>Palavras</span></div>' +
     '<div><strong>' + Number(data.characters || 0).toLocaleString("pt-BR") + '</strong><span>Caracteres</span></div>' +
     '<div><strong>' + Number(data.paragraphs || 0).toLocaleString("pt-BR") + '</strong><span>Parágrafos</span></div></div>' +
-    '<div class="analysis-note"><strong>Identificação manual da estrutura</strong><p>' + escapeHtml(data.notice || "Cadastre manualmente os capítulos e as demais seções do livro.") + '</p></div>' +
-    '<p class="field-hint">' + Number(data.section_count || 0) + ' seções cadastradas manualmente · ' + Number(data.chapters || 0) + ' capítulos.</p>' +
+    '<div class="analysis-note"><strong>Estrutura editorial</strong><p>' + escapeHtml(data.notice || "Confira o mapa estrutural do livro.") + '</p></div>' +
+    '<p class="field-hint">' + Number(data.section_count || 0) + ' divisões no mapa · ' + Number(data.chapters || 0) + ' capítulos · ' + Number(data.fee_sections || 0) + ' importadas pelo FEE.</p>' +
     '<div class="analysis-structure-action"><button type="button" class="primary" id="openStructureReview" data-project="' + Number(projectId || 0) + '">Abrir estrutura manual</button></div>';
   analysisDialog.showModal();
 }
