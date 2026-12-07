@@ -15,3 +15,10 @@ button{font-family:var(--sans);cursor:pointer;border:0;border-radius:4px;padding
 footer{border-top:1px solid var(--line);margin-top:42px;padding-top:15px;font-size:8px;letter-spacing:1.5px;color:var(--muted);display:flex;justify-content:space-between}
 dialog{border:1px solid var(--line);border-radius:8px;padding:0;width:min(460px,calc(100% - 30px));box-shadow:0 20px 80px #0003;background:var(--paper);color:var(--ink)}dialog::backdrop{background:#17161299}dialog form{padding:25px}.dialog-head{display:flex;justify-content:space-between}.close{font-size:23px;background:none;padding:0 5px;color:var(--muted)}dialog h2{font:30px var(--serif);margin:12px 0 22px}label{display:grid;gap:7px;font-size:10px;color:var(--muted);margin:14px 0}input{border:1px solid var(--line);border-radius:4px;padding:12px;background:white;font:13px var(--sans);color:var(--ink)}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}.toast{position:fixed;bottom:22px;right:22px;background:#292821;color:white;padding:12px 17px;border-radius:5px;font-size:11px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:translateY(0)}
 @media(max-width:760px){.sidebar{width:62px;padding:20px 10px}.brand{display:none}.brand-mark{margin:0 auto}nav{margin-top:35px}nav a{font-size:0;padding:13px 8px;text-align:center}nav a span{font-size:15px;width:auto}.sidebar-bottom{font-size:0;justify-content:center}.main{padding:25px 17px}.welcome{padding:27px;min-height:270px}.welcome h2{font-size:42px}.book-art{display:none}.metrics{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,1fr)}.top-pill{display:none}footer{gap:12px;flex-wrap:wrap}}
+
+.dialog-description{font:13px/1.6 var(--serif);color:var(--muted);margin:-10px 0 18px}
+dialog label{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:5px;align-items:center}
+dialog label input{grid-column:1/-1;width:100%}
+dialog label small{font-size:9px;color:#9a9488;font-weight:400}
+.required-mark{color:var(--accent);font-size:11px}
+button:disabled{opacity:.65;cursor:wait}
