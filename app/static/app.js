@@ -223,6 +223,45 @@ $("#closePreview").addEventListener("click", () => previewDialog.close());
 $("#backToMetadata").addEventListener("click", () => { previewDialog.close(); metadataDialog.showModal(); });
 $("#closeAnalysis").addEventListener("click", () => analysisDialog.close());
 $("#closeAnalysisAction").addEventListener("click", () => analysisDialog.close());
+
+$("#closeStructure").addEventListener("click", () => structureDialog.close());
+$("#cancelStructure").addEventListener("click", () => structureDialog.close());
+$("#saveStructure").addEventListener("click", saveStructure);
+$("#openStructureReview").addEventListener("click", event => openStructureEditor(Number(event.currentTarget.dataset.project)));
+$("#structureList").addEventListener("click", event => {
+  const button = event.target.closest("[data-remove-section]");
+  if (!button) return;
+  activeStructure.splice(Number(button.dataset.removeSection), 1);
+  renderStructureList();
+});
+$("#addStructureSection").addEventListener("click", () => {
+  const title = $("#newSectionTitle").value.trim();
+  const position = Number($("#newSectionPosition").value);
+  if (!title || !Number.isInteger(position) || position < 0 || position >= structureCharacterCount) {
+    toast("Informe um título e uma posição válida dentro do TXT.");
+    return;
+  }
+  activeStructure.push({
+    title:title,kind:$("#newSectionKind").value,start_offset:position,end_offset:position,
+    confidence:1,origin:"manual",confirmed:true,line_number:0
+  });
+  activeStructure.sort((a,b) => Number(a.start_offset) - Number(b.start_offset));
+  $("#newSectionTitle").value = "";
+  $("#newSectionPosition").value = "";
+  renderStructureList();
+  updateStructureSummary();
+});
+$("#reanalyzeStructure").addEventListener("click", async () => {
+  if (!window.confirm("Reanalisar o TXT substituirá a estrutura atual, inclusive ajustes manuais. Continuar?")) return;
+  try {
+    const result = await api("/api/projects/" + activeProjectId + "/structure/analyze", {method:"POST"});
+    activeStructure = result.sections || [];
+    renderStructureList();
+    updateStructureSummary();
+    toast(result.message);
+  } catch (error) { toast(error.message); }
+});
+
 $("#projectForm").addEventListener("submit", createProject);
 $("#metadataForm").addEventListener("submit", generatePreview);
 $("#saveMetadataBtn").addEventListener("click", () => saveMetadata(true));
