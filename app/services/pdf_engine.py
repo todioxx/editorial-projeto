@@ -120,7 +120,7 @@ def _draw_minimal_ornament(canvas, page_width: float, y: float, accent,
     canvas.restoreState()
 
 
-def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = ""):
+def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = "", preface: str = ""):
     """Generate a proof PDF with a configurable, typographic title page."""
     config = load_editorial_config()
     page = config["page"]
