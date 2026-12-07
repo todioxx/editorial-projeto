@@ -498,12 +498,10 @@ def get_page_text_elements(project_id: int, source_page: int):
             if int(item.get("source_page", -1)) == source_page
         }
         for element in elements:
+            original_text = element["text"]
             element.update(saved.get(element["block_index"], {}))
             element["source_page"] = source_page
-            element["original_text"] = element["text"] if element["block_index"] not in saved else next(
-                (item["text"] for item in _page_text_blocks(fitz.open(base_path).load_page(source_page))
-                 if item["block_index"] == element["block_index"]), element["text"]
-            )
+            element["original_text"] = original_text
         return {"source_page": source_page, "width": width, "height": height, "elements": elements}
     except HTTPException:
         raise
@@ -533,10 +531,14 @@ def update_page_text_elements(project_id: int, source_page: int, payload: dict):
                 page_edits.append(normalized)
             # Validate geometry and fit before persisting anything.
             _apply_page_element_edits(document, source_page, page_edits)
-        all_edits = [
-            item for item in get_project_page_element_edits(project_id)
-            if int(item.get("source_page", -1)) != source_page
-        ] + page_edits
+        all_edits = get_project_page_element_edits(project_id)
+        by_key = {
+            (int(item.get("source_page", -1)), int(item.get("block_index", -1))): item
+            for item in all_edits
+        }
+        for item in page_edits:
+            by_key[(source_page, int(item["block_index"]))] = item
+        all_edits = list(by_key.values())
         save_project_page_element_edits(project_id, all_edits)
         project_dir = WORKSPACE / f"project_{project_id}"
         edited_base = project_dir / "prova_editorial_editada.pdf"
