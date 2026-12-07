@@ -70,6 +70,10 @@ def extract_fee_notes(source_text: str) -> dict:
     flush_note()
     body_text = "".join(body_lines)
     preamble = "".join(preamble_lines).strip()
+    if not notes and preamble:
+        # A malformed note block must never cause unclassified source text to vanish.
+        body_text += preamble + ("\\n" if not preamble.endswith("\\n") else "")
+        preamble = ""
 
     if saw_start and not notes:
         warnings.append("NOTES_START foi encontrado, mas nenhuma nota válida foi identificada.")
