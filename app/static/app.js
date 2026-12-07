@@ -154,7 +154,7 @@ async function openStructureEditor(projectId) {
 function updateStructureSummary() {
   $("#structureSummary").innerHTML = '<strong>' + activeStructure.length + '</strong> seções cadastradas · ' +
     activeStructure.filter(item => item.kind === "chapter").length + ' capítulos · ' +
-    activeStructure.filter(item => Number(item.confidence) < .8).length + ' itens para revisar';
+    ' estrutura cadastrada manualmente';
 }
 function collectStructureRows() {
   return Array.from($("#structureList").querySelectorAll(".structure-row")).map(row => {
