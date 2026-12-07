@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#292821"><title>Editorial Engine</title><link rel="stylesheet" href="/static/styles.css"><link rel="stylesheet" href="/static/pdf-import.css"></head>
 <body>
-  <aside class="sidebar"><div class="brand-mark">E</div><div class="brand"><strong>EDITORIAL</strong><span>ENGINE · 1.1</span></div>
+  <aside class="sidebar"><div class="brand-mark">E</div><div class="brand"><strong>EDITORIAL</strong><span>ENGINE · 1.2</span></div>
     <nav aria-label="Navegação principal"><a class="active" href="#studio"><span>▦</span> Estúdio</a><a href="#projects"><span>▤</span> Projetos</a><a href="#workflow"><span>◈</span> Produção</a></nav>
     <div class="sidebar-bottom"><span class="status-dot"></span> Ambiente local</div>
   </aside>
@@ -12,7 +12,7 @@
     <section class="metrics" aria-label="Configurações padrão"><article><span>FORMATO PADRÃO</span><strong>A5</strong><small>148 × 210 mm</small></article><article><span>TIPOGRAFIA</span><strong>EB Garamond</strong><small>Família principal · fallback seguro</small></article><article><span>ARMAZENAMENTO</span><strong>Local</strong><small>Projetos e arquivos no computador</small></article></section>
     <section class="projects" id="projects"><div class="section-heading"><div><span class="eyebrow">BIBLIOTECA</span><h2>Seus projetos</h2><p class="section-note">Abra uma edição para continuar de onde parou.</p></div><button class="secondary" id="refreshBtn">Atualizar</button></div><div id="projectList" class="project-list" aria-live="polite"><div class="empty">Carregando projetos...</div></div></section>
     <section class="workflow" id="workflow"><span class="eyebrow">FLUXO DE TRABALHO</span><div class="steps"><div><b>01</b><strong>Importar</strong><small>Texto original</small></div><div><b>02</b><strong>Organizar</strong><small>Cadastro manual da estrutura</small></div><div><b>03</b><strong>Configurar</strong><small>Dados da edição</small></div><div><b>04</b><strong>Revisar e exportar</strong><small>Prévia e PDF final</small></div></div></section>
-    <footer>EDITORIAL ENGINE <span>VERSÃO 1.1.0 · EXECUÇÃO LOCAL</span></footer>
+    <footer>EDITORIAL ENGINE <span>VERSÃO 1.2.0 · EXECUÇÃO LOCAL</span></footer>
   </main>
   <dialog id="projectDialog"><form id="projectForm"><div class="dialog-head"><span class="eyebrow">NOVO PROJETO</span><button type="button" class="close" id="closeDialog" aria-label="Fechar">×</button></div><h2>Criar uma edição</h2><p class="dialog-description">Comece identificando a obra. Você poderá completar os dados bibliográficos depois.</p><label>Título da obra<input id="titleInput" required maxlength="180" placeholder="Ex.: Dom Casmurro"></label><label>Autor <small>Opcional</small><input id="authorInput" maxlength="180" placeholder="Ex.: Machado de Assis"></label><div class="dialog-actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button class="primary" type="submit">Criar projeto</button></div></form></dialog>
   <dialog id="metadataDialog" class="wide-dialog"><form id="metadataForm"><div class="dialog-head"><span class="eyebrow">INFORMAÇÕES DO LIVRO</span><button type="button" class="close" id="closeMetadataDialog" aria-label="Fechar">×</button></div><h2>Dados da edição</h2>
