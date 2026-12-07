@@ -51,15 +51,14 @@ As fontes EB Garamond devem ser colocadas em `fonts/` conforme os nomes configur
 - `tests/`: testes automatizados.
 - `workspace/`: arquivos locais e PDFs gerados.
 
-## Estrutura automática do livro
+## Cadastro manual da estrutura do livro
 
-Na versão 0.3, a importação de TXT detecta capítulos, partes e divisões editoriais conhecidas. A estrutura é salva separadamente dos metadados do livro, pode ser revisada na interface e é utilizada na composição dos títulos no PDF.
+A identificação de capítulos, partes, prefácio, introdução e demais seções é exclusivamente manual. O sistema não tenta inferir títulos, classificar cabeçalhos ou sugerir a estrutura do texto.
 
-Consulte [Detecção e revisão da estrutura](docs/DETECCAO_E_REVISAO_DA_ESTRUTURA.md) para conhecer os padrões, os níveis de confiança e as limitações do detector.
+Após importar ou substituir um TXT, o mapa estrutural fica vazio. O usuário cadastra cada seção no editor manual, informando título, tipo e posição no texto. Somente os registros confirmados são utilizados pelo gerador de PDF.
 
-Execute os testes com:
+As estatísticas do arquivo (palavras, caracteres e parágrafos) são contagens objetivas e não representam análise ou classificação editorial.
 
-    python -m unittest discover -s tests -v
 
 ## Direção editorial
 
