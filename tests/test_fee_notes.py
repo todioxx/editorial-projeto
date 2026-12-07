@@ -113,15 +113,15 @@ def test_fee_import_keeps_note_control_markers_for_pdf_generation():
 
 def test_inline_note_marker_and_note_block_between_chapters_are_supported():
     source = (
-        VERSION_MARKER + "\\n"
-        "[[FEE:CHAPTER]]\\nCAPÍTULO I\\n"
-        "Texto do primeiro capítulo,1[[FEE:NOTE_REF:1]].\\n"
-        "[[FEE:NOTES_START]]\\n"
-        "NOTAS DO TRADUTOR\\n"
-        "[[FEE:NOTE:1]] 1. Nota explicativa em linha com o marcador.\\n"
-        "[[FEE:CHAPTER]]\\nCAPÍTULO II\\n"
-        "[[FEE:CHAPTER_TITLE]]\\nConduzindo a guerra\\n"
-        "Texto do segundo capítulo.\\n"
+        VERSION_MARKER + "\n"
+        "[[FEE:CHAPTER]]\nCAPÍTULO I\n"
+        "Texto do primeiro capítulo,1[[FEE:NOTE_REF:1]].\n"
+        "[[FEE:NOTES_START]]\n"
+        "NOTAS DO TRADUTOR\n"
+        "[[FEE:NOTE:1]] 1. Nota explicativa em linha com o marcador.\n"
+        "[[FEE:CHAPTER]]\nCAPÍTULO II\n"
+        "[[FEE:CHAPTER_TITLE]]\nConduzindo a guerra\n"
+        "Texto do segundo capítulo.\n"
     )
     parsed = parse_fee_text(source)
     result = extract_fee_notes(
