@@ -5,8 +5,8 @@ import re
 from collections import Counter
 
 NOTES_START = "[[FEE:NOTES_START]]"
-NOTE_MARKER = re.compile(r"^\\s*\\[\\[FEE:NOTE:(\\d+)\\]\\](?:[ \\t]+(.*?))?\\s*$")
-NOTE_REF_MARKER = re.compile(r"\\[\\[FEE:NOTE_REF:(\\d+)\\]\\]")
+NOTE_MARKER = re.compile(r"^\s*\[\[FEE:NOTE:(\d+)\]\](?:[ \t]+(.*?))?\s*$")
+NOTE_REF_MARKER = re.compile(r"\[\[FEE:NOTE_REF:(\d+)\]\]")
 
 
 def extract_fee_notes(
@@ -91,7 +91,7 @@ def extract_fee_notes(
     body_text = "".join(body_lines)
     preamble = "".join(preamble_lines).strip()
     if not notes and preamble:
-        body_text += preamble + ("\\n" if not preamble.endswith("\\n") else "")
+        body_text += preamble + ("\n" if not preamble.endswith("\n") else "")
         preamble = ""
 
     if saw_start and not notes:
@@ -135,7 +135,7 @@ def render_note_reference_markup(
     from xml.sax.saxutils import escape
 
     pattern = re.compile(
-        r"(?P<label>(?:\\d+|[*†‡§]+))?\\[\\[FEE:NOTE_REF:(?P<id>\\d+)\\]\\]"
+        r"(?P<label>(?:\d+|[*†‡§]+))?\[\[FEE:NOTE_REF:(?P<id>\d+)\]\]"
     )
     pieces: list[str] = []
     cursor = 0
