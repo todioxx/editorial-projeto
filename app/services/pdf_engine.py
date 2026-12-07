@@ -359,7 +359,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             story.append(Paragraph(clean_paragraph(paragraph), body_style))
         story.append(PageBreak())
 
-    # Compose paragraphs while replacing detected source headings with the
+    # Compose paragraphs while replacing manually registered source headings with the
     # reviewed editorial titles. Offsets always refer to the untouched TXT.
     section_by_offset = {
         int(item["start_offset"]): item
@@ -367,7 +367,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         if item.get("kind") in {
             "chapter", "part", "preface", "afterword", "introduction",
             "dedication", "epigraph", "summary"
-        } and (float(item.get("confidence", 1)) >= 0.8 or bool(item.get("confirmed")))
+        } and bool(item.get("confirmed"))
     }
     paragraphs = []
     current_lines = []
