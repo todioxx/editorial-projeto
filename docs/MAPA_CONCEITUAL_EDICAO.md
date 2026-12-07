@@ -153,3 +153,43 @@ A interface passa a organizar o fluxo de produção em quatro momentos: importar
 - Sumário automático baseado na paginação final.
 - Cabeçalhos editoriais, margens espelhadas e controles de viúvas e órfãs.
 - Upload e posicionamento da capa na primeira página.
+
+
+## 12. Arquitetura de modelos editoriais independentes
+
+A configuração visual foi organizada em dois níveis:
+
+### Configuração global
+O arquivo `config/editorial.json` concentra parâmetros compartilhados pela edição:
+- formato e dimensões da página;
+- margens;
+- tipografia global e fontes;
+- paleta de cores;
+- ornamentos;
+- regras gerais de paginação.
+
+Esse arquivo não deve guardar decisões exclusivas de uma página específica.
+
+### Modelos de página
+Cada página possui um arquivo próprio em `config/templates/`:
+
+| Arquivo | Responsabilidade |
+|---|---|
+| `presentation.json` | Folha de apresentação: elementos visíveis, tipografia e posições |
+| `technical_sheet.json` | Folha de ficha técnica: título, rótulos, campos, tipografia e espaçamentos |
+| `summary.json` | Sumário: níveis, recuos, pontilhado e números de página |
+| `preface.json` | Prefácio: título e parâmetros de composição |
+| `main_text.json` | Texto principal: corpo, parágrafos, capítulos e paginação |
+
+Cada modelo tem identificação e versão próprias. O carregador `load_template_config()` aceita apenas modelos registrados, verifica a existência do arquivo e valida sua identificação antes de entregá-lo ao gerador.
+
+### Regra de responsabilidade
+
+- O banco SQLite guarda os dados dos projetos e dos livros.
+- Os arquivos JSON dos modelos guardam parâmetros de apresentação, não dados bibliográficos de um livro.
+- O arquivo `pdf_engine.py` continua sendo o orquestrador da geração; nesta etapa, a Folha de apresentação e a Folha de ficha técnica já leem seus parâmetros dos respectivos arquivos independentes.
+- Os modelos de Sumário, Prefácio e Texto principal já possuem arquivos próprios de configuração, mas a extração completa de sua composição para módulos Python será feita em etapas posteriores. Criar o arquivo de configuração não significa que a página já esteja implementada ou ativa no PDF.
+
+### Próxima etapa arquitetural
+
+Extrair a composição de cada página para módulos Python independentes em `app/services/templates/`. O motor principal deverá apenas organizar a sequência dos módulos e fornecer os dados do projeto. Assim, alterar o desenho de uma página não exigirá editar a lógica das demais.
