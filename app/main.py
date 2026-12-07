@@ -19,7 +19,7 @@ from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorCont
 from app.services.pdf_engine import make_pdf
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Editorial Engine", version="1.0.0")
+app = FastAPI(title="Editorial Engine", version="1.1.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
@@ -35,7 +35,7 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "1.0.0"}
+    return {"status": "ok", "version": "1.1.0"}
 
 
 @app.get("/api/projects")
@@ -329,6 +329,57 @@ def _validated_element_edit(raw: dict, valid_blocks: dict[int, dict]) -> dict:
     }
 
 
+def _fit_text_frame(page, edit: dict) -> dict:
+    """Expand an edited text frame automatically; reduce type size only as a last resort."""
+    if not edit.get("text", "").strip():
+        return edit
+
+    x0, y0, x1, y1 = [float(value) for value in edit["bbox"]]
+    page_height = float(page.rect.height)
+    max_bottom = page_height - 8.0
+    font_size = float(edit["font_size"])
+
+    def measure(bottom: float, size: float) -> float:
+        probe = fitz.open()
+        try:
+            probe_page = probe.new_page(width=float(page.rect.width), height=page_height)
+            return probe_page.insert_textbox(
+                fitz.Rect(x0, y0, x1, bottom),
+                edit["text"],
+                fontname=edit["font"],
+                fontsize=size,
+                align=EDITABLE_TEXT_ALIGNMENTS[edit["align"]],
+                lineheight=1.15,
+            )
+        finally:
+            probe.close()
+
+    bottom = min(max_bottom, max(y1, y0 + 8.0))
+    spare = measure(bottom, font_size)
+    while spare < 0 and bottom < max_bottom:
+        bottom = min(max_bottom, bottom + max(3.0, -spare + 2.0))
+        spare = measure(bottom, font_size)
+
+    if spare < 0:
+        # Preserve the user's chosen size whenever possible. Shrinking is a
+        # fallback for text that cannot fit in the remaining page height.
+        while font_size > 5.0 and spare < 0:
+            font_size = max(5.0, font_size - 0.5)
+            spare = measure(max_bottom, font_size)
+        bottom = max_bottom
+
+    if spare < 0:
+        raise ValueError(
+            "Este texto é maior do que o espaço restante da página, mesmo após "
+            "ajustar a caixa. Divida o conteúdo pelo Editor do texto do livro "
+            "para que o motor editorial o distribua entre páginas."
+        )
+
+    edit["bbox"] = [round(x0, 2), round(y0, 2), round(x1, 2), round(bottom, 2)]
+    edit["font_size"] = round(font_size, 1)
+    return edit
+
+
 def _apply_page_element_edits(document, page_index: int, edits: list[dict]):
     """Redact selected original text blocks and write their edited replacements."""
     if not edits:
@@ -592,6 +643,7 @@ def update_page_text_elements(project_id: int, source_page: int, payload: dict):
             page_edits = []
             for raw in submitted:
                 normalized = _validated_element_edit({**raw, "source_page": source_page}, valid_blocks)
+                normalized = _fit_text_frame(document.load_page(source_page), normalized)
                 page_edits.append(normalized)
             # Validate geometry and fit before persisting anything.
             _apply_page_element_edits(document, source_page, page_edits)

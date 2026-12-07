@@ -213,7 +213,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .page-text-hitbox{z-index:2}
 .page-text-hitbox:hover{border:1px dashed #a74726;background:#a7472614}
 .inline-text-editor{position:absolute;z-index:5;pointer-events:auto;background:rgba(255,255,255,.985);outline:2px solid #a74726;box-shadow:0 2px 12px #0002;padding:1px;overflow:visible}
-.inline-text-input{display:block;width:100%;min-height:100%;max-height:360px;overflow:auto;outline:none;border:0;background:transparent;padding:1px 2px;color:#24211d;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400;line-height:1.15;cursor:text}
+.inline-text-input{display:block;width:100%;min-height:100%;max-height:70vh;overflow:auto;outline:none;border:0;background:transparent;padding:1px 2px;color:#24211d;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:400;line-height:1.15;cursor:text}
 .inline-text-tools{position:absolute;z-index:8;right:0;top:-34px;display:flex;gap:4px;padding:3px;background:#292821;border-radius:4px;box-shadow:0 2px 8px #0003}
 .inline-text-tools button{border:0;border-radius:3px;padding:6px 9px;background:#f5f1e9;color:#292821;font:600 10px var(--sans);cursor:pointer}
 .inline-text-tools button:first-child{background:#a74726;color:#fff}
