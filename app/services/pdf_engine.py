@@ -500,11 +500,12 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     toc.dotsMinLevel = 0
     toc.levelStyles = summary_level_styles
     story.append(Spacer(1, float(summary_template.get("entries_top_gap_mm", 9)) * mm))
-    confirmed_chapters = [
+    summary_entry_kinds = {"part", "chapter", "section_1", "section_2", "section_3"}
+    confirmed_summary_entries = [
         item for item in (sections or [])
-        if item.get("kind") == "chapter" and bool(item.get("confirmed"))
+        if item.get("kind") in summary_entry_kinds and bool(item.get("confirmed"))
     ]
-    if confirmed_chapters:
+    if confirmed_summary_entries:
         story.append(toc)
     else:
         empty_style = ParagraphStyle(
