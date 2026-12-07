@@ -1,5 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const dialog = $("#projectDialog");
+const metadataDialog = $("#metadataDialog");
+let activeProjectId = null;
 const toast = (message) => {
   const el = $("#toast"); el.textContent = message; el.classList.add("show");
   setTimeout(() => el.classList.remove("show"), 2600);
@@ -20,7 +22,7 @@ async function loadProjects() {
         <p>${escapeHtml(p.author || "Autor não informado")} · Projeto #${p.id}</p>
         <div class="card-actions">
           <button class="secondary" onclick="importText(${p.id})">Importar TXT</button>
-          <button class="primary" onclick="generate(${p.id})">Gerar PDF</button>
+          <button class="primary" onclick="generate(${p.id})">Informações e PDF</button>
         </div>
       </article>`).join("");
   } catch {
@@ -34,6 +36,8 @@ $("#newProjectBtn").addEventListener("click", () => dialog.showModal());
 $("#closeDialog").addEventListener("click", () => dialog.close());
 $("#cancelDialog").addEventListener("click", () => dialog.close());
 $("#refreshBtn").addEventListener("click", loadProjects);
+$("#closeMetadataDialog").addEventListener("click", () => metadataDialog.close());
+$("#cancelMetadata").addEventListener("click", () => metadataDialog.close());
 
 $("#projectForm").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -58,10 +62,56 @@ async function importText(id) {
   picker.click();
 }
 async function generate(id) {
-  const response = await fetch(`/api/projects/${id}/generate`, {method:"POST"});
-  const data = await response.json();
-  if (!response.ok) { toast(data.detail || "Não foi possível gerar o PDF."); return; }
-  toast("PDF de prova gerado.");
-  window.open(data.download, "_blank");
+  try {
+    const response = await fetch("/api/projects");
+    const projects = await response.json();
+    const project = projects.find(item => item.id === id);
+    if (!project) { toast("Projeto não encontrado."); return; }
+    if (!project.source_text && !project.title) { toast("Projeto inválido."); return; }
+    activeProjectId = id;
+    $("#metadataTitle").value = project.title || "";
+    $("#metadataAuthor").value = project.author || "";
+    $("#metadataSubtitle").value = project.subtitle || "";
+    $("#metadataYear").value = project.year || "";
+    metadataDialog.showModal();
+  } catch {
+    toast("Não foi possível carregar os dados do projeto.");
+  }
 }
+
+$("#metadataForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!activeProjectId) return;
+  const payload = {
+    title: $("#metadataTitle").value.trim(),
+    author: $("#metadataAuthor").value.trim(),
+    subtitle: $("#metadataSubtitle").value.trim(),
+    year: $("#metadataYear").value.trim()
+  };
+  if (!payload.title || !payload.author) {
+    toast("Preencha o título e o nome do autor.");
+    return;
+  }
+  const button = $("#metadataForm button[type=submit]");
+  button.disabled = true;
+  button.textContent = "Gerando...";
+  try {
+    const response = await fetch(`/api/projects/${activeProjectId}/generate`, {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok) { toast(data.detail || "Não foi possível gerar o PDF."); return; }
+    metadataDialog.close();
+    await loadProjects();
+    toast("PDF de prova gerado.");
+    window.open(data.download, "_blank");
+  } catch {
+    toast("Falha ao gerar o PDF.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Gerar PDF";
+  }
+});
 loadProjects();
