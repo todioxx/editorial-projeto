@@ -55,7 +55,7 @@ async function importText(id) {
       const response = await fetch("/api/projects/" + id + "/upload", {method:"POST",body:form});
       const data = await response.json(); if (!response.ok) throw new Error(data.detail || "Erro na importação.");
       await loadProjects(); toast("TXT importado · " + data.characters.toLocaleString("pt-BR") + " caracteres.");
-      showAnalysis(data.analysis, picker.files[0].name, data.encoding);
+      showAnalysis(data.analysis, picker.files[0].name, data.encoding, id);
     } catch (error) { toast(error.message); }
   };
   picker.click();
@@ -104,7 +104,7 @@ async function generatePreview(event) {
   } catch (error) { toast(error.message); }
   finally { button.disabled = false; button.textContent = "Gerar prévia"; }
 }
-function showAnalysis(data, filename = "Texto importado", encoding = "") {
+function showAnalysis(data, filename = "Texto importado", encoding = "", projectId = activeProjectId) {
   if (!data) return;
   const samples = (data.chapter_samples || []).map(item => "<li>" + escapeHtml(item) + "</li>").join("");
   $("#analysisContent").innerHTML =
