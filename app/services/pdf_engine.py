@@ -220,6 +220,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         spaceAfter=typography["paragraph_space_after_mm"] * mm,
         allowWidows=0,
         allowOrphans=0,
+        splitLongWords=1,
     )
 
     def draw_title_page(canvas, document):
