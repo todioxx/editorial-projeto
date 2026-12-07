@@ -36,7 +36,7 @@ def health():
 def suggest_edition_note(source_text: str, preface: str = "") -> str:
     """Create a lightweight, editable description without re-running full detection."""
     chapter_matches = re.findall(
-        r"(?im)^\\s*(?:CAP[IÍ]TULO|CHAPTER)\\s+(?:[IVXLCDM]+|\\d+)\\b",
+        r"(?im)^\s*(?:CAP[IÍ]TULO|CHAPTER)\s+(?:[IVXLCDM]+|\d+)\b",
         source_text,
     )
     parts = ["Texto-base integral preparado para composição editorial."]
