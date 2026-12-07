@@ -1,0 +1,20 @@
+{
+  "model": "summary",
+  "name": "Sumário",
+  "version": 1,
+  "title": "SUMÁRIO",
+  "include_page_numbers": true,
+  "leader": ".",
+  "indent_mm": 5,
+  "typography": {
+    "title_size_pt": 16,
+    "entry_size_pt": 10.5,
+    "leading_pt": 14,
+    "space_after_mm": 2
+  },
+  "levels": [
+    {"level": 1, "bold": false, "indent_mm": 0},
+    {"level": 2, "bold": false, "indent_mm": 5},
+    {"level": 3, "bold": false, "indent_mm": 10}
+  ]
+}
