@@ -237,3 +237,46 @@ Os pontos abaixo precisam ser definidos antes de implementar a ficha técnica:
 6. Quais procedimentos o sistema realmente executará para poder informar, com segurança, que houve revisão, conferência ou verificação ortográfica?
 
 **Próxima etapa de trabalho:** definir a lógica de preenchimento automático e manual de cada campo da ficha técnica antes de alterar o código do gerador.
+
+
+---
+
+## 12. Implementação inicial da ficha técnica — dezembro de 2026
+
+A ficha técnica começou a ser implementada como a terceira página do PDF.
+
+### Campos apresentados na página
+
+1. TÍTULO — aproveita o título informado na aba Livro.
+2. AUTOR — aproveita o nome informado na aba Livro.
+3. GÊNERO LITERÁRIO — campo editável, com preenchimento manual.
+4. ESTA EDIÇÃO — sugestão gerada a partir de características identificáveis no TXT e da presença de prefácio; o usuário pode editar o texto antes da geração.
+5. PÚBLICO — preenchimento manual.
+6. ORGANIZAÇÃO — campo editável, inicialmente preenchido com “Projeto Editorial”.
+7. DATA DA EDIÇÃO — preenchida inicialmente com a data local do navegador, podendo ser alterada.
+
+### Interface
+
+A janela de informações do projeto possui agora três abas:
+
+- Livro;
+- Ficha técnica;
+- Prefácio.
+
+Os dados da ficha técnica são persistidos no banco SQLite do projeto quando o PDF é gerado. A migração acrescenta as colunas necessárias sem apagar os dados dos projetos existentes.
+
+### Limites da sugestão automática
+
+A sugestão inicial pode identificar títulos de capítulos em formatos textuais comuns e informar a quantidade encontrada. Ela não declara automaticamente que houve revisão ortográfica, tradução ou anotação, pois essas operações ainda precisam existir e ser comprovadas pelo sistema.
+
+A sugestão é um ponto de partida editável, não uma certificação editorial.
+
+### Ordem atual do PDF
+
+1. Capa reservada (página em branco enquanto não houver imagem de capa).
+2. Apresentação.
+3. Ficha técnica.
+4. Prefácio, quando preenchido.
+5. Texto principal.
+
+A seção “Sobre esta edição” em página própria, imagem complementar e sumário detalhado continuam como etapas planejadas.
