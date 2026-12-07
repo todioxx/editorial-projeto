@@ -53,6 +53,7 @@ def suggest_edition_note(source_text: str, preface: str = "") -> str:
 def projects():
     items = list_projects()
     for item in items:
+        item["has_source"] = bool(item.get("source_text", "").strip())
         item["edition_note_suggestion"] = (
             item.get("edition_note", "").strip()
             or suggest_edition_note(item.get("source_text", ""), item.get("preface", ""))
@@ -170,8 +171,8 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
 
     title = metadata.title.strip()
     author = metadata.author.strip()
-    if not title or not author:
-        raise HTTPException(422, "Preencha o título e o nome do autor.")
+    if not title:
+        raise HTTPException(422, "Preencha o título do livro.")
 
     save_project_metadata(
         project_id, title, author, metadata.subtitle, metadata.year, metadata.preface,
