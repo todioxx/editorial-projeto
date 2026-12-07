@@ -116,3 +116,20 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   .structure-list{max-height:42vh}
   .structure-row-head{flex-wrap:wrap}
 }
+
+
+/* Editorial Engine 0.5 — integrated manuscript workspace */
+.structure-dialog{width:min(1120px,calc(100% - 24px))}
+.structure-reader{border:1px solid var(--line);background:#f6f4ef;border-radius:6px;padding:13px;margin:16px 0}
+.structure-reader-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.structure-reader-head div{display:grid;gap:4px}
+.structure-reader-head strong{font-size:9px;letter-spacing:1.3px;color:var(--muted)}
+.structure-reader-head small,.structure-reader-head span{font-size:10px;color:var(--muted)}
+#structureText{display:block;width:100%;min-height:260px;max-height:42vh;resize:vertical;border:1px solid #d9d4c9;border-radius:4px;padding:16px;background:#fffefa;color:#302c25;font:14px/1.7 var(--serif);white-space:pre;tab-size:4}
+.structure-reader-actions{display:flex;justify-content:space-between;gap:10px;margin-top:10px}
+.structure-reader .field-hint{margin-bottom:0}
+@media(max-width:650px){
+  .structure-reader-actions{flex-direction:column}
+  .structure-reader-actions button{width:100%}
+  #structureText{min-height:220px;font-size:13px}
+}

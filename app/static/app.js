@@ -6,6 +6,7 @@ const analysisDialog = $("#analysisDialog");
 const structureDialog = $("#structureDialog");
 let activeStructure = [];
 let structureCharacterCount = 0;
+let originalWorkingText = "";
 let activeProjectId = null;
 let activeProjectPreface = "";
 const toast = (message) => {
@@ -142,8 +143,15 @@ function renderStructureList() {
 async function openStructureEditor(projectId) {
   if (!projectId) return;
   try {
-    const data = await api("/api/projects/" + projectId + "/structure");
+    const [data, content] = await Promise.all([
+      api("/api/projects/" + projectId + "/structure"),
+      api("/api/projects/" + projectId + "/content")
+    ]);
     activeProjectId = projectId;
+    originalWorkingText = content.text || "";
+    $("#structureText").value = originalWorkingText;
+    $("#workingTextStatus").textContent = content.is_edited ? "Cópia de trabalho editada · original preservado" : "Texto original importado · ainda sem alterações";
+    $("#workingTextCount").textContent = Number(content.characters || 0).toLocaleString("pt-BR") + " caracteres";
     activeStructure = (data.sections || []).map(item => ({...item}));
     structureCharacterCount = Number(data.characters || 0);
     updateStructureSummary();
@@ -184,6 +192,59 @@ async function saveStructure() {
   } catch (error) { toast(error.message); }
 }
 
+
+async function saveWorkingText() {
+  if (!activeProjectId) return;
+  const text = $("#structureText").value;
+  if (text === originalWorkingText) {
+    toast("Nenhuma alteração no texto para salvar.");
+    return;
+  }
+  if (!window.confirm("Salvar o texto editado? O TXT original será preservado, mas o mapa estrutural atual será limpo porque suas posições podem mudar.")) return;
+  const button = $("#saveWorkingText");
+  button.disabled = true;
+  try {
+    const result = await api("/api/projects/" + activeProjectId + "/content", {
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text})
+    });
+    originalWorkingText = text;
+    activeStructure = [];
+    structureCharacterCount = Number(result.characters || 0);
+    renderStructureList();
+    updateStructureSummary();
+    $("#workingTextStatus").textContent = "Cópia de trabalho salva · TXT original preservado";
+    $("#workingTextCount").textContent = structureCharacterCount.toLocaleString("pt-BR") + " caracteres";
+    await loadProjects();
+    toast("Texto de trabalho salvo. O original continua intacto.");
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+function registerSelectedLine() {
+  const editor = $("#structureText");
+  if (editor.value !== originalWorkingText) {
+    toast("Salve o texto de trabalho antes de cadastrar seções. As posições precisam corresponder ao conteúdo salvo.");
+    return;
+  }
+  const cursor = editor.selectionStart;
+  const lineStart = editor.value.lastIndexOf("\n", cursor - 1) + 1;
+  const lineEndIndex = editor.value.indexOf("\n", cursor);
+  const lineEnd = lineEndIndex === -1 ? editor.value.length : lineEndIndex;
+  const title = editor.value.slice(lineStart, lineEnd).trim();
+  if (!title) {
+    toast("Selecione ou posicione o cursor em uma linha com texto.");
+    return;
+  }
+  $("#newSectionTitle").value = title.slice(0, 240);
+  $("#newSectionPosition").value = lineStart;
+  $("#newSectionKind").focus();
+  toast("Linha selecionada. Escolha o tipo e clique em Adicionar à estrutura.");
+}
+
 async function analyzeProject(id) {
   try { showAnalysis(await api("/api/projects/" + id + "/analysis"), "Projeto #" + id, "", id); }
   catch (error) { toast(error.message); }
@@ -221,6 +282,8 @@ $("#closeAnalysisAction").addEventListener("click", () => analysisDialog.close()
 $("#closeStructure").addEventListener("click", () => structureDialog.close());
 $("#cancelStructure").addEventListener("click", () => structureDialog.close());
 $("#saveStructure").addEventListener("click", saveStructure);
+$("#saveWorkingText").addEventListener("click", saveWorkingText);
+$("#registerSelectedLine").addEventListener("click", registerSelectedLine);
 $("#analysisContent").addEventListener("click", event => {
   const button = event.target.closest("#openStructureReview");
   if (button) openStructureEditor(Number(button.dataset.project));
