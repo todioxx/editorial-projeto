@@ -231,7 +231,7 @@ function registerSelectedLine() {
     return;
   }
   const cursor = editor.selectionStart;
-  const lineStart = editor.value.lastIndexOf("\n", Math.max(0, cursor - 1)) + 1;
+  const lineStart = editor.value.lastIndexOf("\n", cursor - 1) + 1;
   const lineEndIndex = editor.value.indexOf("\n", cursor);
   const lineEnd = lineEndIndex === -1 ? editor.value.length : lineEndIndex;
   const title = editor.value.slice(lineStart, lineEnd).trim();
