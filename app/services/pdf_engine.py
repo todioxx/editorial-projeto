@@ -13,6 +13,7 @@ from reportlab.platypus import (
     PageBreak,
     Spacer,
     KeepTogether,
+    Flowable,
 )
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
@@ -102,6 +103,32 @@ def _draw_centered(canvas, text: str, y: float, font: str, size: float,
     text_obj.setTextOrigin((page_width - width) / 2, y)
     text_obj.textLine(text)
     canvas.drawText(text_obj)
+
+
+class LetterSpacedLabel(Flowable):
+    """Draw a single-line technical-sheet label with controlled character spacing."""
+
+    def __init__(self, text: str, font: str, font_size: float, leading: float, color, char_space: float = 0.8):
+        super().__init__()
+        self.text = text
+        self.font = font
+        self.font_size = font_size
+        self.leading = leading
+        self.color = color
+        self.char_space = char_space
+
+    def wrap(self, avail_width, avail_height):
+        self.width = avail_width
+        self.height = self.leading
+        return self.width, self.height
+
+    def draw(self):
+        text_obj = self.canv.beginText(0, (self.leading - self.font_size) / 2)
+        text_obj.setFont(self.font, self.font_size)
+        text_obj.setFillColor(self.color)
+        text_obj.setCharSpace(self.char_space)
+        text_obj.textLine(self.text)
+        self.canv.drawText(text_obj)
 
 
 def _draw_minimal_ornament(canvas, page_width: float, y: float, accent,
@@ -287,7 +314,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     for label, value in ficha_fields:
         if value and value.strip():
             story.append(KeepTogether([
-                Paragraph(label, ficha_label_style),
+                LetterSpacedLabel(label, font, ficha_label_style.fontSize, ficha_label_style.leading, accent),
                 Paragraph(clean_paragraph(value), ficha_value_style),
             ]))
     story.append(PageBreak())
