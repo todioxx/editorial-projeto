@@ -106,7 +106,7 @@ async function generatePreview(event) {
     const data = await api("/api/projects/" + activeProjectId + "/generate", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(metadataPayload())});
     const url = data.download + "?t=" + Date.now();
     $("#downloadPdf").href = data.download + "?download=1";
-    $("#previewStatus").textContent = "Prévia gerada. Selecione páginas para reorganizar, duplicar, inserir ou excluir.";
+    $("#previewStatus").textContent = "Clique em um bloco de texto para editar conteúdo, tipografia e posição. Você também pode reorganizar as páginas.";
     metadataDialog.close(); previewDialog.showModal();
     await loadVisualPageEditor();
   } catch (error) { toast(error.message); }
