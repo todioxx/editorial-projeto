@@ -32,3 +32,7 @@ class StructureSection(BaseModel):
 
 class StructureUpdate(BaseModel):
     sections: list[StructureSection] = Field(default_factory=list)
+
+
+class EditorContentUpdate(BaseModel):
+    text: str = Field(max_length=2000000)
