@@ -49,14 +49,17 @@ def _chapter_toc_title(
     if section and source_text:
         try:
             start = int(section["start_offset"])
-            heading_line = source_text[start:].splitlines()[0]
-            remainder = source_text[start + len(heading_line):]
-            next_title = next(
-                (line.strip() for line in remainder.splitlines() if line.strip()),
-                "",
-            )
-            if next_title:
-                return next_title
+            end = int(section.get("end_offset", len(source_text)))
+            remaining_lines = source_text[start:].splitlines(keepends=True)
+            cursor = start + len(remaining_lines[0])
+            for raw_line in remaining_lines[1:]:
+                if raw_line.strip():
+                    # Do not steal the next marked section's title when this
+                    # chapter has no separate display-title line.
+                    if cursor >= end:
+                        return title.strip()
+                    return raw_line.strip()
+                cursor += len(raw_line)
         except (KeyError, IndexError, TypeError, ValueError):
             pass
 
