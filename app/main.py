@@ -18,6 +18,7 @@ from app.database import (
 from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorContentUpdate
 from app.services.pdf_engine import make_pdf
 from app.services.pdf_import import extract_pdf_text, PDFImportError
+from app.services.fee_format import parse_fee_text
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Editorial Engine", version="1.2.0")
@@ -72,13 +73,24 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
     except UnicodeDecodeError:
         source_text = raw.decode("cp1252", errors="replace")
         encoding = "Windows-1252 (recuperação automática)"
-    save_source(project_id, source_text)
-    # A troca do TXT invalida posições antigas. A estrutura será cadastrada manualmente.
-    replace_project_sections(project_id, [])
+    fee_result = parse_fee_text(source_text)
+    imported_text = fee_result.text if fee_result.detected else source_text
+    imported_sections = fee_result.sections if fee_result.detected else []
+    save_source(project_id, imported_text)
+    # FEE supplies explicit positions; ordinary TXT keeps the manual workflow.
+    replace_project_sections(project_id, imported_sections)
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
-    (project_dir / "source.txt").write_text(source_text, encoding="utf-8")
-    return {"message": "Texto importado.", "characters": len(source_text), "encoding": encoding, "analysis": analyze_text_content(source_text, [])}
+    (project_dir / "source.txt").write_text(imported_text, encoding="utf-8")
+    return {
+        "message": "TXT estruturado importado." if fee_result.detected else "Texto importado.",
+        "characters": len(imported_text),
+        "encoding": encoding,
+        "fee_imported": fee_result.detected,
+        "structure_count": len(imported_sections),
+        "structure_warnings": fee_result.warnings,
+        "analysis": analyze_text_content(imported_text, imported_sections),
+    }
 
 
 
