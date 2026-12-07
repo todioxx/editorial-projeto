@@ -23,7 +23,7 @@ Contém exclusivamente:
 ### Aba Ficha técnica
 Contém os dados bibliográficos e editoriais:
 1. **Título do livro** — obrigatório.
-2. **Nome do autor** — obrigatório.
+2. **Nome do autor** — opcional.
 3. **Ano de publicação** — opcional.
 4. **Gênero literário** — editável.
 5. **Esta edição** — sugestão automática e editável.
@@ -132,7 +132,7 @@ A interface passa a organizar o fluxo de produção em quatro momentos: importar
 
 ### Persistência dos dados
 - As informações bibliográficas podem ser salvas sem gerar um PDF.
-- O autor passa a ser opcional; o título permanece obrigatório.
+- O autor passa a ser opcional; o título permanece obrigatório. A data da edição continua recebendo uma sugestão de data local quando ainda não existe valor salvo.
 - O texto-base continua armazenado por projeto.
 
 ### Diagnóstico do TXT
