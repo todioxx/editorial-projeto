@@ -157,7 +157,7 @@ def update_project_structure(project_id: int, payload: StructureUpdate):
             raise HTTPException(422, "O fim de uma seção não pode anteceder seu início.")
         if section["start_offset"] <= previous_start:
             raise HTTPException(422, "Existem duas seções na mesma posição.")
-        if section["start_offset"] > 0 and source_text[section["start_offset"] - 1] not in " \\t\\r\\n":
+        if section["start_offset"] > 0 and source_text[section["start_offset"] - 1] not in " \t\r\n":
             raise HTTPException(422, "A posição precisa apontar para o início de uma linha.")
         if section["kind"] not in allowed_kinds:
             raise HTTPException(422, "Tipo de seção inválido.")
