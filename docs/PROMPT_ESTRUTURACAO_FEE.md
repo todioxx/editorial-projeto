@@ -80,9 +80,11 @@ Texto original da subdivisão.
 5. Marque partes, capítulos e subdivisões na ordem exata em que aparecem.
 6. Não marque sumários antigos, índices ou listas editoriais como capítulos.
 7. Não classifique prefácios, introduções, dedicatórias ou epígrafes externas como conteúdo principal. Só marque esses elementos se eles já tiverem sido preservados como parte integrante do texto final.
-8. Se a divisão for incerta, NÃO insira marcador. Registre a dúvida no relatório.
-9. Não acrescente numeração romana. O Editorial Engine gera a numeração romana dos capítulos pela ordem confirmada.
-10. Não tente determinar números de página. O Editorial Engine calculará a paginação após diagramar o PDF.
+8. Se o arquivo trouxer no início título, autor e um sumário original, não marque as linhas desse sumário. Deixe esse bloco antes do primeiro capítulo marcado; o Editorial Engine o reconhecerá como metadado e sumário de origem quando o primeiro item estrutural for uma parte ou capítulo.
+9. Para capítulos cujo identificador e título estejam em linhas separadas, marque o identificador (por exemplo, `CAPÍTULO I`) e mantenha o nome real do capítulo na linha não vazia seguinte. Não insira outro marcador entre essas duas linhas.
+10. Se a divisão for incerta, NÃO insira marcador. Registre a dúvida no relatório.
+11. Não acrescente numeração romana. O Editorial Engine gera a numeração romana dos capítulos pela ordem confirmada.
+12. Não tente determinar números de página. O Editorial Engine calculará a paginação após diagramar o PDF.
 
 ## VERIFICAÇÃO DE INTEGRIDADE
 

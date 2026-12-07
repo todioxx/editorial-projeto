@@ -21,7 +21,7 @@ from app.services.pdf_import import extract_pdf_text, PDFImportError
 from app.services.fee_format import parse_fee_text
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Editorial Engine", version="1.3.0")
+app = FastAPI(title="Editorial Engine", version="1.4.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
@@ -37,7 +37,7 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "1.3.0"}
+    return {"status": "ok", "version": "1.4.0"}
 
 
 @app.get("/api/projects")

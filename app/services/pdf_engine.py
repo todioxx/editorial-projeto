@@ -49,18 +49,47 @@ def _chapter_toc_title(
     if section and source_text:
         try:
             start = int(section["start_offset"])
-            heading_line = source_text[start:].splitlines()[0]
-            remainder = source_text[start + len(heading_line):]
-            next_title = next(
-                (line.strip() for line in remainder.splitlines() if line.strip()),
-                "",
-            )
-            if next_title:
-                return next_title
+            end = int(section.get("end_offset", len(source_text)))
+            remaining_lines = source_text[start:].splitlines(keepends=True)
+            cursor = start + len(remaining_lines[0])
+            for raw_line in remaining_lines[1:]:
+                if raw_line.strip():
+                    # Do not steal the next marked section's title when this
+                    # chapter has no separate display-title line.
+                    if cursor >= end:
+                        return title.strip()
+                    return raw_line.strip()
+                cursor += len(raw_line)
         except (KeyError, IndexError, TypeError, ValueError):
             pass
 
     return title.strip()
+
+
+def _strip_leading_source_toc(
+    source_text: str, sections: list[dict] | None
+) -> tuple[str, list[dict]]:
+    """Remove an unmarked title/author/source-TOC prefix for legacy projects too."""
+    normalized_sections = [dict(item) for item in (sections or [])]
+    if not normalized_sections:
+        return source_text, normalized_sections
+
+    first = min(normalized_sections, key=lambda item: int(item["start_offset"]))
+    if first.get("kind") not in {"part", "chapter"}:
+        return source_text, normalized_sections
+
+    cut = int(first["start_offset"])
+    prefix = source_text[:cut]
+    if not any(
+        line.strip().casefold() in {"sumário", "sumario"}
+        for line in prefix.splitlines()
+    ):
+        return source_text, normalized_sections
+
+    for item in normalized_sections:
+        item["start_offset"] = int(item["start_offset"]) - cut
+        item["end_offset"] = int(item["end_offset"]) - cut
+    return source_text[cut:], normalized_sections
 
 
 def _roman_numeral(number: int) -> str:
@@ -289,13 +318,38 @@ def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> 
             text = text[:-1].rstrip()
         return text.endswith((".", "!", "?", "…"))
 
+    skip_next_chapter_title = False
     for raw_line in source_text.splitlines(keepends=True):
         line = raw_line.rstrip("\r\n")
         heading_offset = offset + len(line) - len(line.lstrip())
         section = section_by_offset.get(heading_offset)
         if section:
+            # If another marked section begins before a separate chapter-title
+            # line, there is no extra chapter-title line to suppress.
+            if skip_next_chapter_title:
+                skip_next_chapter_title = False
             flush_body_paragraph()
-            paragraphs.append((section.get("kind", "chapter"), section["title"], section))
+            kind = section.get("kind", "chapter")
+            heading_title = section["title"]
+            if kind == "chapter":
+                # Resolve older saved projects too: their stored title may still
+                # be "CAPÍTULO I", while the actual title is on the next line.
+                heading_title = _chapter_toc_title(
+                    heading_title, section, source_text
+                )
+                chapter_match = re.match(
+                    r"^\s*cap[ií]tulo\s+(?:[ivxlcdm]+|\d+)(?:\s*º)?\s*(?:[—–:.)-]\s*)?(.*?)\s*$",
+                    line,
+                    re.IGNORECASE,
+                )
+                skip_next_chapter_title = bool(
+                    chapter_match and not chapter_match.group(1).strip(" \t—–-:.)")
+                )
+            paragraphs.append((kind, heading_title, section))
+        elif skip_next_chapter_title and line.strip():
+            # The line immediately following a bare "CAPÍTULO I" is the real
+            # chapter title, already used as the rendered heading above.
+            skip_next_chapter_title = False
         elif line.strip():
             current_lines.append(line)
         elif current_lines and ends_sentence(current_lines):
@@ -310,6 +364,9 @@ def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> 
 
 def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = "", preface: str = "", genre: str = "", edition_note: str = "", audience: str = "", organization: str = "Projeto Editorial", edition_date: str = "", sections: list[dict] | None = None):
     """Generate a proof PDF with presentation, technical sheet and automatic multi-page summary."""
+    # Apply the same narrow legacy cleanup at generation time so existing
+    # projects imported before FEE 1.4 do not need to be re-imported.
+    source_text, sections = _strip_leading_source_toc(source_text, sections)
     config = load_editorial_config()
     page = config["page"]
     margins = page["margins_mm"]
