@@ -7,9 +7,9 @@ class ChapterDetectorTests(unittest.TestCase):
     def test_detects_explicit_chapter_labels(self):
         source = "Introdução\n\nCAPÍTULO I\n\nTexto do capítulo.\n\nCapítulo 2: A viagem\n\nOutro texto."
         sections = detect_sections(source)
-        self.assertEqual([item["kind"] for item in sections], ["chapter", "chapter"])
-        self.assertEqual(sections[0]["title"], "Capítulo I")
-        self.assertEqual(sections[1]["title"], "Capítulo 2 — A viagem")
+        self.assertEqual([item["kind"] for item in sections], ["introduction", "chapter", "chapter"])
+        self.assertEqual(sections[1]["title"], "Capítulo I")
+        self.assertEqual(sections[2]["title"], "Capítulo 2 — A viagem")
 
     def test_detects_roman_and_arabic_headings(self):
         source = "I — A infância\n\nTexto.\n\n2. A chegada\n\nTexto."
