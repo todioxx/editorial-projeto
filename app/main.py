@@ -74,14 +74,14 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
         raise HTTPException(422, "Preencha o título e o nome do autor.")
 
     save_project_metadata(
-        project_id, title, author, metadata.subtitle, metadata.year
+        project_id, title, author, metadata.subtitle, metadata.year, metadata.preface
     )
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
     output = project_dir / "prova_editorial.pdf"
     make_pdf(
         title, author, project["source_text"], output,
-        subtitle=metadata.subtitle, year=metadata.year
+        subtitle=metadata.subtitle, year=metadata.year, preface=metadata.preface
     )
     return {"message": "PDF gerado.", "download": f"/api/projects/{project_id}/pdf"}
 
