@@ -27,8 +27,6 @@ button:disabled{opacity:.65;cursor:wait}
 .editor-tab{background:transparent;color:var(--muted);border-radius:4px 4px 0 0;padding:10px 15px;border-bottom:2px solid transparent}
 .editor-tab.active{color:var(--accent);border-bottom-color:var(--accent);background:#f2eee7}
 .editor-panel[hidden]{display:none}
-.preface-label{display:block!important}
-.preface-label textarea{grid-column:1/-1;width:100%;min-height:230px;resize:vertical;border:1px solid var(--line);border-radius:4px;padding:12px;background:#fff;font:14px/1.65 var(--serif);color:var(--ink)}
 .field-hint{font:11px/1.5 var(--sans);color:var(--muted);margin:8px 0 0}
 
 
