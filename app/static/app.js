@@ -240,7 +240,7 @@ $("#structureList").addEventListener("click", event => {
 $("#addStructureSection").addEventListener("click", () => {
   const title = $("#newSectionTitle").value.trim();
   const position = Number($("#newSectionPosition").value);
-  if (!title || !Number.isInteger(position) || position < 0 || position >= structureCharacterCount) {
+  if (!title || !$("#newSectionPosition").value.trim() || !Number.isInteger(position) || position < 0 || position >= structureCharacterCount) {
     toast("Informe um título e uma posição válida dentro do TXT.");
     return;
   }
