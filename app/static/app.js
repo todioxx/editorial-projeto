@@ -14,6 +14,7 @@ let selectedPreviewPage = 0;
 let pageTextElements = [];
 let selectedTextBlock = null;
 let inlineEditingBlock = null;
+let textBoxResizeState = null;
 let selectedPageDimensions = null;
 const PDF_POINTS_PER_MM = 72 / 25.4;
 const toast = (message) => {
@@ -218,6 +219,10 @@ function renderPageTextOverlays() {
       editor.style.minHeight=Math.max(8,height)+"px";
       editor.style.height=Math.max(8,height)+"px";
       wrapper.appendChild(editor);
+      const resizeHandles=document.createElement("div");
+      resizeHandles.className="text-box-resize-handles";
+      resizeHandles.innerHTML='<button type="button" class="resize-handle resize-right" data-resize-edge="right" aria-label="Alterar largura"></button><button type="button" class="resize-handle resize-bottom" data-resize-edge="bottom" aria-label="Alterar altura"></button><button type="button" class="resize-handle resize-corner" data-resize-edge="corner" aria-label="Alterar largura e altura"></button>';
+      wrapper.appendChild(resizeHandles);
       const tools=document.createElement("div");
       tools.className="inline-text-tools";
       tools.innerHTML='<button type="button" data-inline-save>Salvar</button><button type="button" data-inline-cancel>Cancelar</button>';
@@ -524,6 +529,49 @@ $("#pageThumbnailList").addEventListener("drop", async event => {
   previewPageLayout.splice(to,0,moved);
   selectedPreviewPage=to;
   renderVisualPageList(); await renderSelectedVisualPage(); await saveVisualPageLayout();
+});
+function updateResizeFields(element) {
+  const values={
+    "#elementX":(element.bbox[0]/PDF_POINTS_PER_MM).toFixed(1),
+    "#elementY":(element.bbox[1]/PDF_POINTS_PER_MM).toFixed(1),
+    "#elementWidth":((element.bbox[2]-element.bbox[0])/PDF_POINTS_PER_MM).toFixed(1),
+    "#elementHeight":((element.bbox[3]-element.bbox[1])/PDF_POINTS_PER_MM).toFixed(1)
+  };
+  Object.entries(values).forEach(([selector,value])=>{if($(selector)) $(selector).value=value;});
+}
+$("#selectedPageCanvas").addEventListener("pointerdown", event => {
+  const handle=event.target.closest("[data-resize-edge]");
+  if(!handle||inlineEditingBlock===null||!selectedPageDimensions) return;
+  const element=pageTextElements.find(item=>item.block_index===selectedTextBlock);
+  if(!element) return;
+  event.preventDefault();
+  const scale=$("#selected-page-render").getBoundingClientRect().width/selectedPageDimensions.width;
+  textBoxResizeState={pointerId:event.pointerId,edge:handle.dataset.resizeEdge,startX:event.clientX,startY:event.clientY,
+    startBBox:[...element.bbox],scale,element};
+});
+window.addEventListener("pointermove", event => {
+  if(!textBoxResizeState||event.pointerId!==textBoxResizeState.pointerId) return;
+  const state=textBoxResizeState, dx=(event.clientX-state.startX)/state.scale, dy=(event.clientY-state.startY)/state.scale;
+  const bbox=[...state.startBBox];
+  if(state.edge==="right"||state.edge==="corner") bbox[2]=Math.max(bbox[0]+18,state.startBBox[2]+dx);
+  if(state.edge==="bottom"||state.edge==="corner") bbox[3]=Math.max(bbox[1]+10,state.startBBox[3]+dy);
+  bbox[2]=Math.min(selectedPageDimensions.width,bbox[2]);
+  bbox[3]=Math.min(selectedPageDimensions.height,bbox[3]);
+  state.element.bbox=bbox;
+  const wrapper=$("#pageTextOverlays .inline-text-editor"), editor=$("#pageTextOverlays .inline-text-input");
+  if(wrapper&&editor){
+    wrapper.style.width=((bbox[2]-bbox[0])*state.scale)+"px";
+    editor.style.height=Math.max(8,(bbox[3]-bbox[1])*state.scale)+"px";
+    editor.style.minHeight=editor.style.height;
+  }
+  updateResizeFields(state.element);
+});
+window.addEventListener("pointerup", event => {
+  if(textBoxResizeState&&event.pointerId===textBoxResizeState.pointerId){
+    textBoxResizeState=null;
+    const editor=$("#pageTextOverlays .inline-text-input");
+    if(editor) editor.focus();
+  }
 });
 $("#selectedPageCanvas").addEventListener("click", async event => {
   if(event.target.closest("[data-inline-save]")) { event.preventDefault(); await saveInlineTextEdit(); return; }
