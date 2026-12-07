@@ -23,17 +23,43 @@ from app.services.editorial_config import ROOT, load_editorial_config, load_temp
 FONT_DIR = ROOT / "fonts"
 
 
-def _chapter_toc_title(title: str, section: dict | None = None) -> str:
-    """Use the actual chapter name in the TOC, not the 'CAPÍTULO I' label."""
-    if section and section.get("summary_title"):
-        return str(section["summary_title"]).strip()
+def _chapter_toc_title(
+    title: str,
+    section: dict | None = None,
+    source_text: str = "",
+) -> str:
+    """Resolve the chapter's real name from the original TXT for TOC display.
+
+    The database stores the structural heading and offsets, not transient parser
+    metadata. Therefore the title is resolved again from the untouched source
+    at PDF-generation time.
+    """
     match = re.match(
         r"^\s*cap[ií]tulo\s+(?:[ivxlcdm]+|\d+)(?:\s*º)?\s*(?:[—–:.)-]\s*)?(.*?)\s*$",
         title,
         re.IGNORECASE,
     )
-    if match and match.group(1).strip(" \t—–-:.)"):
-        return match.group(1).strip(" \t—–-:.)")
+    if not match:
+        return title.strip()
+
+    inline_title = match.group(1).strip(" \t—–-:.)")
+    if inline_title:
+        return inline_title
+
+    if section and source_text:
+        try:
+            start = int(section["start_offset"])
+            heading_line = source_text[start:].splitlines()[0]
+            remainder = source_text[start + len(heading_line):]
+            next_title = next(
+                (line.strip() for line in remainder.splitlines() if line.strip()),
+                "",
+            )
+            if next_title:
+                return next_title
+        except (KeyError, IndexError, TypeError, ValueError):
+            pass
+
     return title.strip()
 
 
@@ -579,7 +605,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             if kind == "chapter":
                 roman = _roman_numeral(chapter_number)
                 heading._toc_level = chapter_level
-                heading._toc_label = escape(f"{roman}. {_chapter_toc_title(paragraph, section)}")
+                heading._toc_label = escape(f"{roman}. {_chapter_toc_title(paragraph, section, source_text)}")
                 heading._toc_key = f"editorial-chapter-{chapter_number}"
             elif kind == "part":
                 part_number += 1
