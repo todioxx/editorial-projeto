@@ -86,6 +86,7 @@
       <h2>Dados da edição</h2>
       <div class="editor-tabs" role="tablist" aria-label="Seções da edição">
         <button type="button" class="editor-tab active" data-tab="book" role="tab" aria-selected="true">Livro</button>
+        <button type="button" class="editor-tab" data-tab="technical" role="tab" aria-selected="false">Ficha técnica</button>
         <button type="button" class="editor-tab" data-tab="preface" role="tab" aria-selected="false">Prefácio</button>
       </div>
       <section class="editor-panel active" id="bookPanel" role="tabpanel">
@@ -94,6 +95,15 @@
       <label>Nome do autor <span class="required-mark">*</span><input id="metadataAuthor" required maxlength="180" placeholder="Ex.: Machado de Assis"></label>
       <label>Subtítulo <small>Opcional</small><input id="metadataSubtitle" maxlength="240" placeholder="Subtítulo da edição"></label>
       <label>Ano de publicação <small>Opcional</small><input id="metadataYear" maxlength="20" placeholder="Ex.: 1899"></label>
+      </section>
+      <section class="editor-panel" id="technicalPanel" role="tabpanel" hidden>
+        <p class="dialog-description">Revise os dados editoriais. O campo “Esta edição” recebe uma sugestão automática que você pode modificar livremente.</p>
+        <label>Gênero literário <small>Confirme ou edite</small><input id="metadataGenre" maxlength="240" placeholder="Ex.: Romance · Realismo"></label>
+        <label>Esta edição <small>Sugestão automática e editável</small><textarea id="metadataEditionNote" rows="5" maxlength="4000" placeholder="Resumo dos procedimentos e características desta edição..."></textarea></label>
+        <label>Público <small>Preenchimento manual</small><input id="metadataAudience" maxlength="500" placeholder="Ex.: Estudantes e leitores de literatura clássica"></label>
+        <label>Organização <input id="metadataOrganization" maxlength="180" placeholder="Nome do selo ou responsável editorial"></label>
+        <label>Data da edição <input id="metadataEditionDate" maxlength="40" placeholder="Ex.: 6 de dezembro de 2026"></label>
+        <p class="field-hint">A ficha técnica será diagramada como a terceira página do PDF. Campos sem conteúdo serão omitidos.</p>
       </section>
       <section class="editor-panel" id="prefacePanel" role="tabpanel" hidden>
         <p class="dialog-description">Escreva aqui o texto introdutório da edição. Ele será inserido após a página de apresentação e antes do texto original. Campo opcional.</p>
