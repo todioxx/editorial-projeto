@@ -394,10 +394,15 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         offset += len(raw_line)
     flush_body_paragraph()
 
+    chapter_seen = False
     for kind, paragraph in paragraphs:
         if kind == "body":
             story.append(Paragraph(clean_paragraph(paragraph), body_style))
         else:
+            if kind == "chapter" and chapter_seen:
+                story.append(PageBreak())
+            if kind == "chapter":
+                chapter_seen = True
             story.append(Paragraph(clean_paragraph(paragraph), chapter_style))
 
     if not paragraphs:
