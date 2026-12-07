@@ -226,10 +226,11 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
                 accent, float(ornament.get("line_weight_pt", 0.5))
             )
 
-        organization = title_page.get("organization", "").strip()
-        if title_page.get("show_organization", True) and organization:
+        organization_name = organization.strip()
+        if title_page.get("show_organization", True) and organization_name:
+            organization_line = f"Organização de {organization_name}"
             _draw_centered(
-                canvas, organization, y_position("organization_y", 0.535),
+                canvas, organization_line, y_position("organization_y", 0.535),
                 font, float(title_page.get("organization_size_pt", 9)),
                 ink, page_width
             )
