@@ -51,7 +51,7 @@ def test_body_supports_older_saved_section_with_explicit_two_line_title():
 
 
 def test_body_keeps_first_narrative_paragraph_when_chapter_has_no_title():
-    source = "CAPÍTULO I\\nO Sr. Jones entrou na granja.\\nSegundo período.\\n"
+    source = "CAPÍTULO I\nO Sr. Jones entrou na granja.\nSegundo período.\n"
     section = {
         "kind": "chapter",
         "title": "CAPÍTULO I",
