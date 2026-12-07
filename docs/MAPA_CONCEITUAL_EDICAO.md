@@ -118,3 +118,38 @@ A antiga informação de prefácio é preservada no armazenamento e no fluxo de 
 ## 10. Crédito de organização na Folha de apresentação
 
 O campo **Organização** da aba Ficha técnica é manual e específico de cada edição. Seu conteúdo é apresentado na Folha de apresentação no formato **“Organização de [nome]”**, abaixo do ornamento inferior. O mesmo nome também é exibido no campo ORGANIZAÇÃO da Folha de ficha técnica. O campo começa vazio; o nome do selo editorial continua sendo uma configuração separada.
+
+
+## 11. Evolução da interface — versão 0.2
+
+A interface passa a organizar o fluxo de produção em quatro momentos: importar, analisar, configurar e revisar/exportar.
+
+### Biblioteca de projetos
+- Exibe se o projeto já possui texto importado.
+- Permite abrir a edição, substituir o TXT, analisar o texto, duplicar e excluir projetos.
+- A duplicação cria um novo projeto com os dados bibliográficos e texto-base copiados.
+- A exclusão remove o registro e a pasta de arquivos daquele projeto.
+
+### Persistência dos dados
+- As informações bibliográficas podem ser salvas sem gerar um PDF.
+- O autor passa a ser opcional; o título permanece obrigatório.
+- O texto-base continua armazenado por projeto.
+
+### Diagnóstico do TXT
+- A análise informa contagem de palavras, caracteres, parágrafos e capítulos reconhecidos.
+- A análise não tenta inventar título, autor ou metadados ausentes.
+- A codificação UTF-8 é preferida; Windows-1252 é usada como recuperação quando o arquivo não é UTF-8 válido.
+- O diagnóstico de capítulos é indicativo e deve ser conferido pelo responsável editorial.
+
+### Pré-visualização
+- A geração de prova abre o PDF em um visualizador incorporado à interface.
+- O usuário pode voltar às informações, revisar e gerar uma nova prévia.
+- A exportação disponibiliza o mesmo PDF em modo de download.
+- A prévia não certifica a qualidade editorial; a revisão humana continua necessária.
+
+### Próximas evoluções
+- Visualizador de páginas com navegação e miniaturas.
+- Identificação assistida de títulos e autores com confirmação humana.
+- Sumário automático baseado na paginação final.
+- Cabeçalhos editoriais, margens espelhadas e controles de viúvas e órfãs.
+- Upload e posicionamento da capa na primeira página.
