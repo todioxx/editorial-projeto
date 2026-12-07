@@ -1,3 +1,4 @@
+import re
 import sqlite3
 from pathlib import Path
 
@@ -84,6 +85,30 @@ def save_project_metadata(project_id: int, title: str, author: str,
         con.commit()
         if cur.rowcount == 0:
             raise ValueError("Projeto não encontrado.")
+
+
+
+def clear_project_preface(project_id: int) -> str:
+    """Remove a legacy preface and its generated note without touching other metadata."""
+    with sqlite3.connect(DB_PATH) as con:
+        row = con.execute(
+            "SELECT edition_note FROM projects WHERE id = ?", (project_id,)
+        ).fetchone()
+        if not row:
+            raise ValueError("Projeto não encontrado.")
+        edition_note = re.sub(
+            r"\\s*Inclui prefácio preparado para esta edição\\.?",
+            "",
+            row[0] or "",
+            flags=re.IGNORECASE,
+        )
+        edition_note = re.sub(r"\\s{2,}", " ", edition_note).strip()
+        con.execute(
+            "UPDATE projects SET preface = '', edition_note = ? WHERE id = ?",
+            (edition_note, project_id),
+        )
+        con.commit()
+        return edition_note
 
 
 def save_source(project_id: int, text: str):
