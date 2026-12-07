@@ -252,6 +252,21 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     # Page 1 is intentionally reserved for the future cover image.
     # Page 2 contains the typographic title/presentation page.
     story = [PageBreak(), PageBreak()]
+    preface_paragraphs = [
+        paragraph.strip()
+        for paragraph in re.split(r"\n\s*\n", preface)
+        if paragraph.strip()
+    ]
+    if preface_paragraphs:
+        preface_style = ParagraphStyle(
+            "PrefaceHeading", parent=chapter_style, fontSize=16,
+            leading=20, spaceBefore=4 * mm, spaceAfter=12 * mm
+        )
+        story.append(Paragraph("PREFÁCIO", preface_style))
+        for paragraph in preface_paragraphs:
+            story.append(Paragraph(clean_paragraph(paragraph), body_style))
+        story.append(PageBreak())
+
     paragraphs = [
         paragraph.strip()
         for paragraph in re.split(r"\n\s*\n", source_text)
