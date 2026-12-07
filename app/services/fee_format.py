@@ -8,7 +8,7 @@ from dataclasses import dataclass
 VERSION_MARKER = "[[FEE:VERSION:1]]"
 CHAPTER_TITLE_MARKER = "[[FEE:CHAPTER_TITLE]]"
 SECTION_MARKER = re.compile(
-    r"^\s*\[\[FEE:(PART|CHAPTER|SECTION_1|SECTION_2|SECTION_3|INTRODUCTION|PREFACE|AFTERWORD|DEDICATION|EPIGRAPH)\]\]\s*$"
+    r"^\s*\[\[FEE:(PART|CHAPTER|SECTION_1|SECTION_2|SECTION_3|INTRODUCTION|PREFACE|AFTERWORD|DEDICATION|EPIGRAPH)\]\](?:[ \t]+(.*?))?\s*$"
 )
 CHAPTER_PREFIX = re.compile(
     r"^\s*cap[ií]tulo\s+(?:[ivxlcdm]+|\d+)(?:\s*º)?\s*(?:[—–:.)-]\s*)?(.*?)\s*$",
@@ -133,7 +133,36 @@ def parse_fee_text(source_text: str) -> FEEParseResult:
                 warnings.append(
                     f"Marcador {pending_kind} sem título antes da linha {line_number}."
                 )
-            pending_kind = KIND_BY_MARKER[marker.group(1)]
+
+            kind = KIND_BY_MARKER[marker.group(1)]
+            inline_heading = (marker.group(2) or "").strip()
+            if inline_heading:
+                # Support both standalone markers and markers followed by
+                # their heading on the same physical line.
+                leading_spaces = len(raw_line) - len(raw_line.lstrip())
+                marker_end = raw_line.find("]]", leading_spaces) + 2
+                heading_start_in_line = marker_end
+                while (
+                    heading_start_in_line < len(raw_line)
+                    and raw_line[heading_start_in_line] in " \\t"
+                ):
+                    heading_start_in_line += 1
+                heading_start = output_length + heading_start_in_line
+                sections.append({
+                    "title": inline_heading,
+                    "kind": kind,
+                    "start_offset": heading_start,
+                    "end_offset": heading_start,
+                    "confidence": 1.0,
+                    "origin": "fee",
+                    "confirmed": True,
+                    "line_number": line_number,
+                })
+                cleaned_line = raw_line[:leading_spaces] + raw_line[heading_start_in_line:]
+                output.append(cleaned_line)
+                output_length += len(cleaned_line)
+            else:
+                pending_kind = kind
             continue
 
         if pending_chapter_title and stripped:
