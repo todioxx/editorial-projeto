@@ -14,6 +14,7 @@ let selectedPreviewPage = 0;
 let pageTextElements = [];
 let selectedTextBlock = null;
 let selectedPageDimensions = null;
+const PDF_POINTS_PER_MM = 72 / 25.4;
 const toast = (message) => {
   const el = $("#toast"); el.textContent = message; el.classList.add("show");
   window.clearTimeout(toast.timer);
@@ -215,6 +216,11 @@ function renderPageProperties() {
       '<label>Conteúdo<textarea id="elementTextInput" rows="6">'+escapeHtml(selected.text)+'</textarea></label>'+
       '<div class="element-property-grid"><label>Tamanho (pt)<input id="elementFontSize" type="number" min="5" max="48" step="0.5" value="'+Number(selected.font_size)+'"></label>'+
       '<label>Cor<input id="elementColor" type="color" value="'+escapeHtml(selected.color)+'"></label></div>'+
+      '<div class="element-editor-heading">POSIÇÃO E DIMENSÕES · MM</div>'+
+      '<div class="element-property-grid"><label>X<input id="elementX" type="number" step="0.5" value="'+(selected.bbox[0]/PDF_POINTS_PER_MM).toFixed(1)+'"></label>'+
+      '<label>Y<input id="elementY" type="number" step="0.5" value="'+(selected.bbox[1]/PDF_POINTS_PER_MM).toFixed(1)+'"></label>'+
+      '<label>Largura<input id="elementWidth" type="number" min="5" step="0.5" value="'+((selected.bbox[2]-selected.bbox[0])/PDF_POINTS_PER_MM).toFixed(1)+'"></label>'+
+      '<label>Altura<input id="elementHeight" type="number" min="3" step="0.5" value="'+((selected.bbox[3]-selected.bbox[1])/PDF_POINTS_PER_MM).toFixed(1)+'"></label></div>'+
       '<label>Família tipográfica<select id="elementFont"><option value="tiro" '+(selected.font==="tiro"?"selected":"")+'>Serifada</option><option value="helv" '+(selected.font==="helv"?"selected":"")+'>Sem serifa</option><option value="cour" '+(selected.font==="cour"?"selected":"")+'>Monoespaçada</option></select></label>'+
       '<label>Alinhamento<select id="elementAlign"><option value="left" '+(selected.align==="left"?"selected":"")+'>Esquerda</option><option value="center" '+(selected.align==="center"?"selected":"")+'>Centralizado</option><option value="right" '+(selected.align==="right"?"selected":"")+'>Direita</option></select></label>'+
       '<button type="button" class="primary" id="saveTextElement">Aplicar alteração</button>'+
@@ -227,9 +233,12 @@ async function saveSelectedTextElement() {
   const selected=pageTextElements.find(item=>item.block_index===selectedTextBlock);
   const page=previewPageLayout[selectedPreviewPage];
   if(!selected||!page||page.blank) return;
+  const x=Number($("#elementX").value), y=Number($("#elementY").value);
+  const width=Number($("#elementWidth").value), height=Number($("#elementHeight").value);
   const payload={block_index:selected.block_index,text:$("#elementTextInput").value,
     font_size:Number($("#elementFontSize").value),font:$("#elementFont").value,
-    color:$("#elementColor").value,align:$("#elementAlign").value};
+    color:$("#elementColor").value,align:$("#elementAlign").value,
+    bbox:[x,y,x+width,y+height].map(value=>value*PDF_POINTS_PER_MM)};
   try {
     await api("/api/projects/"+activeProjectId+"/pages/"+page.source+"/elements",{
       method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({elements:[payload]})
