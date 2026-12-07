@@ -62,6 +62,8 @@ class EditorialDocTemplate(SimpleDocTemplate):
 class SummaryEndMarker(Flowable):
     """Zero-height marker used to identify the final automatically generated TOC page."""
 
+    _summary_end_marker = True
+
     def wrap(self, available_width, available_height):
         return 0, 0
 
@@ -516,6 +518,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
 
     chapter_seen = False
     chapter_number = 0
+    part_number = 0
     for kind, paragraph in paragraphs:
         if kind == "body":
             story.append(Paragraph(clean_paragraph(paragraph), body_style))
@@ -532,9 +535,10 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
                 heading._toc_label = escape(f"{roman}. {paragraph}")
                 heading._toc_key = f"editorial-chapter-{chapter_number}"
             elif kind == "part":
+                part_number += 1
                 heading._toc_level = part_level
                 heading._toc_label = escape(paragraph)
-                heading._toc_key = f"editorial-part-{chapter_number + 1}"
+                heading._toc_key = f"editorial-part-{part_number}"
             story.append(heading)
 
     if not paragraphs:
