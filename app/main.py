@@ -8,12 +8,13 @@ from app.database import (
     init_db, list_projects, create_project, save_source,
     save_project_metadata, get_project, WORKSPACE, duplicate_project, delete_project,
     clear_project_preface, get_project_sections, replace_project_sections,
+    get_project_content, save_project_content,
 )
-from app.schemas import ProjectCreate, BookMetadata, StructureUpdate
+from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorContentUpdate
 from app.services.pdf_engine import make_pdf
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Editorial Engine", version="0.4.0")
+app = FastAPI(title="Editorial Engine", version="0.5.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
@@ -29,7 +30,7 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.4.0"}
+    return {"status": "ok", "version": "0.5.0"}
 
 
 @app.get("/api/projects")
@@ -92,12 +93,47 @@ def analyze_text_content(source_text: str, sections: list[dict] | None = None) -
     }
 
 
+@app.get("/api/projects/{project_id}/content")
+def get_editor_content(project_id: int):
+    project = get_project(project_id)
+    if not project:
+        raise HTTPException(404, "Projeto não encontrado.")
+    working_text = get_project_content(project)
+    return {
+        "original_text": project.get("source_text", ""),
+        "text": working_text,
+        "is_edited": project.get("edited_text") is not None,
+        "characters": len(working_text),
+    }
+
+
+@app.put("/api/projects/{project_id}/content")
+def update_editor_content(project_id: int, payload: EditorContentUpdate):
+    project = get_project(project_id)
+    if not project:
+        raise HTTPException(404, "Projeto não encontrado.")
+    previous_text = get_project_content(project)
+    if payload.text != previous_text:
+        try:
+            save_project_content(project_id, payload.text)
+            # Offsets point into the old text. Never silently reuse a stale structure.
+            replace_project_sections(project_id, [])
+        except ValueError as error:
+            raise HTTPException(404, str(error))
+    return {
+        "message": "Texto de trabalho salvo. O TXT original foi preservado.",
+        "characters": len(payload.text),
+        "structure_reset": payload.text != previous_text,
+    }
+
+
 @app.get("/api/projects/{project_id}/structure")
 def get_project_structure(project_id: int):
     project = get_project(project_id)
     if not project:
         raise HTTPException(404, "Projeto não encontrado.")
-    return {"sections": get_project_sections(project_id), "characters": len(project.get("source_text", ""))}
+    working_text = get_project_content(project)
+    return {"sections": get_project_sections(project_id), "characters": len(working_text)}
 
 
 @app.put("/api/projects/{project_id}/structure")
@@ -105,14 +141,15 @@ def update_project_structure(project_id: int, payload: StructureUpdate):
     project = get_project(project_id)
     if not project:
         raise HTTPException(404, "Projeto não encontrado.")
-    source_length = len(project.get("source_text", ""))
+    working_text = get_project_content(project)
+    source_length = len(working_text)
     sections = sorted([item.dict() for item in payload.sections], key=lambda item: item["start_offset"])
     previous_start = -1
     allowed_kinds = {
         "chapter", "part", "introduction", "preface", "afterword",
         "dedication", "epigraph", "summary"
     }
-    source_text = project.get("source_text", "")
+    source_text = working_text
     for section in sections:
         if section["start_offset"] >= source_length or section["end_offset"] > source_length:
             raise HTTPException(422, "A posição de uma seção está fora do texto importado.")
@@ -141,7 +178,7 @@ def project_analysis(project_id: int):
     if not project:
         raise HTTPException(404, "Projeto não encontrado.")
     sections = get_project_sections(project_id)
-    return analyze_text_content(project.get("source_text", ""), sections)
+    return analyze_text_content(get_project_content(project), sections)
 
 
 @app.put("/api/projects/{project_id}/metadata")
@@ -199,7 +236,8 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
     project = get_project(project_id)
     if not project:
         raise HTTPException(404, "Projeto não encontrado.")
-    if not project["source_text"].strip():
+    working_text = get_project_content(project)
+    if not working_text.strip():
         raise HTTPException(400, "Importe um arquivo TXT antes de gerar o PDF.")
 
     title = metadata.title.strip()
@@ -217,7 +255,7 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
     output = project_dir / "prova_editorial.pdf"
     structure = get_project_sections(project_id)
     make_pdf(
-        title, author, project["source_text"], output,
+        title, author, working_text, output,
         subtitle=metadata.subtitle, year=metadata.year, preface=metadata.preface,
         genre=metadata.genre, edition_note=metadata.edition_note,
         audience=metadata.audience, organization=metadata.organization,
