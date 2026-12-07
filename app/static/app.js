@@ -106,18 +106,14 @@ async function generatePreview(event) {
 }
 function showAnalysis(data, filename = "Texto importado", encoding = "", projectId = activeProjectId) {
   if (!data) return;
-  const samples = (data.chapter_samples || []).map(item => "<li>" + escapeHtml(item) + "</li>").join("");
   $("#analysisContent").innerHTML =
     '<p class="analysis-filename">' + escapeHtml(filename) + (encoding ? " · " + escapeHtml(encoding) : "") + '</p>' +
     '<div class="analysis-stats"><div><strong>' + Number(data.words || 0).toLocaleString("pt-BR") + '</strong><span>Palavras</span></div>' +
     '<div><strong>' + Number(data.characters || 0).toLocaleString("pt-BR") + '</strong><span>Caracteres</span></div>' +
-    '<div><strong>' + Number(data.paragraphs || 0).toLocaleString("pt-BR") + '</strong><span>Parágrafos</span></div>' +
-    '<div><strong>' + Number(data.chapters || 0).toLocaleString("pt-BR") + '</strong><span>Capítulos detectados</span></div></div>' +
-    '<div class="analysis-note"><strong>Sobre a identificação bibliográfica</strong><p>' + escapeHtml(data.notice || "Confira manualmente título e autoria na ficha técnica.") + '</p></div>' +
-    (samples ? '<div class="chapter-samples"><strong>Estruturas reconhecidas</strong><ul>' + samples + '</ul></div>' :
-      '<p class="field-hint">Nenhum cabeçalho de capítulo foi reconhecido pelos padrões atuais. A estrutura pode ser conferida manualmente.</p>') +
-    '<p class="field-hint">' + Number(data.section_count || 0) + ' seções identificadas · ' + Number(data.review_count || 0) + ' sugestões para revisar.</p>' +
-    '<div class="analysis-structure-action"><button type="button" class="primary" id="openStructureReview" data-project="' + Number(projectId || 0) + '">Revisar estrutura completa</button></div>';
+    '<div><strong>' + Number(data.paragraphs || 0).toLocaleString("pt-BR") + '</strong><span>Parágrafos</span></div></div>' +
+    '<div class="analysis-note"><strong>Identificação manual da estrutura</strong><p>' + escapeHtml(data.notice || "Cadastre manualmente os capítulos e as demais seções do livro.") + '</p></div>' +
+    '<p class="field-hint">' + Number(data.section_count || 0) + ' seções cadastradas manualmente · ' + Number(data.chapters || 0) + ' capítulos.</p>' +
+    '<div class="analysis-structure-action"><button type="button" class="primary" id="openStructureReview" data-project="' + Number(projectId || 0) + '">Abrir estrutura manual</button></div>';
   analysisDialog.showModal();
 }
 
