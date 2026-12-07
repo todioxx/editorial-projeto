@@ -18,7 +18,12 @@ def init_db():
                 source_text TEXT NOT NULL DEFAULT '',
                 subtitle TEXT NOT NULL DEFAULT '',
                 year TEXT NOT NULL DEFAULT '',
-                preface TEXT NOT NULL DEFAULT ''
+                preface TEXT NOT NULL DEFAULT '',
+                genre TEXT NOT NULL DEFAULT '',
+                edition_note TEXT NOT NULL DEFAULT '',
+                audience TEXT NOT NULL DEFAULT '',
+                organization TEXT NOT NULL DEFAULT 'Projeto Editorial',
+                edition_date TEXT NOT NULL DEFAULT ''
             )
         """)
         columns = {row[1] for row in con.execute("PRAGMA table_info(projects)")}
@@ -28,6 +33,15 @@ def init_db():
             con.execute("ALTER TABLE projects ADD COLUMN year TEXT NOT NULL DEFAULT ''")
         if "preface" not in columns:
             con.execute("ALTER TABLE projects ADD COLUMN preface TEXT NOT NULL DEFAULT ''")
+        for column, definition in {
+            "genre": "TEXT NOT NULL DEFAULT ''",
+            "edition_note": "TEXT NOT NULL DEFAULT ''",
+            "audience": "TEXT NOT NULL DEFAULT ''",
+            "organization": "TEXT NOT NULL DEFAULT 'Projeto Editorial'",
+            "edition_date": "TEXT NOT NULL DEFAULT ''",
+        }.items():
+            if column not in columns:
+                con.execute(f"ALTER TABLE projects ADD COLUMN {column} {definition}")
         con.commit()
 
 
@@ -35,7 +49,9 @@ def list_projects():
     with sqlite3.connect(DB_PATH) as con:
         con.row_factory = sqlite3.Row
         rows = con.execute(
-            "SELECT id, title, author, subtitle, year, preface, created_at FROM projects ORDER BY id DESC"
+            """SELECT id, title, author, subtitle, year, preface, genre, edition_note,
+                      audience, organization, edition_date, source_text, created_at
+               FROM projects ORDER BY id DESC"""
         ).fetchall()
         return [dict(row) for row in rows]
 
@@ -51,13 +67,18 @@ def create_project(title: str, author: str = "") -> int:
 
 
 def save_project_metadata(project_id: int, title: str, author: str,
-                          subtitle: str = "", year: str = "", preface: str = ""):
+                          subtitle: str = "", year: str = "", preface: str = "",
+                          genre: str = "", edition_note: str = "", audience: str = "",
+                          organization: str = "Projeto Editorial", edition_date: str = ""):
     with sqlite3.connect(DB_PATH) as con:
         cur = con.execute(
             """UPDATE projects
-               SET title = ?, author = ?, subtitle = ?, year = ?, preface = ?
+               SET title = ?, author = ?, subtitle = ?, year = ?, preface = ?,
+                   genre = ?, edition_note = ?, audience = ?, organization = ?, edition_date = ?
                WHERE id = ?""",
-            (title.strip(), author.strip(), subtitle.strip(), year.strip(), preface.strip(), project_id)
+            (title.strip(), author.strip(), subtitle.strip(), year.strip(), preface.strip(),
+             genre.strip(), edition_note.strip(), audience.strip(), organization.strip(),
+             edition_date.strip(), project_id)
         )
         con.commit()
         if cur.rowcount == 0:
