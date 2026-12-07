@@ -85,11 +85,16 @@ class EditorialConfigTests(unittest.TestCase):
             with self.assertRaises(EditorialConfigError):
                 load_editorial_config(path)
 
-    def test_book_title_uses_sentence_case(self):
-        self.assertEqual(format_book_title("dom casmurro"), "Dom casmurro")
+    def test_book_title_uses_editorial_title_case(self):
+        self.assertEqual(format_book_title("dom casmurro"), "Dom Casmurro")
+        self.assertEqual(
+            format_book_title("memorias postumas de bras cubas"),
+            "Memorias Postumas de Bras Cubas",
+        )
 
-    def test_author_name_uses_name_case(self):
+    def test_author_name_uses_same_editorial_title_case(self):
         self.assertEqual(format_author_name("machado de assis"), "Machado de Assis")
+        self.assertEqual(format_author_name("jose de alencar"), "Jose de Alencar")
 
 
 if __name__ == "__main__":
