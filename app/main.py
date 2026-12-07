@@ -55,7 +55,7 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
     if not project:
         raise HTTPException(404, "Projeto não encontrado.")
     if not file.filename.lower().endswith(".txt"):
-        raise HTTPException(400, "Na versão 0.1, importe arquivos .txt.")
+        raise HTTPException(400, "Importe arquivos .txt.")
     raw = await file.read()
     if len(raw) > 5 * 1024 * 1024:
         raise HTTPException(413, "Arquivo maior que 5 MB.")
