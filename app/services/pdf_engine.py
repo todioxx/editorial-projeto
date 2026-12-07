@@ -45,6 +45,7 @@ class EditorialDocTemplate(SimpleDocTemplate):
 
     def afterFlowable(self, flowable):
         if getattr(flowable, "_summary_end_marker", False):
+            flowable._page = self.page
             self._summary_end_page = self.page
         level = getattr(flowable, "_toc_level", None)
         if level is None:
