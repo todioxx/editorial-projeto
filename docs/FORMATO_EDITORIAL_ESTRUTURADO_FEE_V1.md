@@ -27,6 +27,19 @@ CAPÍTULO I — TÍTULO DO CAPÍTULO
 
 Texto integral do capítulo...
 
+Também são aceitos títulos em duas linhas:
+
+[[FEE:CHAPTER]]
+CAPÍTULO II
+
+O NOME REAL DO CAPÍTULO
+
+Texto integral do capítulo...
+
+No sumário, o Editorial Engine apresenta somente o nome real do capítulo
+("TÍTULO DO CAPÍTULO" ou "O NOME REAL DO CAPÍTULO"), sem repetir a palavra
+"CAPÍTULO" nem sua numeração original. O texto original permanece intacto.
+
 [[FEE:SECTION_1]]
 1.1 — Título da primeira subdivisão
 
@@ -78,6 +91,7 @@ Ao importar um TXT cujo primeiro conteúdo seja `[[FEE:VERSION:1]]`, o programa:
 - cria seções com origem `fee` e estado confirmado;
 - disponibiliza capítulos, partes e subdivisões no mapa estrutural;
 - alimenta o sumário com partes, capítulos e subdivisões;
+- exibe o nome real do capítulo no sumário, removendo apenas o prefixo editorial "CAPÍTULO I" da apresentação do item; em títulos de duas linhas, usa a linha seguinte como nome do capítulo, sem alterar o TXT original;
 - calcula a página real de início de cada entrada durante a geração do PDF.
 
 Um TXT sem o cabeçalho FEE continua seguindo o fluxo convencional e não recebe análise estrutural automática.

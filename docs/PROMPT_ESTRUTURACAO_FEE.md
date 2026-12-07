@@ -52,6 +52,20 @@ CAPÍTULO I — PRIMEIRO TÍTULO
 
 Texto original do capítulo, sem qualquer alteração.
 
+Se a obra apresentar o identificador e o nome em linhas separadas, marque o
+identificador do capítulo. O nome deve permanecer na linha seguinte:
+
+[[FEE:CHAPTER]]
+CAPÍTULO II
+
+SEGUNDO TÍTULO
+
+Texto original do capítulo, sem qualquer alteração.
+
+O Editorial Engine usará "PRIMEIRO TÍTULO" ou "SEGUNDO TÍTULO" no sumário,
+sem repetir a palavra "CAPÍTULO" nem o identificador original. Não altere,
+mova ou remova nenhuma linha do texto.
+
 [[FEE:SECTION_1]]
 1.1 — Primeira subdivisão
 
