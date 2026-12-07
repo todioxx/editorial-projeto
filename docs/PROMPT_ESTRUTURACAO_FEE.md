@@ -72,6 +72,49 @@ mova ou remova nenhuma linha do texto.
 
 Texto original da subdivisão.
 
+
+## MAPEAMENTO E PRESERVAÇÃO DE NOTAS
+
+O TXT recebido pode já conter marcadores de mapeamento de notas inseridos durante a etapa anterior de limpeza e conferência com o PDF. Esses marcadores fazem parte da estrutura FEE e devem ser preservados rigorosamente.
+
+Marcadores reconhecidos:
+
+- `[[FEE:NOTES_START]]` — indica o início do bloco de notas. Deve aparecer em linha própria, antes da primeira nota.
+- `[[FEE:NOTE:N]]` — identifica o início do conteúdo da nota de número N. Deve aparecer em linha própria, imediatamente antes do texto original da nota.
+- `[[FEE:NOTE_REF:N]]` — identifica uma chamada da nota N no corpo do livro. Este marcador é uma exceção ao formato de marcadores em linhas isoladas: deve permanecer exatamente no ponto da chamada, podendo aparecer no meio de uma linha, imediatamente depois do número ou símbolo original da chamada.
+
+Exemplo de chamada no corpo:
+
+```text
+O Sr. Jones, da Granja do Solar,2[[FEE:NOTE_REF:2]] havia trancado os galinheiros...
+```
+
+Exemplo do bloco de notas:
+
+```text
+[[FEE:NOTES_START]]
+[[FEE:NOTE:2]]
+2. O Sr. Jones, da Granja do Solar. Na história...
+
+[[FEE:NOTE:3]]
+3. O velho Major. Na história...
+```
+
+### Regras para notas
+
+1. Preserve todos os marcadores de notas existentes, sem removê-los, renomeá-los, duplicá-los ou deslocá-los.
+2. Não altere o texto original das chamadas nem o conteúdo das notas.
+3. Não exija que a numeração comece em 1 ou seja contínua.
+4. Não confunda números de anos, datas, medidas, quantidades ou capítulos com chamadas de notas.
+5. Não invente marcadores, chamadas, notas ou associações.
+6. Uma nota pode ter várias chamadas; preserve cada referência que já estiver marcada.
+7. Não presuma que notas com o mesmo número são a mesma nota. Registre duplicidades para conferência.
+8. Notas sem chamada e chamadas sem nota correspondente devem ser preservadas e informadas no relatório.
+9. Se o TXT não possuir marcadores de notas, não tente reconstruir ou inserir esse mapeamento nesta etapa. Registre que o mapeamento não foi fornecido e preserve integralmente qualquer conteúdo que pareça ser nota.
+10. O título do bloco não precisa ser literalmente “NOTAS”. O início e os limites do bloco são determinados pelos marcadores, não pelo nome de um cabeçalho.
+11. Não marque como notas elementos que não possam ser confirmados com segurança.
+12. Os marcadores são metadados estruturais e não devem aparecer como texto visível no PDF final.
+
 ## COMO IDENTIFICAR A ESTRUTURA
 
 1. Percorra o documento inteiro, do início ao fim.
@@ -86,6 +129,18 @@ Texto original da subdivisão.
 10. Se a divisão for incerta, NÃO insira marcador. Registre a dúvida no relatório.
 11. Não acrescente numeração romana. O Editorial Engine gera a numeração romana dos capítulos pela ordem confirmada.
 12. Não tente determinar números de página. O Editorial Engine calculará a paginação após diagramar o PDF.
+
+## VERIFICAÇÃO DE INTEGRIDADE DAS NOTAS
+
+Além das verificações estruturais, quando os marcadores de notas estiverem presentes:
+
+- Confirme que cada `[[FEE:NOTE:N]]` identifica uma nota e que o número N corresponde à numeração original.
+- Confirme que cada `[[FEE:NOTE_REF:N]]` permanece no ponto exato da chamada original.
+- Compare a quantidade de chamadas e notas identificadas.
+- Relacione chamadas sem nota correspondente, notas sem chamada, numerações duplicadas e possíveis inconsistências.
+- Confirme que existe no máximo um marcador `[[FEE:NOTES_START]]` para o bloco de notas, salvo se o documento tiver blocos distintos explicitamente identificados.
+- Não corrija nem complete associações incertas. Registre-as no relatório.
+- Na comparação de integridade do texto de entrada e saída, desconsidere exclusivamente as linhas de controle FEE adicionadas e os marcadores inline `[[FEE:NOTE_REF:N]]`, sem desconsiderar ou alterar nenhum caractere do conteúdo literário original.
 
 ## VERIFICAÇÃO DE INTEGRIDADE
 
@@ -111,6 +166,7 @@ Entregue dois arquivos separados:
 
 2. RELATÓRIO DE ESTRUTURAÇÃO.TXT
    - Quantidade de partes, capítulos e subdivisões identificadas.
+- Quando houver mapeamento de notas: quantidade de notas e chamadas, correspondências, notas sem chamada, chamadas sem nota, duplicidades e limitações da conferência.
    - Lista de dúvidas ou títulos ambíguos que ficaram sem marcação.
    - Elementos que não puderam ser classificados com segurança.
    - Confirmação objetiva do que foi comparado e verificado.
