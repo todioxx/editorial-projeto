@@ -93,7 +93,7 @@ async function generatePreview(event) {
   try {
     const data = await api("/api/projects/" + activeProjectId + "/generate", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(metadataPayload())});
     const url = data.download + "?t=" + Date.now();
-    $("#pdfPreview").src = url; $("#downloadPdf").href = data.download;
+    $("#pdfPreview").src = url; $("#downloadPdf").href = data.download + "?download=1";
     $("#previewStatus").textContent = "Prévia gerada. Confira as páginas e exporte quando estiver satisfeito.";
     metadataDialog.close(); previewDialog.showModal();
   } catch (error) { toast(error.message); }
