@@ -119,6 +119,77 @@ function showAnalysis(data, filename = "Texto importado", encoding = "", project
     '<div class="analysis-structure-action"><button type="button" class="primary" id="openStructureReview" data-project="' + Number(projectId || 0) + '">Revisar estrutura completa</button></div>';
   analysisDialog.showModal();
 }
+
+const structureKinds = {chapter:"Capítulo",part:"Parte",introduction:"Introdução",preface:"Prefácio",afterword:"Posfácio",dedication:"Dedicatória",epigraph:"Epígrafe",summary:"Sumário"};
+function renderStructureList() {
+  const list = $("#structureList");
+  if (!activeStructure.length) {
+    list.innerHTML = '<div class="empty">Nenhuma seção identificada. Adicione capítulos manualmente abaixo.</div>';
+    return;
+  }
+  list.innerHTML = activeStructure.map((item,index) => {
+    const confidence = Number(item.confidence || 0);
+    const label = confidence >= .8 ? "Alta confiança" : "Revisar";
+    const cls = confidence >= .8 ? "high" : "review";
+    const options = Object.entries(structureKinds).map(([value,name]) =>
+      '<option value="' + value + '"' + (item.kind === value ? " selected" : "") + '>' + name + '</option>'
+    ).join("");
+    return '<article class="structure-row" data-index="' + index + '">' +
+      '<div class="structure-row-head"><span>ITEM ' + (index + 1) + '</span><span class="confidence ' + cls + '">' + label + ' · ' + Math.round(confidence * 100) + '%</span><button type="button" class="danger-link" data-remove-section="' + index + '">Remover</button></div>' +
+      '<div class="structure-row-fields"><label>Título<input data-field="title" maxlength="240" value="' + escapeHtml(item.title) + '"></label>' +
+      '<label>Tipo<select data-field="kind">' + options + '</select></label>' +
+      '<label>Posição (caracteres)<input data-field="start_offset" type="number" min="0" max="' + structureCharacterCount + '" value="' + Number(item.start_offset || 0) + '"></label></div>' +
+      '<p class="field-hint">' + (item.origin === "automatic" ? "Identificado automaticamente" : "Adicionado ou ajustado manualmente") + '</p></article>';
+  }).join("");
+}
+async function openStructureEditor(projectId) {
+  if (!projectId) return;
+  try {
+    const data = await api("/api/projects/" + projectId + "/structure");
+    activeProjectId = projectId;
+    activeStructure = (data.sections || []).map(item => ({...item}));
+    structureCharacterCount = Number(data.characters || 0);
+    updateStructureSummary();
+    renderStructureList();
+    structureDialog.showModal();
+  } catch (error) { toast(error.message); }
+}
+function updateStructureSummary() {
+  $("#structureSummary").innerHTML = '<strong>' + activeStructure.length + '</strong> seções identificadas · ' +
+    activeStructure.filter(item => item.kind === "chapter").length + ' capítulos · ' +
+    activeStructure.filter(item => Number(item.confidence) < .8).length + ' itens para revisar';
+}
+function collectStructureRows() {
+  return Array.from($("#structureList").querySelectorAll(".structure-row")).map(row => {
+    const original = activeStructure[Number(row.dataset.index)] || {};
+    return {
+      title:row.querySelector('[data-field="title"]').value.trim(),
+      kind:row.querySelector('[data-field="kind"]').value,
+      start_offset:Number(row.querySelector('[data-field="start_offset"]').value),
+      end_offset:Number(original.end_offset || 0),
+      confidence:Number(original.confidence || 1),
+      origin:original.origin || "manual",
+      confirmed:true,
+      line_number:Number(original.line_number || 0)
+    };
+  });
+}
+async function saveStructure() {
+  try {
+    const sections = collectStructureRows();
+    if (sections.some(item => !item.title || !Number.isInteger(item.start_offset) || item.start_offset < 0 || item.start_offset >= structureCharacterCount)) {
+      toast("Confira os títulos e as posições informadas.");
+      return;
+    }
+    const result = await api("/api/projects/" + activeProjectId + "/structure", {
+      method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({sections})
+    });
+    activeStructure = result.sections || [];
+    structureDialog.close();
+    toast("Estrutura editorial salva. A prévia utilizará esses títulos.");
+  } catch (error) { toast(error.message); }
+}
+
 async function analyzeProject(id) {
   try { showAnalysis(await api("/api/projects/" + id + "/analysis"), "Projeto #" + id); }
   catch (error) { toast(error.message); }
