@@ -120,7 +120,7 @@ def _draw_minimal_ornament(canvas, page_width: float, y: float, accent,
     canvas.restoreState()
 
 
-def make_pdf(title: str, author: str, source_text: str, output_path: Path):
+def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = ""):
     """Generate a proof PDF with a configurable, typographic title page."""
     config = load_editorial_config()
     page = config["page"]
@@ -204,10 +204,10 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path):
             float(typography.get("title_size_pt", 24)), ink, page_width
         )
 
-        subtitle = title_page.get("subtitle", "").strip()
-        if title_page.get("show_subtitle", True) and subtitle:
+        subtitle_text = subtitle.strip()
+        if title_page.get("show_subtitle", True) and subtitle_text:
             _draw_centered(
-                canvas, subtitle, y_position("subtitle_y", 0.665),
+                canvas, subtitle_text, y_position("subtitle_y", 0.665),
                 italic_font, float(title_page.get("subtitle_size_pt", 9)),
                 secondary, page_width
             )
@@ -241,10 +241,10 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path):
                 char_space=float(title_page.get("publisher_char_space", 2.5))
             )
 
-        year = str(title_page.get("year", "")).strip()
-        if title_page.get("show_year", True) and year:
+        year_text = str(year).strip()
+        if title_page.get("show_year", True) and year_text:
             _draw_centered(
-                canvas, year, y_position("year_y", 0.395), font,
+                canvas, year_text, y_position("year_y", 0.395), font,
                 float(title_page.get("year_size_pt", 9)), secondary, page_width
             )
         canvas.restoreState()
