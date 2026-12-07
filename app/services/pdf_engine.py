@@ -289,13 +289,34 @@ def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> 
             text = text[:-1].rstrip()
         return text.endswith((".", "!", "?", "…"))
 
+    skip_next_chapter_title = False
     for raw_line in source_text.splitlines(keepends=True):
         line = raw_line.rstrip("\r\n")
         heading_offset = offset + len(line) - len(line.lstrip())
         section = section_by_offset.get(heading_offset)
         if section:
             flush_body_paragraph()
-            paragraphs.append((section.get("kind", "chapter"), section["title"], section))
+            kind = section.get("kind", "chapter")
+            heading_title = section["title"]
+            if kind == "chapter":
+                # Resolve older saved projects too: their stored title may still
+                # be "CAPÍTULO I", while the actual title is on the next line.
+                heading_title = _chapter_toc_title(
+                    heading_title, section, source_text
+                )
+                chapter_match = re.match(
+                    r"^\s*cap[ií]tulo\s+(?:[ivxlcdm]+|\d+)(?:\s*º)?\s*(?:[—–:.)-]\s*)?(.*?)\s*$",
+                    line,
+                    re.IGNORECASE,
+                )
+                skip_next_chapter_title = bool(
+                    chapter_match and not chapter_match.group(1).strip(" \t—–-:.)")
+                )
+            paragraphs.append((kind, heading_title, section))
+        elif skip_next_chapter_title and line.strip():
+            # The line immediately following a bare "CAPÍTULO I" is the real
+            # chapter title, already used as the rendered heading above.
+            skip_next_chapter_title = False
         elif line.strip():
             current_lines.append(line)
         elif current_lines and ends_sentence(current_lines):
