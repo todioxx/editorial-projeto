@@ -90,10 +90,13 @@ def detect_sections(source_text: str) -> list[dict[str, Any]]:
                     kind = pattern_kind
                     prefix = "Parte" if kind == "part" else "Capítulo"
                     title = f"{prefix} {number.upper()}" + (f" — {heading.strip()}" if heading.strip() else "")
-                    if not heading.strip():
+                    explicit_label = line.upper().startswith(("CAPÍTULO", "CAPITULO", "CHAPTER", "PARTE", "PART"))
+                    if explicit_label:
+                        confidence = 0.99
+                    elif not heading.strip():
                         confidence = 0.78
                     else:
-                        confidence = 0.99 if line.upper().startswith(("CAPÍTULO", "CAPITULO", "CHAPTER", "PARTE", "PART")) else 0.86
+                        confidence = 0.86
                     break
 
         if not kind and record["blank_before"] and record["blank_after"] and len(line) <= 90:
