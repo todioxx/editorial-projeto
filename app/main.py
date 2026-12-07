@@ -7,9 +7,10 @@ from fastapi.staticfiles import StaticFiles
 from app.database import (
     init_db, list_projects, create_project, save_source,
     save_project_metadata, get_project, WORKSPACE, duplicate_project, delete_project,
-    clear_project_preface,
+    clear_project_preface, get_project_sections, replace_project_sections,
 )
-from app.schemas import ProjectCreate, BookMetadata
+from app.schemas import ProjectCreate, BookMetadata, StructureUpdate
+from app.services.chapter_detector import detect_sections
 from app.services.pdf_engine import make_pdf
 
 ROOT = Path(__file__).resolve().parent
@@ -88,10 +89,12 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
         source_text = raw.decode("cp1252", errors="replace")
         encoding = "Windows-1252 (recuperação automática)"
     save_source(project_id, source_text)
+    detected_sections = detect_sections(source_text)
+    replace_project_sections(project_id, detected_sections)
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
     (project_dir / "source.txt").write_text(source_text, encoding="utf-8")
-    return {"message": "Texto importado.", "characters": len(source_text), "encoding": encoding, "analysis": analyze_text_content(source_text)}
+    return {"message": "Texto importado.", "characters": len(source_text), "encoding": encoding, "analysis": analyze_text_content(source_text, detected_sections)}
 
 
 
