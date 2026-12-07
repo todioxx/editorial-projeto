@@ -51,6 +51,33 @@ def register_fonts(config: dict) -> str:
     return regular_name
 
 
+def format_book_title(title: str) -> str:
+    """Normalize a Portuguese book title to editorial title case."""
+    particles = {
+        "a", "as", "o", "os", "um", "uma", "uns", "umas",
+        "de", "da", "das", "do", "dos", "e", "em", "no", "na",
+        "nos", "nas", "por", "para", "com", "sem", "ao", "aos",
+        "à", "às", "pelo", "pela", "pelos", "pelas",
+    }
+
+    def format_word(word: str, is_first: bool) -> str:
+        parts = word.split("-")
+        formatted = []
+        for index, part in enumerate(parts):
+            lower = part.lower()
+            if not is_first and index == 0 and lower in particles:
+                formatted.append(lower)
+            else:
+                formatted.append(lower[:1].upper() + lower[1:])
+        return "-".join(formatted)
+
+    words = title.strip().split()
+    return " ".join(
+        format_word(word, index == 0)
+        for index, word in enumerate(words)
+    )
+
+
 def clean_paragraph(text: str) -> str:
     """Escape user text before passing it to ReportLab's paragraph parser."""
     return escape(text.strip()).replace("\n", "<br/>")
@@ -173,7 +200,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path):
             )
 
         _draw_centered(
-            canvas, title, y_position("title_y", 0.715), font,
+            canvas, format_book_title(title), y_position("title_y", 0.715), font,
             float(typography.get("title_size_pt", 24)), ink, page_width
         )
 
