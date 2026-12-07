@@ -132,7 +132,7 @@ function renderStructureList() {
       '<option value="' + value + '"' + (item.kind === value ? " selected" : "") + '>' + name + '</option>'
     ).join("");
     return '<article class="structure-row" data-index="' + index + '">' +
-      '<div class="structure-row-head"><span>ITEM ' + (index + 1) + '</span><span class="confidence high">Cadastro manual</span><button type="button" class="danger-link" data-remove-section="' + index + '">Remover</button></div>' +
+      '<div class="structure-row-head"><span>ITEM ' + (index + 1) + '</span><span>CADASTRO MANUAL</span><button type="button" class="danger-link" data-remove-section="' + index + '">Remover</button></div>' +
       '<div class="structure-row-fields"><label>Título<input data-field="title" maxlength="240" value="' + escapeHtml(item.title) + '"></label>' +
       '<label>Tipo<select data-field="kind">' + options + '</select></label>' +
       '<label>Posição (caracteres)<input data-field="start_offset" type="number" min="0" max="' + structureCharacterCount + '" value="' + Number(item.start_offset || 0) + '"></label></div>' +
