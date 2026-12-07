@@ -655,3 +655,4 @@ $("#projectList").addEventListener("click", event => {
   if (actions[button.dataset.action]) actions[button.dataset.action]();
 });
 loadProjects();
+window.loadEditorialProjects = loadProjects;

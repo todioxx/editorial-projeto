@@ -73,3 +73,12 @@ O editor mantém as operações de composição e permite editar blocos de texto
 Identidade literária minimalista, com tipografia serifada, ornamentação discreta e preservação da ortografia original dos textos.
 
 O projeto permanece em fase de prototipagem. Recursos como sumário automático, paginação romana/arábica, cabeçalhos alternados e capitulares serão implementados nas próximas etapas.
+
+
+## Importador de PDF e OCR (versão 1.2)
+
+O módulo **Importar PDF** extrai texto de PDFs digitais com PyMuPDF e pode recorrer ao OCR local para páginas digitalizadas. A extração é apresentada em uma área editável antes de baixar o TXT ou criar um projeto. A limpeza conservadora remove linhas curtas repetidas entre páginas, números isolados e URLs em linhas próprias; revise o resultado antes de utilizá-lo.
+
+O OCR utiliza Tesseract instalado no computador e o pacote Python `pytesseract`. O Tesseract é um programa externo: instalar as dependências Python não instala automaticamente o executável nem os dados de idioma. Para português, instale o idioma `por`; para outros idiomas, selecione o código correspondente na interface. Se o Tesseract não estiver instalado, a extração convencional continua funcionando e o sistema informa como habilitar o OCR.
+
+Limites atuais: PDF de até 50 MB e 500 páginas por operação. Páginas que permanecerem sem texto reconhecido são sinalizadas para revisão. A extração não remove automaticamente prefácios, notas, créditos ou conteúdo protegido que possa fazer parte da obra.
