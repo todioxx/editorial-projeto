@@ -85,16 +85,22 @@ Título da subdivisão de terceiro nível
 Ao importar um TXT cujo primeiro conteúdo seja `[[FEE:VERSION:1]]`, o programa:
 
 - reconhece o formato FEE v1;
-- remove somente as linhas de controle FEE;
-- preserva o restante do texto;
+- remove as linhas de controle FEE;
+- identifica o nome real de capítulos no formato `CAPÍTULO I — Nome` ou `CAPÍTULO I` seguido pelo nome na linha seguinte; o nome passa a ser o título estrutural usado no sumário e na página do capítulo;
+- quando o primeiro item estrutural for um capítulo e o texto anterior contiver um cabeçalho isolado `SUMÁRIO`/`SUMARIO`, remove do texto de composição todo esse bloco inicial (título, autor e sumário original), mantendo o capítulo a partir de seu identificador; os dados bibliográficos devem estar preenchidos nos campos do projeto;
+- preserva o restante do texto da obra;
 - calcula offsets e números de linha;
 - cria seções com origem `fee` e estado confirmado;
 - disponibiliza capítulos, partes e subdivisões no mapa estrutural;
 - alimenta o sumário com partes, capítulos e subdivisões;
-- exibe o nome real do capítulo no sumário, removendo apenas o prefixo editorial "CAPÍTULO I" da apresentação do item; em títulos de duas linhas, usa a linha seguinte como nome do capítulo, sem alterar o TXT original;
+- exibe o nome real do capítulo no sumário e na abertura do capítulo, sem duplicar o identificador e o título em linhas separadas;
 - calcula a página real de início de cada entrada durante a geração do PDF.
 
 Um TXT sem o cabeçalho FEE continua seguindo o fluxo convencional e não recebe análise estrutural automática.
+
+## Tratamento do cabeçalho e do sumário original
+
+Se o TXT começar com título, autor e um sumário original sem marcações FEE, e o primeiro item marcado for um capítulo, esse bloco inicial será excluído apenas do texto de composição importado. O arquivo TXT que o usuário mantém fora do programa não é modificado. O título e o autor devem ser informados nos campos bibliográficos do projeto. O comportamento é restrito a esse padrão para não remover dedicatórias, prefácios ou outras páginas iniciais que tenham sido marcadas como seções FEE.
 
 ## Limitações e segurança
 
