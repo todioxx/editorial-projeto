@@ -603,6 +603,11 @@ def update_page_text_elements(project_id: int, source_page: int, payload: dict):
                 all_edits = _reflow_blocks_below(
                     document, source_page, all_edits, int(item["block_index"]), prior_page_edits
                 )
+            # Validate the complete resulting page before persisting the edit set.
+            resulting_page_edits = [
+                item for item in all_edits if int(item.get("source_page", -1)) == source_page
+            ]
+            _apply_page_element_edits(document, source_page, resulting_page_edits)
         save_project_page_element_edits(project_id, all_edits)
         project_dir = WORKSPACE / f"project_{project_id}"
         edited_base = project_dir / "prova_editorial_editada.pdf"
