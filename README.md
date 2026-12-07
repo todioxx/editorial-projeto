@@ -53,11 +53,9 @@ As fontes EB Garamond devem ser colocadas em `fonts/` conforme os nomes configur
 
 ## Cadastro manual da estrutura do livro
 
-A identificação de capítulos, partes, prefácio, introdução e demais seções continua sendo confirmada no mapa estrutural do projeto. O sistema não inventa divisões nem utiliza títulos não confirmados.
+A estrutura do livro pode ser importada automaticamente quando o TXT segue o **Formato Editorial Estruturado (FEE v1)**. O importador remove apenas as linhas de controle, preserva o texto e registra partes, capítulos e subdivisões no mapa estrutural. Arquivos TXT comuns continuam usando cadastro manual; o sistema não tenta adivinhar capítulos.
 
-Após importar ou substituir um TXT, o mapa estrutural fica vazio. O usuário cadastra cada seção no editor manual, informando título, tipo e posição no texto. Somente os registros confirmados são utilizados pelo gerador de PDF e pelo sumário automático.
-
-As estatísticas do arquivo (palavras, caracteres e parágrafos) são contagens objetivas e não representam análise ou classificação editorial. Consulte [a documentação da estrutura manual](docs/ESTRUTURA_MANUAL.md) para detalhes.
+Consulte a [especificação FEE v1](docs/FORMATO_EDITORIAL_ESTRUTURADO_FEE_V1.md), o [prompt de estruturação para a IA externa](docs/PROMPT_ESTRUTURACAO_FEE.md) e a [documentação do mapa estrutural](docs/ESTRUTURA_MANUAL.md).
 
 
 ## Editor visual de páginas (versão 1.1)
