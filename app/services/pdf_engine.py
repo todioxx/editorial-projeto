@@ -54,31 +54,19 @@ def register_fonts(config: dict) -> str:
 
 
 def format_book_title(title: str) -> str:
-    """Normalize a Portuguese book title to editorial title case."""
-    particles = {
-        "a", "as", "o", "os", "um", "uma", "uns", "umas",
-        "de", "da", "das", "do", "dos", "e", "em", "no", "na",
-        "nos", "nas", "por", "para", "com", "sem", "ao", "aos",
-        "à", "às", "pelo", "pela", "pelos", "pelas",
-    }
-
-    def format_word(word: str, is_first: bool) -> str:
-        parts = word.split("-")
-        formatted = []
-        for index, part in enumerate(parts):
-            lower = part.lower()
-            if not is_first and index == 0 and lower in particles:
-                formatted.append(lower)
-            else:
-                formatted.append(lower[:1].upper() + lower[1:])
-        return "-".join(formatted)
-
+    """Normalize a book title to sentence case: capitalize only its first word."""
     words = title.strip().split()
-    return " ".join(
-        format_word(word, index == 0)
-        for index, word in enumerate(words)
-    )
+    if not words:
+        return ""
 
+    def lower_word(word: str) -> str:
+        parts = word.split("-")
+        return "-".join(part.lower() for part in parts)
+
+    first = words[0].split("-")
+    first[0] = first[0][:1].upper() + first[0][1:].lower()
+    words[0] = "-".join(first)
+    return " ".join([words[0], *(lower_word(word) for word in words[1:])])
 
 def format_author_name(author: str) -> str:
     """Format a person's name in Portuguese name case, preserving lowercase particles."""
