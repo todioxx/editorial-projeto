@@ -98,37 +98,15 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
 
 
 
-def analyze_text_content(source_text: str) -> dict:
-    """Return structural facts without guessing bibliographic metadata."""
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", source_text) if p.strip()]
-    lines = [line.strip() for line in source_text.splitlines() if line.strip()]
-    chapter_pattern = re.compile(
-        r"(?im)^\s*(?:CAP[IÍ]TULO|CHAPTER|PARTE|PART)\s+(?:[IVXLCDM]+|\d+)\b.*$"
-    )
-    chapters = chapter_pattern.findall(source_text)
-    return {
-        "characters": len(source_text),
-        "words": len(re.findall(r"\b[\wÀ-ÿ'-]+\b", source_text)),
-        "paragraphs": len(paragraphs),
-        "nonempty_lines": len(lines),
-        "chapters": len(chapters),
-        "chapter_samples": [item.strip() for item in chapters[:8]],
-        "has_text": bool(source_text.strip()),
-        "metadata_detected": False,
-        "notice": "O arquivo é tratado como texto-base. Título e autoria devem ser confirmados na ficha técnica."
-    }
-
-
-
 def analyze_text_content(source_text: str, sections: list[dict] | None = None) -> dict:
     """Return text statistics and conservative structural detection results."""
-    paragraphs = [p.strip() for p in re.split(r"\\n\\s*\\n", source_text) if p.strip()]
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", source_text) if p.strip()]
     lines = [line.strip() for line in source_text.splitlines() if line.strip()]
     detected = sections if sections is not None else detect_sections(source_text)
     chapters = [item for item in detected if item.get("kind") == "chapter"]
     return {
         "characters": len(source_text),
-        "words": len(re.findall(r"\\b[\\wÀ-ÿ'-]+\\b", source_text)),
+        "words": len(re.findall(r"\b[\wÀ-ÿ'-]+\b", source_text)),
         "paragraphs": len(paragraphs),
         "nonempty_lines": len(lines),
         "chapters": len(chapters),
