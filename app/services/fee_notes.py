@@ -5,17 +5,19 @@ import re
 from collections import Counter
 
 NOTES_START = "[[FEE:NOTES_START]]"
-NOTE_MARKER = re.compile(r"^\s*\[\[FEE:NOTE:(\d+)\]\]\s*$")
+NOTE_MARKER = re.compile(r"^\s*\[\[FEE:NOTE:(\d+)\]\](?:[ \t]+(.*?))?\s*$")
 NOTE_REF_MARKER = re.compile(r"\[\[FEE:NOTE_REF:(\d+)\]\]")
 
 
-def extract_fee_notes(source_text: str) -> dict:
-    """Separate the marked endnote block from the narrative and validate links.
+def extract_fee_notes(
+    source_text: str,
+    section_offsets: set[int] | list[int] | tuple[int, ...] | None = None,
+) -> dict:
+    """Separate endnotes, allowing the note block to sit between chapters.
 
-    The source remains the authority: this function never guesses note matches.
-    Text before the first NOTE marker inside the notes block is kept as an
-    optional heading/introduction. Inline NOTE_REF markers remain in the body
-    until PDF paragraph rendering turns them into internal links.
+    Confirmed structural offsets mark the end of an endnote block when the
+    source has no explicit NOTES_END marker. NOTE markers may be standalone or
+    followed by note text on the same line.
     """
     body_lines: list[str] = []
     preamble_lines: list[str] = []
@@ -25,6 +27,10 @@ def extract_fee_notes(source_text: str) -> dict:
     in_notes = False
     saw_start = False
     warnings: list[str] = []
+    structural_offsets = {int(value) for value in (section_offsets or [])}
+    offset = 0
+    notes_start_offset: int | None = None
+    removed_ranges: list[tuple[int, int]] = []
 
     def flush_note():
         nonlocal current_id, current_lines
@@ -39,12 +45,25 @@ def extract_fee_notes(source_text: str) -> dict:
 
     for raw_line in source_text.splitlines(keepends=True):
         stripped = raw_line.strip()
+        line_start = offset
+
+        # A confirmed heading after NOTES_START closes the note block. The
+        # heading itself remains in the narrative and keeps its saved offset.
+        if in_notes and notes_start_offset is not None and line_start in structural_offsets:
+            flush_note()
+            if notes:
+                removed_ranges.append((notes_start_offset, line_start))
+            in_notes = False
+            notes_start_offset = None
+
         if stripped == NOTES_START:
             if in_notes:
                 warnings.append("Foi encontrado um segundo marcador NOTES_START.")
             else:
                 in_notes = True
                 saw_start = True
+                notes_start_offset = line_start
+            offset += len(raw_line)
             continue
 
         note_match = NOTE_MARKER.match(stripped)
@@ -57,6 +76,10 @@ def extract_fee_notes(source_text: str) -> dict:
                 )
             flush_note()
             current_id = note_match.group(1)
+            inline_content = (note_match.group(2) or "").strip()
+            if inline_content:
+                current_lines.append(inline_content)
+            offset += len(raw_line)
             continue
 
         if in_notes:
@@ -66,12 +89,14 @@ def extract_fee_notes(source_text: str) -> dict:
                 current_lines.append(raw_line)
         else:
             body_lines.append(raw_line)
+        offset += len(raw_line)
 
     flush_note()
+    if in_notes and notes_start_offset is not None and notes:
+        removed_ranges.append((notes_start_offset, offset))
     body_text = "".join(body_lines)
     preamble = "".join(preamble_lines).strip()
     if not notes and preamble:
-        # A malformed note block must never cause unclassified source text to vanish.
         body_text += preamble + ("\n" if not preamble.endswith("\n") else "")
         preamble = ""
 
@@ -93,7 +118,6 @@ def extract_fee_notes(source_text: str) -> dict:
     for note_id in sorted(known_ids - set(references), key=int):
         warnings.append(f"A nota {note_id} não possui chamada identificada.")
 
-    # A missing NOTES_START is only an error when a note block was inferred.
     if not saw_start and notes and not any("NOTE antes" in item for item in warnings):
         warnings.append("O bloco de notas não contém NOTES_START.")
 
@@ -104,6 +128,7 @@ def extract_fee_notes(source_text: str) -> dict:
         "reference_counts": dict(reference_counts),
         "warnings": warnings,
         "has_notes": bool(notes),
+        "removed_ranges": removed_ranges,
     }
 
 
@@ -137,6 +162,4 @@ def render_note_reference_markup(
             pieces.append(f"<super>{escape(label)}</super>")
         cursor = match.end()
     pieces.append(escape(text[cursor:]))
-    # Markers without a directly preceding visible number/symbol are still
-    # rendered as a superscript, never exposed as raw FEE control text.
     return "".join(pieces)

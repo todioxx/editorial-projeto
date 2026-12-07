@@ -362,7 +362,27 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     # Apply the same narrow legacy cleanup at generation time so existing
     # projects imported before FEE 1.4 do not need to be re-imported.
     source_text, sections = _strip_leading_source_toc(source_text, sections)
-    note_data = extract_fee_notes(source_text)
+    structural_offsets = {
+        int(item["start_offset"])
+        for item in (sections or [])
+        if item.get("confirmed") and item.get("kind") in {
+            "chapter", "part", "introduction", "preface", "afterword",
+            "dedication", "epigraph", "section_1", "section_2", "section_3",
+        }
+    }
+    note_data = extract_fee_notes(source_text, section_offsets=structural_offsets)
+    # Removing an endnote block changes the offsets of every later heading.
+    # Shift the saved structure with the exact removed source ranges so chapter
+    # headings, body rendering and the automatic TOC remain aligned.
+    for removed_start, removed_end in note_data.get("removed_ranges", []):
+        removed_length = removed_end - removed_start
+        for section in (sections or []):
+            for offset_key in ("start_offset", "end_offset"):
+                value = int(section[offset_key])
+                if value >= removed_end:
+                    section[offset_key] = value - removed_length
+                elif value > removed_start:
+                    section[offset_key] = removed_start
     source_text = note_data["body_text"]
     config = load_editorial_config()
     page = config["page"]
