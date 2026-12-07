@@ -60,7 +60,9 @@ Após importar ou substituir um TXT, o mapa estrutural fica vazio. O usuário ca
 As estatísticas do arquivo (palavras, caracteres e parágrafos) são contagens objetivas e não representam análise ou classificação editorial. Consulte [a documentação da estrutura manual](docs/ESTRUTURA_MANUAL.md) para detalhes.
 
 
-## Editor visual de páginas (versão 0.9)
+## Editor visual de páginas (versão 1.0)
+
+Durante a edição inline, arraste as alças laterais/inferiores para redimensionar a caixa. Ao aumentar a altura, os blocos de texto seguintes são deslocados para baixo, preservando a distância entre eles. O sistema impede que o conteúdo ultrapasse o limite inferior da página.
 
 O editor mantém as operações de composição e passa a permitir selecionar blocos de texto na página ampliada. O painel lateral permite alterar conteúdo, família tipográfica (serifada, sem serifa ou monoespaçada), tamanho, cor, alinhamento e posição/dimensões em milímetros. As alterações são persistidas por projeto e aplicadas à prévia e ao PDF exportado. A edição preserva o TXT original e trabalha sobre uma camada aplicada ao PDF-base. Consulte [a documentação do editor visual](docs/EDITOR_VISUAL_DE_PAGINAS.md).
 
