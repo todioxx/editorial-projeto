@@ -246,13 +246,18 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
     output = project_dir / "prova_editorial.pdf"
+    structure = get_project_sections(project_id)
+    if not structure:
+        structure = detect_sections(project["source_text"])
+        replace_project_sections(project_id, structure)
+        structure = get_project_sections(project_id)
     make_pdf(
         title, author, project["source_text"], output,
         subtitle=metadata.subtitle, year=metadata.year, preface=metadata.preface,
         genre=metadata.genre, edition_note=metadata.edition_note,
         audience=metadata.audience, organization=metadata.organization,
         edition_date=metadata.edition_date,
-        sections=get_project_sections(project_id)
+        sections=structure
     )
     return {"message": "PDF gerado.", "download": f"/api/projects/{project_id}/pdf"}
 
