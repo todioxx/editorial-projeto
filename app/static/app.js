@@ -11,6 +11,9 @@ let activeProjectId = null;
 let activeProjectPreface = "";
 let previewPageLayout = [];
 let selectedPreviewPage = 0;
+let pageTextElements = [];
+let selectedTextBlock = null;
+let selectedPageDimensions = null;
 const toast = (message) => {
   const el = $("#toast"); el.textContent = message; el.classList.add("show");
   window.clearTimeout(toast.timer);
@@ -139,7 +142,7 @@ async function renderPageCanvas(page,canvas,scale) {
     ctx.fillStyle="#fff"; ctx.fillRect(0,0,180,255);
     return;
   }
-  try {
+  await new Promise(resolve => {
     const image = new Image();
     image.onload = () => {
       canvas.width = image.naturalWidth;
@@ -147,27 +150,95 @@ async function renderPageCanvas(page,canvas,scale) {
       canvas.style.width = image.naturalWidth + "px";
       canvas.style.height = image.naturalHeight + "px";
       ctx.drawImage(image, 0, 0);
+      resolve();
     };
     image.onerror = () => {
       canvas.width=180; canvas.height=255;
       ctx.fillStyle="#fff"; ctx.fillRect(0,0,180,255);
+      resolve();
     };
     image.src = "/api/projects/" + activeProjectId + "/pages/" + page.source +
       "/preview?scale=" + encodeURIComponent(scale) + "&t=" + Date.now();
-  } catch(error) {
-    canvas.width=180; canvas.height=255;
-    ctx.fillStyle="#fff"; ctx.fillRect(0,0,180,255);
-  }
+  });
 }
 async function renderSelectedVisualPage() {
   const page=previewPageLayout[selectedPreviewPage]; if(!page) return;
+  selectedTextBlock = null;
+  pageTextElements = [];
+  selectedPageDimensions = null;
   $("#selectedPageLabel").textContent="Página "+(selectedPreviewPage+1)+" de "+previewPageLayout.length;
-  $("#selectedPageCanvas").innerHTML='<canvas id="selected-page-render"></canvas>';
-  await renderPageCanvas(page,$("#selected-page-render"),1.05); renderPageProperties();
+  if (page.blank) {
+    $("#selectedPageCanvas").innerHTML='<canvas id="selected-page-render"></canvas>';
+    await renderPageCanvas(page,$("#selected-page-render"),1.05);
+    renderPageProperties();
+    return;
+  }
+  $("#selectedPageCanvas").innerHTML='<div class="page-edit-surface" id="pageEditSurface"><canvas id="selected-page-render"></canvas><div class="page-text-overlays" id="pageTextOverlays"></div></div>';
+  await renderPageCanvas(page,$("#selected-page-render"),1.05);
+  try {
+    const result = await api("/api/projects/"+activeProjectId+"/pages/"+page.source+"/elements");
+    pageTextElements = result.elements || [];
+    selectedPageDimensions = {width:result.width,height:result.height};
+    renderPageTextOverlays();
+  } catch(error) {
+    toast(error.message);
+  }
+  renderPageProperties();
+}
+function renderPageTextOverlays() {
+  const surface=$("#pageEditSurface"), canvas=$("#selected-page-render"), layer=$("#pageTextOverlays");
+  if(!surface||!canvas||!layer||!selectedPageDimensions) return;
+  const scale=canvas.getBoundingClientRect().width/selectedPageDimensions.width;
+  surface.style.width=canvas.getBoundingClientRect().width+"px";
+  surface.style.height=canvas.getBoundingClientRect().height+"px";
+  layer.innerHTML="";
+  pageTextElements.forEach(element=>{
+    const box=document.createElement("button");
+    const [x0,y0,x1,y1]=element.bbox;
+    box.type="button";
+    box.className="page-text-hitbox"+(selectedTextBlock===element.block_index?" selected":"");
+    box.style.left=(x0*scale)+"px";
+    box.style.top=(y0*scale)+"px";
+    box.style.width=Math.max(5,(x1-x0)*scale)+"px";
+    box.style.height=Math.max(8,(y1-y0)*scale)+"px";
+    box.dataset.textBlock=element.block_index;
+    box.title="Editar: "+element.text.slice(0,100);
+    layer.appendChild(box);
+  });
 }
 function renderPageProperties() {
   const page=previewPageLayout[selectedPreviewPage]; if(!page) return;
-  $("#pageProperties").innerHTML='<div class="page-property-number">PÁGINA '+(selectedPreviewPage+1)+'</div><p>'+(page.blank?"Página manual em branco.":"Página original "+(page.source+1)+" da composição.")+'</p><button type="button" class="secondary" id="propertyDuplicatePage">Duplicar página</button><button type="button" class="secondary" id="propertyInsertBlank">Inserir página em branco depois</button><button type="button" class="danger-button" id="propertyDeletePage">Excluir página</button><p class="field-hint">As ações alteram o PDF exportado. Para editar o texto, use “Editar texto do livro”.</p>';
+  const selected=pageTextElements.find(item=>item.block_index===selectedTextBlock);
+  let editor='<p class="field-hint">Clique em um bloco de texto na página para selecioná-lo e editar suas propriedades.</p>';
+  if(selected) {
+    editor='<div class="element-editor"><div class="element-editor-heading">ELEMENTO DE TEXTO</div>'+
+      '<label>Conteúdo<textarea id="elementTextInput" rows="6">'+escapeHtml(selected.text)+'</textarea></label>'+
+      '<div class="element-property-grid"><label>Tamanho (pt)<input id="elementFontSize" type="number" min="5" max="48" step="0.5" value="'+Number(selected.font_size)+'"></label>'+
+      '<label>Cor<input id="elementColor" type="color" value="'+escapeHtml(selected.color)+'"></label></div>'+
+      '<label>Família tipográfica<select id="elementFont"><option value="tiro" '+(selected.font==="tiro"?"selected":"")+'>Serifada</option><option value="helv" '+(selected.font==="helv"?"selected":"")+'>Sem serifa</option><option value="cour" '+(selected.font==="cour"?"selected":"")+'>Monoespaçada</option></select></label>'+
+      '<label>Alinhamento<select id="elementAlign"><option value="left" '+(selected.align==="left"?"selected":"")+'>Esquerda</option><option value="center" '+(selected.align==="center"?"selected":"")+'>Centralizado</option><option value="right" '+(selected.align==="right"?"selected":"")+'>Direita</option></select></label>'+
+      '<button type="button" class="primary" id="saveTextElement">Aplicar alteração</button>'+
+      '<p class="field-hint">O texto novo precisa caber na área original do bloco. Se não couber, reduza o tamanho ou o conteúdo.</p></div>';
+  }
+  $("#pageProperties").innerHTML='<div class="page-property-number">PÁGINA '+(selectedPreviewPage+1)+'</div><p>'+(page.blank?"Página manual em branco.":"Página original "+(page.source+1)+" da composição.")+'</p>'+editor+
+    '<div class="page-actions-divider"></div><button type="button" class="secondary" id="propertyDuplicatePage">Duplicar página</button><button type="button" class="secondary" id="propertyInsertBlank">Inserir página em branco depois</button><button type="button" class="danger-button" id="propertyDeletePage">Excluir página</button>';
+}
+async function saveSelectedTextElement() {
+  const selected=pageTextElements.find(item=>item.block_index===selectedTextBlock);
+  const page=previewPageLayout[selectedPreviewPage];
+  if(!selected||!page||page.blank) return;
+  const payload={block_index:selected.block_index,text:$("#elementTextInput").value,
+    font_size:Number($("#elementFontSize").value),font:$("#elementFont").value,
+    color:$("#elementColor").value,align:$("#elementAlign").value};
+  try {
+    await api("/api/projects/"+activeProjectId+"/pages/"+page.source+"/elements",{
+      method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({elements:[payload]})
+    });
+    $("#previewStatus").textContent="Alteração de texto salva automaticamente.";
+    await renderSelectedVisualPage();
+    $("#downloadPdf").href="/api/projects/"+activeProjectId+"/pdf?download=1&t="+Date.now();
+    toast("Elemento atualizado no PDF.");
+  } catch(error) { toast(error.message); }
 }
 async function saveVisualPageLayout() {
   if(!previewPageLayout.length) return;
@@ -391,7 +462,15 @@ $("#pageThumbnailList").addEventListener("drop", async event => {
   selectedPreviewPage=to;
   renderVisualPageList(); await renderSelectedVisualPage(); await saveVisualPageLayout();
 });
+$("#selectedPageCanvas").addEventListener("click", event => {
+  const hitbox=event.target.closest("[data-text-block]");
+  if(!hitbox) return;
+  selectedTextBlock=Number(hitbox.dataset.textBlock);
+  renderPageTextOverlays();
+  renderPageProperties();
+});
 $("#pageProperties").addEventListener("click", async event => {
+  if(event.target.closest("#saveTextElement")) await saveSelectedTextElement();
   if(event.target.closest("#propertyDuplicatePage")) await changeVisualPage("duplicate",selectedPreviewPage);
   if(event.target.closest("#propertyInsertBlank")) await changeVisualPage("blank",selectedPreviewPage);
   if(event.target.closest("#propertyDeletePage")) await changeVisualPage("delete",selectedPreviewPage);
