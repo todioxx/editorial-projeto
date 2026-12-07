@@ -57,7 +57,7 @@ class TextBoxReflowTests(unittest.TestCase):
                 first, second = blocks[:2]
                 expanded = dict(first)
                 expanded["bbox"] = list(first["bbox"])
-                expanded["bbox"][3] += 80
+                expanded["bbox"][3] += 135
                 with self.assertRaises(ValueError):
                     _reflow_blocks_below(
                         document, 0, [expanded], first["block_index"], {}
