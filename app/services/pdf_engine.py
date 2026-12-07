@@ -375,7 +375,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
 
     def flush_body_paragraph():
         if current_lines:
-            paragraph_text = " ".join(part.strip() for part in current_lines if part.strip())
+            paragraph_text = "\n".join(part.strip() for part in current_lines if part.strip())
             if paragraph_text:
                 paragraphs.append(("body", paragraph_text))
             current_lines.clear()
