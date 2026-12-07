@@ -12,7 +12,7 @@ Após importar um TXT, o Editorial Engine identifica possíveis divisões do liv
 
 O detector considera padrões como `CAPÍTULO I`, `Chapter 2`, `II — A infância`, `1. A chegada`, `PARTE I` e `PRIMEIRA PARTE`.
 
-Títulos em caixa alta sem numeração são apenas sugestões de baixa confiança. Eles devem ser conferidos porque uma linha em maiúsculas também pode ser um título interno ou outro elemento do texto.
+Títulos sem numeração, em caixa alta ou em caixa de título, são apenas sugestões de baixa confiança. Eles devem ser conferidos porque uma linha isolada também pode ser um título interno ou outro elemento do texto. Sugestões de baixa confiança não alteram o PDF até serem confirmadas ao salvar a revisão.
 
 ## Fluxo
 
