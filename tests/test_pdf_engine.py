@@ -49,6 +49,23 @@ def test_body_supports_older_saved_section_with_explicit_two_line_title():
     ]
 
 
+
+def test_body_keeps_first_narrative_paragraph_when_chapter_has_no_title():
+    source = "CAPÍTULO I\\nO Sr. Jones entrou na granja.\\nSegundo período.\\n"
+    section = {
+        "kind": "chapter",
+        "title": "CAPÍTULO I",
+        "start_offset": 0,
+    }
+
+    blocks = _build_body_blocks(source, {0: section})
+
+    assert blocks == [
+        ("chapter", "CAPÍTULO I", section),
+        ("body", "O Sr. Jones entrou na granja. Segundo período.", None),
+    ]
+
+
 def test_body_does_not_skip_next_section_when_chapter_has_no_separate_title():
     source = "CAPÍTULO I\nSeção A\nTexto da seção.\n"
     chapter = {
