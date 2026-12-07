@@ -84,7 +84,7 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
     (project_dir / "source.txt").write_text(source_text, encoding="utf-8")
-    return {"message": "Texto importado.", "characters": len(source_text), "encoding": encoding, "analysis": analyze_text_content(source_text, detected_sections)}
+    return {"message": "Texto importado.", "characters": len(source_text), "encoding": encoding, "analysis": analyze_text_content(source_text, [])}
 
 
 
