@@ -31,6 +31,7 @@ Marcadores permitidos:
 
 - [[FEE:PART]] — parte, livro ou divisão maior.
 - [[FEE:CHAPTER]] — capítulo principal.
+- [[FEE:CHAPTER_TITLE]] — título próprio do capítulo, quando existir em uma linha separada do identificador.
 - [[FEE:SECTION_1]] — subdivisão de primeiro nível.
 - [[FEE:SECTION_2]] — subdivisão de segundo nível.
 - [[FEE:SECTION_3]] — subdivisão de terceiro nível.
@@ -81,7 +82,7 @@ Texto original da subdivisão.
 6. Não marque sumários antigos, índices ou listas editoriais como capítulos.
 7. Não classifique prefácios, introduções, dedicatórias ou epígrafes externas como conteúdo principal. Só marque esses elementos se eles já tiverem sido preservados como parte integrante do texto final.
 8. Se o arquivo trouxer no início título, autor e um sumário original, não marque as linhas desse sumário. Deixe esse bloco antes do primeiro capítulo marcado; o Editorial Engine o reconhecerá como metadado e sumário de origem quando o primeiro item estrutural for uma parte ou capítulo.
-9. Para capítulos cujo identificador e título estejam em linhas separadas, marque o identificador (por exemplo, `CAPÍTULO I`) e mantenha o nome real do capítulo na linha não vazia seguinte. Não insira outro marcador entre essas duas linhas.
+9. Para capítulos com título próprio em linha separada, marque o identificador com CHAPTER e o nome com CHAPTER_TITLE. Se não houver título próprio, não use CHAPTER_TITLE. Nunca deduza o título pela primeira linha ou parágrafo seguinte.
 10. Se a divisão for incerta, NÃO insira marcador. Registre a dúvida no relatório.
 11. Não acrescente numeração romana. O Editorial Engine gera a numeração romana dos capítulos pela ordem confirmada.
 12. Não tente determinar números de página. O Editorial Engine calculará a paginação após diagramar o PDF.
@@ -93,7 +94,8 @@ Antes de entregar:
 - Compare o TXT de entrada e o TXT marcado, desconsiderando exclusivamente as linhas de controle FEE inseridas.
 - Confirme que todas as linhas originais continuam presentes, na mesma ordem e sem alterações.
 - Confirme que nenhum conteúdo foi duplicado ou omitido.
-- Confirme que cada marcador é seguido por um título/cabeçalho não vazio.
+- Confirme que cada CHAPTER_TITLE aparece depois de um CHAPTER e antes do nome próprio correspondente.
+- Confirme que capítulos sem título próprio não receberam CHAPTER_TITLE.
 - Confirme que não existem marcadores sem correspondência.
 - Confirme que a hierarquia de partes, capítulos e subdivisões é coerente.
 - Se não conseguir verificar integralmente o documento, informe isso claramente. Nunca afirme ter conferido o que não conseguiu conferir.
