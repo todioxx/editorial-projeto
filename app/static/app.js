@@ -244,7 +244,11 @@ async function saveSelectedTextElement() {
       method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({elements:[payload]})
     });
     $("#previewStatus").textContent="Alteração de texto salva automaticamente.";
+    const savedBlockIndex=selectedTextBlock;
     await renderSelectedVisualPage();
+    selectedTextBlock=savedBlockIndex;
+    renderPageTextOverlays();
+    renderPageProperties();
     $("#downloadPdf").href="/api/projects/"+activeProjectId+"/pdf?download=1&t="+Date.now();
     toast("Elemento atualizado no PDF.");
   } catch(error) { toast(error.message); }
