@@ -185,7 +185,8 @@ def update_project_structure(project_id: int, payload: StructureUpdate):
     previous_start = -1
     allowed_kinds = {
         "chapter", "part", "introduction", "preface", "afterword",
-        "dedication", "epigraph", "summary"
+        "dedication", "epigraph", "summary",
+        "section_1", "section_2", "section_3"
     }
     source_text = working_text
     for section in sections:
