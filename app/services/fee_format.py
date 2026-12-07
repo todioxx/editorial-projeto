@@ -36,7 +36,7 @@ class FEEParseResult:
     version: int | None = None
 
 
-def _chapter_display_title(title: str, clean_text: str, start_offset: int) -> str:
+def _chapter_display_title(title: str, source_lines: list[str], heading_line_number: int) -> str:
     """Resolve a chapter name from either a one-line or two-line heading."""
     match = CHAPTER_PREFIX.match(title)
     if not match:
@@ -46,10 +46,14 @@ def _chapter_display_title(title: str, clean_text: str, start_offset: int) -> st
     if inline_title:
         return inline_title
 
-    remainder = clean_text[start_offset + len(title):]
-    next_title = next((line.strip() for line in remainder.splitlines() if line.strip()), "")
-    if next_title and not SECTION_MARKER.match(next_title):
-        return next_title
+    # A following FEE marker means the chapter has no separate display-title
+    # line; do not mistake the next section's heading for the chapter title.
+    for raw_line in source_lines[heading_line_number:]:
+        stripped = raw_line.strip()
+        if SECTION_MARKER.match(stripped):
+            break
+        if stripped:
+            return stripped
     return title.strip()
 
 
@@ -154,7 +158,7 @@ def parse_fee_text(source_text: str) -> FEEParseResult:
     for section in sections:
         if section["kind"] == "chapter":
             section["title"] = _chapter_display_title(
-                section["title"], clean_text, section["start_offset"]
+                section["title"], lines, section["line_number"]
             )
 
     if not sections:
