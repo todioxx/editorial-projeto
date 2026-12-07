@@ -17,7 +17,8 @@ def init_db():
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 source_text TEXT NOT NULL DEFAULT '',
                 subtitle TEXT NOT NULL DEFAULT '',
-                year TEXT NOT NULL DEFAULT ''
+                year TEXT NOT NULL DEFAULT '',
+                preface TEXT NOT NULL DEFAULT ''
             )
         """)
         columns = {row[1] for row in con.execute("PRAGMA table_info(projects)")}
@@ -25,6 +26,8 @@ def init_db():
             con.execute("ALTER TABLE projects ADD COLUMN subtitle TEXT NOT NULL DEFAULT ''")
         if "year" not in columns:
             con.execute("ALTER TABLE projects ADD COLUMN year TEXT NOT NULL DEFAULT ''")
+        if "preface" not in columns:
+            con.execute("ALTER TABLE projects ADD COLUMN preface TEXT NOT NULL DEFAULT ''")
         con.commit()
 
 
@@ -32,7 +35,7 @@ def list_projects():
     with sqlite3.connect(DB_PATH) as con:
         con.row_factory = sqlite3.Row
         rows = con.execute(
-            "SELECT id, title, author, subtitle, year, created_at FROM projects ORDER BY id DESC"
+            "SELECT id, title, author, subtitle, year, preface, created_at FROM projects ORDER BY id DESC"
         ).fetchall()
         return [dict(row) for row in rows]
 
@@ -48,13 +51,13 @@ def create_project(title: str, author: str = "") -> int:
 
 
 def save_project_metadata(project_id: int, title: str, author: str,
-                          subtitle: str = "", year: str = ""):
+                          subtitle: str = "", year: str = "", preface: str = ""):
     with sqlite3.connect(DB_PATH) as con:
         cur = con.execute(
             """UPDATE projects
-               SET title = ?, author = ?, subtitle = ?, year = ?
+               SET title = ?, author = ?, subtitle = ?, year = ?, preface = ?
                WHERE id = ?""",
-            (title.strip(), author.strip(), subtitle.strip(), year.strip(), project_id)
+            (title.strip(), author.strip(), subtitle.strip(), year.strip(), preface.strip(), project_id)
         )
         con.commit()
         if cur.rowcount == 0:
