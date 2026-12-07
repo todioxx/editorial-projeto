@@ -46,23 +46,8 @@ def _chapter_toc_title(
     if inline_title:
         return inline_title
 
-    if section and source_text:
-        try:
-            start = int(section["start_offset"])
-            end = int(section.get("end_offset", len(source_text)))
-            remaining_lines = source_text[start:].splitlines(keepends=True)
-            cursor = start + len(remaining_lines[0])
-            for raw_line in remaining_lines[1:]:
-                if raw_line.strip():
-                    # Do not steal the next marked section's title when this
-                    # chapter has no separate display-title line.
-                    if cursor >= end:
-                        return title.strip()
-                    return raw_line.strip()
-                cursor += len(raw_line)
-        except (KeyError, IndexError, TypeError, ValueError):
-            pass
-
+    # A bare chapter identifier is the fallback. The parser has already
+    # supplied any explicitly marked CHAPTER_TITLE in the section title.
     return title.strip()
 
 
@@ -342,8 +327,17 @@ def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> 
                     line,
                     re.IGNORECASE,
                 )
+                inline_chapter_title = (
+                    chapter_match.group(1).strip(" \t—–-:.)")
+                    if chapter_match else ""
+                )
+                has_explicit_separate_title = (
+                    section.get("title", "").strip().casefold() != line.strip().casefold()
+                )
                 skip_next_chapter_title = bool(
-                    chapter_match and not chapter_match.group(1).strip(" \t—–-:.)")
+                    chapter_match
+                    and not inline_chapter_title
+                    and has_explicit_separate_title
                 )
             paragraphs.append((kind, heading_title, section))
         elif skip_next_chapter_title and line.strip():
