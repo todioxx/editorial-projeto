@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from app.database import (
     init_db, list_projects, create_project, save_source,
     save_project_metadata, get_project, WORKSPACE, duplicate_project, delete_project,
+    clear_project_preface,
 )
 from app.schemas import ProjectCreate, BookMetadata
 from app.services.pdf_engine import make_pdf
@@ -138,6 +139,18 @@ def update_metadata(project_id: int, metadata: BookMetadata):
         metadata.organization, metadata.edition_date
     )
     return {"message": "Informações salvas.", "id": project_id}
+
+
+@app.delete("/api/projects/{project_id}/preface")
+def clear_legacy_preface(project_id: int):
+    project = get_project(project_id)
+    if not project:
+        raise HTTPException(404, "Projeto não encontrado.")
+    try:
+        edition_note = clear_project_preface(project_id)
+    except ValueError as error:
+        raise HTTPException(404, str(error))
+    return {"message": "Prefácio armazenado removido.", "edition_note": edition_note}
 
 
 @app.post("/api/projects/{project_id}/duplicate")
