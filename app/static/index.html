@@ -84,11 +84,22 @@
     <form id="metadataForm">
       <div class="dialog-head"><span class="eyebrow">INFORMAÇÕES DO LIVRO</span><button type="button" class="close" id="closeMetadataDialog">×</button></div>
       <h2>Dados da edição</h2>
-      <p class="dialog-description">Confira e preencha os dados que aparecerão na apresentação do PDF. Eles não precisam estar escritos no arquivo TXT.</p>
+      <div class="editor-tabs" role="tablist" aria-label="Seções da edição">
+        <button type="button" class="editor-tab active" data-tab="book" role="tab" aria-selected="true">Livro</button>
+        <button type="button" class="editor-tab" data-tab="preface" role="tab" aria-selected="false">Prefácio</button>
+      </div>
+      <section class="editor-panel active" id="bookPanel" role="tabpanel">
+      <p class="dialog-description">Confira os dados que aparecerão na apresentação do PDF.</p>
       <label>Título do livro <span class="required-mark">*</span><input id="metadataTitle" required maxlength="180" placeholder="Ex.: Dom Casmurro"></label>
       <label>Nome do autor <span class="required-mark">*</span><input id="metadataAuthor" required maxlength="180" placeholder="Ex.: Machado de Assis"></label>
       <label>Subtítulo <small>Opcional</small><input id="metadataSubtitle" maxlength="240" placeholder="Subtítulo da edição"></label>
       <label>Ano de publicação <small>Opcional</small><input id="metadataYear" maxlength="20" placeholder="Ex.: 1899"></label>
+      </section>
+      <section class="editor-panel" id="prefacePanel" role="tabpanel" hidden>
+        <p class="dialog-description">Escreva aqui o texto introdutório da edição. Ele será inserido após a página de apresentação e antes do texto original. Campo opcional.</p>
+        <label class="preface-label">Texto do prefácio<textarea id="metadataPreface" rows="12" maxlength="100000" placeholder="Comece a escrever o prefácio..."></textarea></label>
+        <p class="field-hint">O conteúdo ficará salvo neste projeto e será incluído no PDF.</p>
+      </section>
       <div class="dialog-actions"><button type="button" class="secondary" id="cancelMetadata">Cancelar</button><button class="primary" type="submit">Gerar PDF</button></div>
     </form>
   </dialog>
