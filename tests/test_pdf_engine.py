@@ -8,14 +8,14 @@ def test_summary_uses_real_title_when_chapter_name_is_on_same_line():
     assert _chapter_toc_title("CAPÍTULO I — A chegada de Bentinho", section, source) == "A chegada de Bentinho"
 
 
-def test_summary_uses_next_non_empty_line_when_chapter_name_is_separate():
+def test_summary_does_not_infer_next_line_as_chapter_title():
     source = "CAPÍTULO II\n\nA chegada de Bentinho\nTexto do capítulo.\n"
     section = {"start_offset": 0}
 
-    assert _chapter_toc_title("CAPÍTULO II", section, source) == "A chegada de Bentinho"
+    assert _chapter_toc_title("CAPÍTULO II", section, source) == "CAPÍTULO II"
 
 
-def test_body_renders_two_line_chapter_name_only_once_and_not_as_prose():
+def test_body_renders_explicit_chapter_name_only_once_and_not_as_prose():
     source = "CAPÍTULO I\n\nPlanejando\nTexto do capítulo.\n"
     sections = {
         0: {
@@ -33,11 +33,11 @@ def test_body_renders_two_line_chapter_name_only_once_and_not_as_prose():
     ]
 
 
-def test_body_supports_older_saved_section_with_chapter_label_as_title():
+def test_body_supports_older_saved_section_with_explicit_two_line_title():
     source = "CAPÍTULO I\nPlanejando\nTexto do capítulo.\n"
     section = {
         "kind": "chapter",
-        "title": "CAPÍTULO I",
+        "title": "Planejando",
         "start_offset": 0,
     }
 
