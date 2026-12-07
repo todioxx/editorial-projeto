@@ -295,6 +295,10 @@ def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> 
         heading_offset = offset + len(line) - len(line.lstrip())
         section = section_by_offset.get(heading_offset)
         if section:
+            # If another marked section begins before a separate chapter-title
+            # line, there is no extra chapter-title line to suppress.
+            if skip_next_chapter_title:
+                skip_next_chapter_title = False
             flush_body_paragraph()
             kind = section.get("kind", "chapter")
             heading_title = section["title"]
