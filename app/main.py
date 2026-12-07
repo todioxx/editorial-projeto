@@ -17,9 +17,10 @@ from app.database import (
 )
 from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorContentUpdate
 from app.services.pdf_engine import make_pdf
+from app.services.pdf_import import extract_pdf_text, PDFImportError
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Editorial Engine", version="1.1.0")
+app = FastAPI(title="Editorial Engine", version="1.2.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
@@ -35,7 +36,7 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "1.1.0"}
+    return {"status": "ok", "version": "1.2.0"}
 
 
 @app.get("/api/projects")
@@ -79,6 +80,26 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
     (project_dir / "source.txt").write_text(source_text, encoding="utf-8")
     return {"message": "Texto importado.", "characters": len(source_text), "encoding": encoding, "analysis": analyze_text_content(source_text, [])}
 
+
+
+@app.post("/api/pdf-import/extract")
+async def extract_pdf_import(
+    file: UploadFile = File(...),
+    use_ocr: bool = Query(default=True),
+    language: str = Query(default="por"),
+):
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(400, "Selecione um arquivo PDF.")
+    allowed_languages = {"por", "eng", "spa", "fra", "deu", "ita"}
+    if language not in allowed_languages:
+        raise HTTPException(422, "Idioma de OCR não permitido.")
+    raw = await file.read(50 * 1024 * 1024 + 1)
+    try:
+        return extract_pdf_text(raw, use_ocr=use_ocr, language=language)
+    except PDFImportError as error:
+        raise HTTPException(422, str(error))
+    except Exception as error:
+        raise HTTPException(500, f"Falha ao extrair o PDF: {error}")
 
 
 def analyze_text_content(source_text: str, sections: list[dict] | None = None) -> dict:
