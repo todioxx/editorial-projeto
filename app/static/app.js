@@ -67,7 +67,6 @@ async function generate(id) {
     const projects = await response.json();
     const project = projects.find(item => item.id === id);
     if (!project) { toast("Projeto não encontrado."); return; }
-    if (!project.source_text && !project.title) { toast("Projeto inválido."); return; }
     activeProjectId = id;
     $("#metadataTitle").value = project.title || "";
     $("#metadataAuthor").value = project.author || "";
