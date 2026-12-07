@@ -87,3 +87,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   .preview-dialog{padding:14px;height:94vh}
   .preview-head h2{font-size:22px}
 }
+
+
+/* Automatic chapter map and structural review */
+.structure-dialog{max-height:92vh;overflow:auto}
+.structure-summary{background:#f1efe9;border:1px solid var(--line);border-radius:5px;padding:12px 14px;margin:16px 0;font:12px var(--sans);color:var(--muted)}
+.structure-summary strong{font:22px var(--serif);color:var(--ink);margin-right:5px}
+.structure-list{display:grid;gap:10px;max-height:38vh;overflow:auto;padding-right:4px}
+.structure-row{border:1px solid var(--line);border-radius:5px;padding:12px;background:#fff}
+.structure-row-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;font:9px var(--sans);letter-spacing:.7px;color:var(--muted)}
+.structure-row-head .confidence{margin-left:auto;letter-spacing:0;text-transform:none}
+.confidence{font-size:9px;padding:4px 7px;border-radius:20px}
+.confidence.high{background:#e7eee5;color:#52694d}
+.confidence.review{background:#f4eadc;color:#89683c}
+.structure-row-fields{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:10px}
+.structure-row-fields label,.structure-add-grid label{display:grid;gap:5px;font:10px var(--sans);color:var(--muted)}
+.structure-row-fields input,.structure-row-fields select,.structure-add-grid input,.structure-add-grid select{width:100%;min-width:0;border:1px solid var(--line);border-radius:4px;padding:9px;background:#fff;color:var(--ink);font:12px var(--sans)}
+.structure-row .field-hint{margin:8px 0 0}
+.structure-add{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.structure-add>strong{font:12px var(--sans)}
+.structure-add-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:10px;margin:12px 0 8px}
+.structure-actions{margin-top:18px}
+.analysis-structure-action{margin-top:18px}
+.analysis-structure-action button{width:100%}
+.danger-link{border:0;background:transparent;color:#9b4c3d;font-size:10px;cursor:pointer}
+@media(max-width:650px){
+  .structure-row-fields,.structure-add-grid{grid-template-columns:1fr}
+  .structure-list{max-height:42vh}
+  .structure-row-head{flex-wrap:wrap}
+}
