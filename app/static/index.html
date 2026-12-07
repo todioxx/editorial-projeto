@@ -29,7 +29,20 @@
     </section>
     <div class="dialog-actions editor-actions"><button type="button" class="secondary" id="cancelMetadata">Fechar</button><span class="action-spacer"></span><button type="button" class="secondary" id="saveMetadataBtn">Salvar informações</button><button class="primary" type="submit">Gerar prévia</button></div>
   </form></dialog>
-  <dialog id="previewDialog" class="preview-dialog"><div class="preview-head"><div><span class="eyebrow">REVISÃO DA EDIÇÃO</span><h2>Pré-visualização do PDF</h2><p id="previewStatus">Confira a composição antes de exportar.</p></div><button type="button" class="close" id="closePreview" aria-label="Fechar">×</button></div><iframe id="pdfPreview" title="Pré-visualização do livro em PDF"></iframe><div class="dialog-actions"><button type="button" class="secondary" id="backToMetadata">Voltar às informações</button><span class="action-spacer"></span><a class="primary button-link" id="downloadPdf" href="#" download>Exportar PDF</a></div></dialog>
+  <dialog id="previewDialog" class="preview-dialog visual-editor-dialog">
+    <div class="preview-head"><div><span class="eyebrow">ESTÚDIO DE DIAGRAMAÇÃO</span><h2>Editor visual de páginas</h2><p id="previewStatus">Selecione uma página para editar sua composição.</p></div><button type="button" class="close" id="closePreview" aria-label="Fechar">×</button></div>
+    <div class="visual-editor-toolbar">
+      <button type="button" class="secondary" id="insertBlankPage">＋ Página em branco</button>
+      <button type="button" class="secondary" id="editBookText">Editar texto do livro</button>
+      <span class="visual-editor-spacer"></span><span id="pageCountLabel">0 páginas</span>
+    </div>
+    <div class="visual-editor-workspace">
+      <aside class="page-thumbnails"><div class="panel-kicker">PÁGINAS DO DOCUMENTO</div><div id="pageThumbnailList"></div></aside>
+      <section class="page-stage"><div class="page-stage-head"><span id="selectedPageLabel">Nenhuma página selecionada</span><span>PRÉVIA</span></div><div id="selectedPageCanvas" class="selected-page-canvas"><p>Carregando páginas...</p></div></section>
+      <aside class="page-properties"><div class="panel-kicker">PÁGINA SELECIONADA</div><div id="pageProperties"><p>Selecione uma miniatura para ver as ações disponíveis.</p></div></aside>
+    </div>
+    <div class="dialog-actions"><button type="button" class="secondary" id="backToMetadata">Voltar às informações</button><span class="action-spacer"></span><a class="primary button-link" id="downloadPdf" href="#" download>Exportar PDF</a></div>
+  </dialog>
   <dialog id="analysisDialog"><div class="dialog-head"><span class="eyebrow">ESTATÍSTICAS DO TEXTO</span><button type="button" class="close" id="closeAnalysis" aria-label="Fechar">×</button></div><h2>Estatísticas do arquivo</h2><div id="analysisContent"></div><div class="dialog-actions"><button type="button" class="primary" id="closeAnalysisAction">Entendi</button></div></dialog>
   <dialog id="structureDialog" class="wide-dialog structure-dialog">
     <div class="dialog-head"><span class="eyebrow">MAPA ESTRUTURAL DO LIVRO</span><button type="button" class="close" id="closeStructure" aria-label="Fechar">×</button></div>
@@ -60,5 +73,5 @@
       <button type="button" class="primary" id="saveStructure">Salvar estrutura</button>
     </div>
   </dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="/static/app.js"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="/static/app.js"></script>
 </body></html>
