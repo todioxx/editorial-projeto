@@ -1,0 +1,13 @@
+{
+  "model": "preface",
+  "name": "Prefácio",
+  "version": 1,
+  "title": "PREFÁCIO",
+  "typography": {
+    "title_size_pt": 16,
+    "title_leading_pt": 20,
+    "title_space_before_mm": 4,
+    "title_space_after_mm": 12
+  },
+  "start_on_new_page": true
+}
