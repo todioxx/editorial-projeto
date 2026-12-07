@@ -1,5 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=EB+Garamond:wght@400;500;600&display=swap');
-:root{--bg:#f3f1ec;--paper:#fbfaf7;--ink:#28251f;--muted:#817b70;--line:#dedbd3;--accent:#a74726;--dark:#24231f;--serif:'EB Garamond',Georgia,serif;--sans:'DM Sans',Arial,sans-serif}
+:root{--bg:#f3f1ec;--paper:#fbfaf7;--ink:#28251f;--muted:#817b70;--line:#dedbd3;--accent:#a74726;--dark:#24231f;--serif:Georgia,'Times New Roman',serif;--sans:Arial,Helvetica,sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);display:flex;min-height:100vh}
 .sidebar{width:238px;background:var(--dark);color:#f5f0e7;padding:30px 22px;display:flex;flex-direction:column;flex-shrink:0}
 .brand{display:flex;flex-direction:column;gap:4px;letter-spacing:2px;font-size:13px}.brand span{font-size:9px;color:#aaa398;letter-spacing:2.5px}.brand-mark{width:38px;height:38px;border:1px solid #9b7957;color:#d7b78c;display:grid;place-items:center;font:26px var(--serif);margin-bottom:15px}
@@ -135,7 +134,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 }
 
 
-/* Editorial Engine 0.6 — visual page editor */
+/* Editorial Engine 0.7 — visual page editor, offline rendering */
 .visual-editor-dialog{width:min(1500px,calc(100% - 20px));height:min(96vh,1050px);max-width:none;padding:18px;overflow:hidden}
 .visual-editor-dialog[open]{display:flex;flex-direction:column}
 .visual-editor-dialog .preview-head{flex:0 0 auto}
