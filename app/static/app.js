@@ -3,6 +3,9 @@ const dialog = $("#projectDialog");
 const metadataDialog = $("#metadataDialog");
 const previewDialog = $("#previewDialog");
 const analysisDialog = $("#analysisDialog");
+const structureDialog = $("#structureDialog");
+let activeStructure = [];
+let structureCharacterCount = 0;
 let activeProjectId = null;
 let activeProjectPreface = "";
 const toast = (message) => {
