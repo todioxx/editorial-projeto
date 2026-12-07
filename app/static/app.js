@@ -216,6 +216,7 @@ function renderPageTextOverlays() {
       editor.style.textAlign=element.align||"left";
       editor.style.fontFamily=element.font==="helv"?"Arial, sans-serif":element.font==="cour"?"Courier New, monospace":"Georgia, 'Times New Roman', serif";
       editor.style.minHeight=Math.max(8,height)+"px";
+      editor.style.height=Math.max(8,height)+"px";
       wrapper.appendChild(editor);
       const tools=document.createElement("div");
       tools.className="inline-text-tools";
