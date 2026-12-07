@@ -55,7 +55,7 @@ def extract_txt_metadata(source_text: str) -> dict:
     """Read simple Gutenberg-style metadata fields from the beginning of a TXT."""
     metadata = {}
     for line in source_text.splitlines()[:40]:
-        match = __import__("re").match(r"^\\s*(Title|Author|Language|Release Date)\\s*:\\s*(.*?)\\s*$", line, __import__("re").IGNORECASE)
+        match = __import__("re").match(r"^\s*(Title|Author|Language|Release Date)\s*:\s*(.*?)\s*$", line, __import__("re").IGNORECASE)
         if match:
             metadata[match.group(1).lower()] = match.group(2)
     return metadata
