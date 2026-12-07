@@ -22,7 +22,7 @@ def init_db():
                 genre TEXT NOT NULL DEFAULT '',
                 edition_note TEXT NOT NULL DEFAULT '',
                 audience TEXT NOT NULL DEFAULT '',
-                organization TEXT NOT NULL DEFAULT 'Projeto Editorial',
+                organization TEXT NOT NULL DEFAULT '',
                 edition_date TEXT NOT NULL DEFAULT ''
             )
         """)
@@ -37,11 +37,12 @@ def init_db():
             "genre": "TEXT NOT NULL DEFAULT ''",
             "edition_note": "TEXT NOT NULL DEFAULT ''",
             "audience": "TEXT NOT NULL DEFAULT ''",
-            "organization": "TEXT NOT NULL DEFAULT 'Projeto Editorial'",
+            "organization": "TEXT NOT NULL DEFAULT ''",
             "edition_date": "TEXT NOT NULL DEFAULT ''",
         }.items():
             if column not in columns:
                 con.execute(f"ALTER TABLE projects ADD COLUMN {column} {definition}")
+        con.execute("UPDATE projects SET organization = '' WHERE organization = 'Projeto Editorial'")
         con.commit()
 
 
@@ -69,7 +70,7 @@ def create_project(title: str, author: str = "") -> int:
 def save_project_metadata(project_id: int, title: str, author: str,
                           subtitle: str = "", year: str = "", preface: str = "",
                           genre: str = "", edition_note: str = "", audience: str = "",
-                          organization: str = "Projeto Editorial", edition_date: str = ""):
+                          organization: str = "", edition_date: str = ""):
     with sqlite3.connect(DB_PATH) as con:
         cur = con.execute(
             """UPDATE projects
