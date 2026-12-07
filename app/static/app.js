@@ -114,3 +114,19 @@ $("#metadataForm").addEventListener("submit", async (event) => {
   }
 });
 loadProjects();
+
+
+function switchEditorTab(tab) {
+  document.querySelectorAll(".editor-tab").forEach(button => {
+    const selected = button.dataset.tab === tab;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-selected", String(selected));
+  });
+  document.querySelectorAll(".editor-panel").forEach(panel => {
+    panel.hidden = panel.id !== (tab === "preface" ? "prefacePanel" : "bookPanel");
+    panel.classList.toggle("active", !panel.hidden);
+  });
+}
+document.querySelectorAll(".editor-tab").forEach(button => {
+  button.addEventListener("click", () => switchEditorTab(button.dataset.tab));
+});
