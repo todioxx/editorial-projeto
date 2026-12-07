@@ -376,13 +376,22 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
 
     def flush_body_paragraph():
         if current_lines:
-            paragraph_text = "\n".join(part.strip() for part in current_lines if part.strip())
+            # PDF extraction often preserves visual line wraps. Join those lines
+            # with spaces so ReportLab can reflow them to the editorial measure.
+            paragraph_text = " ".join(part.strip() for part in current_lines if part.strip())
+            paragraph_text = re.sub(r"\\s+", " ", paragraph_text).strip()
             if paragraph_text:
                 paragraphs.append(("body", paragraph_text))
             current_lines.clear()
 
+    def ends_sentence(lines):
+        text = " ".join(part.strip() for part in lines if part.strip()).rstrip()
+        # A new paragraph is recognized only after sentence-ending punctuation.
+        # Closing quotes/brackets may follow the punctuation in literary texts.
+        return bool(re.search(r"[.!?…](?:[\\\"'’”»\\)\\]}}])*$", text))
+
     for raw_line in source_text.splitlines(keepends=True):
-        line = raw_line.rstrip("\r\n")
+        line = raw_line.rstrip("\\r\\n")
         heading_offset = offset + len(line) - len(line.lstrip())
         section = section_by_offset.get(heading_offset)
         if section:
@@ -390,8 +399,10 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             paragraphs.append((section.get("kind", "chapter"), section["title"]))
         elif line.strip():
             current_lines.append(line)
-        else:
+        elif current_lines and ends_sentence(current_lines):
             flush_body_paragraph()
+        # Blank lines inside an unfinished sentence are treated as extraction
+        # artifacts, not as paragraph boundaries. This also joins page breaks.
         offset += len(raw_line)
     flush_body_paragraph()
 
