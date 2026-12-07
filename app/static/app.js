@@ -115,7 +115,8 @@ function showAnalysis(data, filename = "Texto importado", encoding = "", project
     '<div><strong>' + Number(data.chapters || 0).toLocaleString("pt-BR") + '</strong><span>Capítulos detectados</span></div></div>' +
     '<div class="analysis-note"><strong>Sobre a identificação bibliográfica</strong><p>' + escapeHtml(data.notice || "Confira manualmente título e autoria na ficha técnica.") + '</p></div>' +
     (samples ? '<div class="chapter-samples"><strong>Estruturas reconhecidas</strong><ul>' + samples + '</ul></div>' :
-      '<p class="field-hint">Nenhum cabeçalho de capítulo foi reconhecido pelos padrões atuais. A estrutura pode ser conferida manualmente.</p>');
+      '<p class="field-hint">Nenhum cabeçalho de capítulo foi reconhecido pelos padrões atuais. A estrutura pode ser conferida manualmente.</p>') +
+    '<div class="analysis-structure-action"><button type="button" class="primary" id="openStructureReview" data-project="' + Number(projectId || 0) + '">Revisar estrutura completa</button></div>';
   analysisDialog.showModal();
 }
 async function analyzeProject(id) {
