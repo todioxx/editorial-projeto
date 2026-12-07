@@ -191,7 +191,7 @@ async function saveStructure() {
 }
 
 async function analyzeProject(id) {
-  try { showAnalysis(await api("/api/projects/" + id + "/analysis"), "Projeto #" + id); }
+  try { showAnalysis(await api("/api/projects/" + id + "/analysis"), "Projeto #" + id, "", id); }
   catch (error) { toast(error.message); }
 }
 async function duplicateProject(id) {
@@ -227,7 +227,10 @@ $("#closeAnalysisAction").addEventListener("click", () => analysisDialog.close()
 $("#closeStructure").addEventListener("click", () => structureDialog.close());
 $("#cancelStructure").addEventListener("click", () => structureDialog.close());
 $("#saveStructure").addEventListener("click", saveStructure);
-$("#openStructureReview").addEventListener("click", event => openStructureEditor(Number(event.currentTarget.dataset.project)));
+$("#analysisContent").addEventListener("click", event => {
+  const button = event.target.closest("#openStructureReview");
+  if (button) openStructureEditor(Number(button.dataset.project));
+});
 $("#structureList").addEventListener("click", event => {
   const button = event.target.closest("[data-remove-section]");
   if (!button) return;
