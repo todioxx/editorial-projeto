@@ -53,9 +53,9 @@ As fontes EB Garamond devem ser colocadas em `fonts/` conforme os nomes configur
 
 ## Cadastro manual da estrutura do livro
 
-A identificação de capítulos, partes, prefácio, introdução e demais seções é exclusivamente manual. O sistema não tenta inferir títulos, classificar cabeçalhos ou sugerir a estrutura do texto.
+A identificação de capítulos, partes, prefácio, introdução e demais seções continua sendo confirmada no mapa estrutural do projeto. O sistema não inventa divisões nem utiliza títulos não confirmados.
 
-Após importar ou substituir um TXT, o mapa estrutural fica vazio. O usuário cadastra cada seção no editor manual, informando título, tipo e posição no texto. Somente os registros confirmados são utilizados pelo gerador de PDF.
+Após importar ou substituir um TXT, o mapa estrutural fica vazio. O usuário cadastra cada seção no editor manual, informando título, tipo e posição no texto. Somente os registros confirmados são utilizados pelo gerador de PDF e pelo sumário automático.
 
 As estatísticas do arquivo (palavras, caracteres e parágrafos) são contagens objetivas e não representam análise ou classificação editorial. Consulte [a documentação da estrutura manual](docs/ESTRUTURA_MANUAL.md) para detalhes.
 
@@ -72,7 +72,11 @@ O editor mantém as operações de composição e permite editar blocos de texto
 
 Identidade literária minimalista, com tipografia serifada, ornamentação discreta e preservação da ortografia original dos textos.
 
-O projeto permanece em fase de prototipagem. Recursos como sumário automático, paginação romana/arábica, cabeçalhos alternados e capitulares serão implementados nas próximas etapas.
+O projeto permanece em fase de prototipagem. Recursos como paginação romana/arábica, cabeçalhos alternados e capitulares serão implementados nas próximas etapas.
+
+## Sumário automático (versão em desenvolvimento)
+
+A quarta folha do PDF é reservada ao sumário. Os capítulos confirmados recebem numeração romana e suas páginas de início são calculadas durante a composição. Quando as entradas ultrapassam o espaço de uma folha, novas páginas de sumário são geradas automaticamente, repetindo o título e o mesmo padrão visual. Consulte [a documentação do sumário automático](docs/SUMARIO_AUTOMATICO.md).
 
 
 ## Importador de PDF e OCR (versão 1.2)
