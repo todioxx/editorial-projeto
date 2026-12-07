@@ -19,6 +19,7 @@ from reportlab.platypus.tableofcontents import TableOfContents
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
 from app.services.editorial_config import ROOT, load_editorial_config, load_template_config
+from app.services.fee_notes import extract_fee_notes, render_note_reference_markup
 
 FONT_DIR = ROOT / "fonts"
 
@@ -361,6 +362,8 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     # Apply the same narrow legacy cleanup at generation time so existing
     # projects imported before FEE 1.4 do not need to be re-imported.
     source_text, sections = _strip_leading_source_toc(source_text, sections)
+    note_data = extract_fee_notes(source_text)
+    source_text = note_data["body_text"]
     config = load_editorial_config()
     page = config["page"]
     margins = page["margins_mm"]
@@ -640,12 +643,18 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
     }
     paragraphs = _build_body_blocks(source_text, section_by_offset)
 
+    note_reference_counts: dict[str, int] = {}
+    first_note_reference_anchors: dict[str, str] = {}
     chapter_seen = False
     chapter_number = 0
     part_number = 0
     for kind, paragraph, section in paragraphs:
         if kind == "body":
-            story.append(Paragraph(clean_paragraph(paragraph), body_style))
+            linked_markup = render_note_reference_markup(
+                paragraph, {item["id"] for item in note_data["notes"]},
+                note_reference_counts, first_note_reference_anchors
+            )
+            story.append(Paragraph(linked_markup, body_style))
         else:
             if kind == "chapter" and chapter_seen:
                 story.append(PageBreak())
@@ -671,6 +680,64 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
 
     if not paragraphs:
         story.append(Paragraph("Nenhum texto foi importado.", body_style))
+
+    if note_data["notes"]:
+        story.append(PageBreak())
+        note_preamble = note_data.get("preamble", "").strip()
+        note_heading = "NOTAS"
+        if note_preamble and len(note_preamble.splitlines()) == 1 and re.fullmatch(
+            r"(?i)NOTAS(?:\\s+(?:DO AUTOR|DO TRADUTOR|DO EDITOR|EXPLICATIVAS))?",
+            note_preamble.strip(),
+        ):
+            note_heading = note_preamble.strip().upper()
+            note_preamble = ""
+        notes_heading_style = ParagraphStyle(
+            "EndnotesHeading", parent=chapter_style,
+            fontSize=max(12, chapter_style.fontSize - 2),
+            leading=max(15, chapter_style.leading - 2),
+            spaceBefore=4 * mm, spaceAfter=8 * mm,
+        )
+        notes_body_style = ParagraphStyle(
+            "EndnoteBody", parent=body_style,
+            fontSize=max(7.5, body_style.fontSize - 1.2),
+            leading=max(9.5, body_style.leading - 1.5),
+            firstLineIndent=0, leftIndent=0,
+            spaceAfter=2.5 * mm,
+        )
+        notes_backlink_style = ParagraphStyle(
+            "EndnoteBacklink", parent=notes_body_style,
+            alignment=TA_RIGHT, fontSize=max(7, notes_body_style.fontSize - 0.5),
+            leading=max(8.5, notes_body_style.leading - 1),
+            textColor=accent, spaceAfter=4 * mm,
+        )
+        story.append(Paragraph(escape(note_heading), notes_heading_style))
+        if note_preamble:
+            for preamble_paragraph in re.split(r"\\n\\s*\\n", note_preamble):
+                if preamble_paragraph.strip():
+                    story.append(Paragraph(clean_paragraph(preamble_paragraph), notes_body_style))
+        rendered_note_ids: set[str] = set()
+        for note in note_data["notes"]:
+            note_id = note["id"]
+            anchor_id = f"note-{note_id}" if note_id not in rendered_note_ids else f"note-{note_id}-duplicate-{len(rendered_note_ids)}"
+            first_occurrence = note_id not in rendered_note_ids
+            rendered_note_ids.add(note_id)
+            note_paragraphs = [
+                " ".join(line.strip() for line in block.splitlines() if line.strip())
+                for block in re.split(r"\\n\\s*\\n", note["text"])
+                if block.strip()
+            ]
+            if not note_paragraphs:
+                continue
+            first_markup = f'<a name="{anchor_id}"/>' + clean_paragraph(note_paragraphs[0])
+            story.append(Paragraph(first_markup, notes_body_style))
+            for note_paragraph in note_paragraphs[1:]:
+                story.append(Paragraph(clean_paragraph(note_paragraph), notes_body_style))
+            reference_anchor = first_note_reference_anchors.get(note_id)
+            if first_occurrence and reference_anchor:
+                story.append(Paragraph(
+                    f'<link href="#{reference_anchor}">↩ voltar ao texto</link>',
+                    notes_backlink_style,
+                ))
 
     def draw_page(canvas, document):
         if document.page == 2:
