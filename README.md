@@ -60,9 +60,9 @@ Após importar ou substituir um TXT, o mapa estrutural fica vazio. O usuário ca
 As estatísticas do arquivo (palavras, caracteres e parágrafos) são contagens objetivas e não representam análise ou classificação editorial. Consulte [a documentação da estrutura manual](docs/ESTRUTURA_MANUAL.md) para detalhes.
 
 
-## Editor visual de páginas (versão 0.6)
+## Editor visual de páginas (versão 0.7)
 
-A prévia agora possui miniaturas, visualização ampliada, seleção, arrastar e soltar para reordenar, duplicação, exclusão e inserção de páginas em branco. A composição é salva e aplicada ao PDF exportado. Consulte [a documentação do editor visual](docs/EDITOR_VISUAL_DE_PAGINAS.md). A edição do texto continua no leitor de conteúdo do livro; edição diretamente sobre palavras no canvas será uma etapa posterior.
+O editor possui miniaturas, visualização ampliada, seleção, reordenação, duplicação, exclusão e inserção de páginas em branco. A prévia das páginas é renderizada localmente pelo PyMuPDF no backend; PDF.js foi removido. As fontes da interface usam famílias instaladas no sistema, sem Google Fonts. Depois de instalar as dependências, a aplicação não precisa acessar a internet para abrir a interface, visualizar páginas ou gerar PDFs. Consulte [a documentação do editor visual](docs/EDITOR_VISUAL_DE_PAGINAS.md) e a [proposta do modelo de elementos editoriais](docs/MODELO_DE_ELEMENTOS_EDITORIAIS.md). A edição direta de elementos no canvas ainda é uma etapa futura.
 
 ## Leitor e editor do texto (versão 0.5)\n\nO leitor estrutural permite editar uma cópia de trabalho do TXT e cadastrar seções a partir da linha escolhida pelo usuário. O arquivo original é preservado separadamente. Quando o texto editado é salvo, o mapa estrutural anterior é limpo para evitar posições desatualizadas. Consulte [a documentação do leitor e editor](docs/LEITOR_E_EDITOR_DE_TEXTO.md).\n\n## Direção editorial
 
