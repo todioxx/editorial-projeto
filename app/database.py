@@ -102,3 +102,33 @@ def get_project(project_id: int):
         con.row_factory = sqlite3.Row
         row = con.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
         return dict(row) if row else None
+
+
+
+def duplicate_project(project_id: int) -> int:
+    """Duplicate all editorial metadata and source text into a new project."""
+    with sqlite3.connect(DB_PATH) as con:
+        con.row_factory = sqlite3.Row
+        row = con.execute("SELECT * FROM projects WHERE id = ?", (project_id,)).fetchone()
+        if not row:
+            raise ValueError("Projeto não encontrado.")
+        data = dict(row)
+        cur = con.execute(
+            """INSERT INTO projects
+               (title, author, source_text, subtitle, year, preface, genre,
+                edition_note, audience, organization, edition_date)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (f"{data['title']} — cópia", data["author"], data["source_text"],
+             data["subtitle"], data["year"], data["preface"], data["genre"],
+             data["edition_note"], data["audience"], data["organization"],
+             data["edition_date"])
+        )
+        con.commit()
+        return int(cur.lastrowid)
+
+
+def delete_project(project_id: int) -> bool:
+    with sqlite3.connect(DB_PATH) as con:
+        cur = con.execute("DELETE FROM projects WHERE id = ?", (project_id,))
+        con.commit()
+        return cur.rowcount > 0
