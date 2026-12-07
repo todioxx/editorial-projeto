@@ -297,7 +297,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         ("ESTA EDIÇÃO", edition_note),
         ("PÚBLICO", audience),
         ("ORGANIZAÇÃO", organization),
-        ("DATA DA EDIÇÃO", edition_date or str(year).strip()),
+        ("EDIÇÃO", edition_date or str(year).strip()),
     ]
     story.append(Paragraph("FICHA TÉCNICA", ficha_title_style))
     for label, value in ficha_fields:
