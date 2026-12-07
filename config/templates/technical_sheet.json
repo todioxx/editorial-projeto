@@ -1,0 +1,33 @@
+{
+  "model": "technical_sheet",
+  "name": "Folha de ficha técnica",
+  "version": 1,
+  "title": {
+    "text": "FICHA TÉCNICA",
+    "font_size_pt": 10,
+    "leading_pt": 14,
+    "space_after_mm": 12,
+    "char_space_pt": 1.5
+  },
+  "label": {
+    "font_size_pt": 7.5,
+    "leading_pt": 9,
+    "space_after_mm": 1.2,
+    "char_space_pt": 1.5
+  },
+  "value": {
+    "font_size_pt": 10.5,
+    "leading_pt": 13,
+    "space_after_mm": 4.2
+  },
+  "fields": [
+    {"key": "title", "label": "TÍTULO"},
+    {"key": "author", "label": "AUTOR"},
+    {"key": "year", "label": "ANO DE PUBLICAÇÃO"},
+    {"key": "genre", "label": "GÊNERO LITERÁRIO"},
+    {"key": "edition_note", "label": "ESTA EDIÇÃO"},
+    {"key": "audience", "label": "PÚBLICO"},
+    {"key": "organization", "label": "ORGANIZAÇÃO"},
+    {"key": "edition_date", "label": "EDIÇÃO"}
+  ]
+}
