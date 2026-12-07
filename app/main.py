@@ -2,8 +2,9 @@ from pathlib import Path
 import re
 import shutil
 from fastapi import FastAPI, HTTPException, UploadFile, File, Query
-from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.responses import HTMLResponse, FileResponse, Response
 from pypdf import PdfReader, PdfWriter
+import fitz
 from fastapi.staticfiles import StaticFiles
 from app.database import (
     init_db, list_projects, create_project, save_source,
@@ -16,7 +17,7 @@ from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorCont
 from app.services.pdf_engine import make_pdf
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Editorial Engine", version="0.6.0")
+app = FastAPI(title="Editorial Engine", version="0.7.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
@@ -32,7 +33,7 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.6.0"}
+    return {"status": "ok", "version": "0.7.0"}
 
 
 @app.get("/api/projects")
@@ -341,6 +342,34 @@ def update_pdf_pages(project_id: int, payload: dict):
     except Exception as error:
         raise HTTPException(400, f"Não foi possível aplicar a composição: {error}")
     return {"message": "Composição de páginas salva.", "page_count": len(pages)}
+
+
+@app.get("/api/projects/{project_id}/pages/{page_index}/preview")
+def preview_pdf_page(
+    project_id: int,
+    page_index: int,
+    scale: float = Query(default=1.0, ge=0.1, le=2.5),
+):
+    """Render a source PDF page as PNG locally, without browser-side PDF libraries."""
+    base_path = WORKSPACE / f"project_{project_id}" / "prova_editorial_base.pdf"
+    if not base_path.exists():
+        raise HTTPException(404, "Gere a prévia do PDF antes de visualizar as páginas.")
+    try:
+        with fitz.open(base_path) as document:
+            if page_index < 0 or page_index >= len(document):
+                raise HTTPException(404, "Página não encontrada.")
+            page = document.load_page(page_index)
+            pixmap = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+            image_bytes = pixmap.tobytes("png")
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(500, f"Não foi possível renderizar a página: {error}")
+    return Response(
+        content=image_bytes,
+        media_type="image/png",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.get("/api/projects/{project_id}/pdf")
