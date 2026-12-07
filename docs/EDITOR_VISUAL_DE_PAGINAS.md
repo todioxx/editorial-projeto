@@ -1,4 +1,4 @@
-# Editor visual de páginas — versão 0.9
+# Editor visual de páginas — versão 1.0
 
 ## Organização das páginas
 
@@ -24,7 +24,11 @@ O TXT original não é sobrescrito. As coordenadas continuam em pontos no PDF e 
 
 - A edição é por bloco de texto detectado no PDF, não por caractere ou seleção parcial de palavras.
 - Texto convertido em imagem não pode ser editado como texto.
-- O texto novo precisa caber na caixa atual; o sistema não faz reflow automático dos demais elementos nem cria novas páginas.
+- Durante a edição inline, arraste as alças à direita, embaixo ou no canto inferior direito para redimensionar a caixa.
+- Ao aumentar a altura, o motor desloca os blocos de texto posteriores para baixo, preservando o espaçamento relativo entre eles.
+- Se o deslocamento ultrapassar o limite inferior da página, a operação é rejeitada sem salvar parcialmente.
+- A largura alterada recalcula a quebra de linhas dentro da caixa. A altura precisa ser suficiente para acomodar o texto; o motor não cria páginas novas nem transfere conteúdo entre páginas.
+- Reduzir a altura não puxa automaticamente os blocos posteriores para cima, evitando movimentos inesperados.
 - A substituição usa fontes-base PDF (serifada, sem serifa ou monoespaçada), sem preservar todos os detalhes da fonte incorporada original.
 - O fundo da área editada é branco; em páginas com textura ou arte por trás do texto, a cobertura pode ficar visível.
 - A geração de uma nova prévia a partir do conteúdo original invalida coordenadas e remove edições visuais anteriores.
