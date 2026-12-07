@@ -158,6 +158,46 @@ def _draw_minimal_ornament(canvas, page_width: float, y: float, accent,
     canvas.restoreState()
 
 
+def _build_body_blocks(source_text: str, section_by_offset: dict[int, dict]) -> list[tuple[str, str]]:
+    """Rebuild prose paragraphs without mistaking PDF line/page breaks for paragraphs."""
+    paragraphs: list[tuple[str, str]] = []
+    current_lines: list[str] = []
+    offset = 0
+
+    def flush_body_paragraph():
+        if current_lines:
+            # Reflow visual lines from PDF extraction into a normal prose paragraph.
+            paragraph_text = " ".join(part.strip() for part in current_lines if part.strip())
+            paragraph_text = re.sub(r"\s+", " ", paragraph_text).strip()
+            if paragraph_text:
+                paragraphs.append(("body", paragraph_text))
+            current_lines.clear()
+
+    def ends_sentence(lines: list[str]) -> bool:
+        text = " ".join(part.strip() for part in lines if part.strip()).rstrip()
+        while text and text[-1] in "\"'’”»)]}":
+            text = text[:-1].rstrip()
+        return text.endswith((".", "!", "?", "…"))
+
+    for raw_line in source_text.splitlines(keepends=True):
+        line = raw_line.rstrip("\r\n")
+        heading_offset = offset + len(line) - len(line.lstrip())
+        section = section_by_offset.get(heading_offset)
+        if section:
+            flush_body_paragraph()
+            paragraphs.append((section.get("kind", "chapter"), section["title"]))
+        elif line.strip():
+            current_lines.append(line)
+        elif current_lines and ends_sentence(current_lines):
+            flush_body_paragraph()
+        # A blank line without sentence-ending punctuation is treated as an
+        # extraction/page-wrap artifact and stays inside the current paragraph.
+        offset += len(raw_line)
+
+    flush_body_paragraph()
+    return paragraphs
+
+
 def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = "", preface: str = "", genre: str = "", edition_note: str = "", audience: str = "", organization: str = "Projeto Editorial", edition_date: str = "", sections: list[dict] | None = None):
     """Generate a proof PDF with Folha de apresentação on page 2 and Folha de ficha técnica on page 3."""
     config = load_editorial_config()
@@ -370,42 +410,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             "dedication", "epigraph", "summary"
         } and bool(item.get("confirmed"))
     }
-    paragraphs = []
-    current_lines = []
-    offset = 0
-
-    def flush_body_paragraph():
-        if current_lines:
-            # PDF extraction often preserves visual line wraps. Join those lines
-            # with spaces so ReportLab can reflow them to the editorial measure.
-            paragraph_text = " ".join(part.strip() for part in current_lines if part.strip())
-            paragraph_text = re.sub(r"\s+", " ", paragraph_text).strip()
-            if paragraph_text:
-                paragraphs.append(("body", paragraph_text))
-            current_lines.clear()
-
-    def ends_sentence(lines):
-        text = " ".join(part.strip() for part in lines if part.strip()).rstrip()
-        # Ignore closing quotation marks and brackets after terminal punctuation.
-        while text and text[-1] in "\"'’”»)]}":
-            text = text[:-1].rstrip()
-        return text.endswith((".", "!", "?", "…"))
-
-    for raw_line in source_text.splitlines(keepends=True):
-        line = raw_line.rstrip("\r\n")
-        heading_offset = offset + len(line) - len(line.lstrip())
-        section = section_by_offset.get(heading_offset)
-        if section:
-            flush_body_paragraph()
-            paragraphs.append((section.get("kind", "chapter"), section["title"]))
-        elif line.strip():
-            current_lines.append(line)
-        elif current_lines and ends_sentence(current_lines):
-            flush_body_paragraph()
-        # Blank lines inside an unfinished sentence are treated as extraction
-        # artifacts, not as paragraph boundaries. This also joins page breaks.
-        offset += len(raw_line)
-    flush_body_paragraph()
+    paragraphs = _build_body_blocks(source_text, section_by_offset)
 
     chapter_seen = False
     for kind, paragraph in paragraphs:
