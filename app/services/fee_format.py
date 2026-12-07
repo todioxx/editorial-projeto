@@ -65,7 +65,7 @@ def _remove_leading_metadata_and_source_toc(
     This is deliberately narrow: it runs only when the first FEE section is a
     chapter and the unmarked prefix contains a standalone SUMÁRIO heading.
     """
-    if not sections or sections[0].get("kind") != "chapter":
+    if not sections or sections[0].get("kind") not in {"part", "chapter"}:
         return clean_text, sections
 
     first_chapter_offset = int(sections[0]["start_offset"])
