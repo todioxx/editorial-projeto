@@ -100,11 +100,13 @@ def detect_sections(source_text: str) -> list[dict[str, Any]]:
                     break
 
         if not kind and record["blank_before"] and record["blank_after"] and len(line) <= 90:
+            words = line.split()
             if line.upper() == line and re.search(r"[A-ZÁÉÍÓÚÂÊÔÃÕÇ]", line):
-                if upper not in _COMMON_UPPER_LINES and len(line.split()) <= 12:
-                    kind = "chapter"
-                    title = line
-                    confidence = 0.58
+                if upper not in _COMMON_UPPER_LINES and len(words) <= 12:
+                    kind, title, confidence = "chapter", line, 0.58
+            elif (line[0].isupper() and 1 < len(words) <= 10
+                  and not re.search(r"[.!?;:]$", line)):
+                kind, title, confidence = "chapter", line, 0.42
 
         if not kind:
             continue
