@@ -13,10 +13,13 @@ A quarta folha do PDF é reservada ao **SUMÁRIO**. A página mantém o título 
 
 ## Fonte dos dados
 
-O sumário utiliza somente seções do tipo chapter que estejam confirmadas no mapa estrutural do projeto. Seções do tipo part também podem aparecer como divisões de nível superior. Nenhum capítulo é inferido ou inventado pelo gerador.
+O sumário utiliza somente seções confirmadas no mapa estrutural do projeto. Elas podem ser cadastradas manualmente ou importadas por marcações explícitas do Formato Editorial Estruturado (FEE v1). Partes aparecem como divisões de nível superior, capítulos recebem numeração romana e subdivisões ocupam níveis hierárquicos recuados. Nenhum capítulo é inferido ou inventado pelo gerador.
 
 Se ainda não houver capítulos confirmados, a quarta folha continua sendo criada e apresenta uma mensagem discreta informando que não há capítulos cadastrados.
 
 ## Limite atual
 
 O cadastro e a confirmação das seções continuam sendo feitos pelo mapa estrutural existente. A importação automática de capítulos a partir de um TXT marcado pelo futuro Formato Editorial Estruturado será uma etapa separada.
+
+
+Para importar a estrutura diretamente de um TXT, consulte [a especificação FEE v1](FORMATO_EDITORIAL_ESTRUTURADO_FEE_V1.md) e o [prompt de estruturação](PROMPT_ESTRUTURACAO_FEE.md).
