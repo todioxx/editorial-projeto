@@ -48,6 +48,7 @@ def parse_fee_text(source_text: str) -> FEEParseResult:
     warnings: list[str] = []
     pending_kind: str | None = None
     line_number = 0
+    output_length = 0
 
     for raw_line in lines:
         line_number += 1
@@ -67,7 +68,7 @@ def parse_fee_text(source_text: str) -> FEEParseResult:
 
         if pending_kind and stripped:
             title = stripped[:240]
-            start_offset = sum(len(part) for part in output)
+            start_offset = output_length
             sections.append({
                 "title": title,
                 "kind": pending_kind,
@@ -81,6 +82,7 @@ def parse_fee_text(source_text: str) -> FEEParseResult:
             pending_kind = None
 
         output.append(raw_line)
+        output_length += len(raw_line)
 
     if pending_kind:
         warnings.append(f"Marcador {pending_kind} no fim do arquivo sem título.")
