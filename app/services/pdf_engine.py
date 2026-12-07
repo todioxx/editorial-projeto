@@ -76,8 +76,14 @@ class SummaryEndMarker(Flowable):
     def beforeBuild(self):
         self._last_page = self._page
 
+    def afterBuild(self):
+        return
+
     def isSatisfied(self):
         return self._page == self._last_page
+
+    def notify(self, kind, stuff):
+        return
 
     def wrap(self, available_width, available_height):
         return 0, 0
