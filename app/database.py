@@ -97,12 +97,12 @@ def clear_project_preface(project_id: int) -> str:
         if not row:
             raise ValueError("Projeto não encontrado.")
         edition_note = re.sub(
-            r"\\s*Inclui prefácio preparado para esta edição\\.?",
+            r"\s*Inclui prefácio preparado para esta edição\.?",
             "",
             row[0] or "",
             flags=re.IGNORECASE,
         )
-        edition_note = re.sub(r"\\s{2,}", " ", edition_note).strip()
+        edition_note = re.sub(r"\s{2,}", " ", edition_note).strip()
         con.execute(
             "UPDATE projects SET preface = '', edition_note = ? WHERE id = ?",
             (edition_note, project_id),
