@@ -3,18 +3,20 @@ import re
 import shutil
 from fastapi import FastAPI, HTTPException, UploadFile, File, Query
 from fastapi.responses import HTMLResponse, FileResponse
+from pypdf import PdfReader, PdfWriter
 from fastapi.staticfiles import StaticFiles
 from app.database import (
     init_db, list_projects, create_project, save_source,
     save_project_metadata, get_project, WORKSPACE, duplicate_project, delete_project,
     clear_project_preface, get_project_sections, replace_project_sections,
     get_project_content, save_project_content,
+    get_project_page_layout, save_project_page_layout,
 )
 from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorContentUpdate
 from app.services.pdf_engine import make_pdf
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Editorial Engine", version="0.5.0")
+app = FastAPI(title="Editorial Engine", version="0.6.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
@@ -30,7 +32,7 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.5.0"}
+    return {"status": "ok", "version": "0.6.0"}
 
 
 @app.get("/api/projects")
@@ -231,6 +233,24 @@ def delete_project_endpoint(project_id: int):
     shutil.rmtree(WORKSPACE / f"project_{project_id}", ignore_errors=True)
     return {"message": "Projeto excluído."}
 
+
+def _default_page_layout(page_count: int) -> list[dict]:
+    return [{"source": index, "blank": False} for index in range(page_count)]
+
+
+def _apply_page_layout(base_path: Path, output_path: Path, layout: list[dict]):
+    reader = PdfReader(str(base_path))
+    writer = PdfWriter()
+    for item in layout:
+        if item.get("blank"):
+            first = reader.pages[0]
+            writer.add_blank_page(width=float(first.mediabox.width), height=float(first.mediabox.height))
+        else:
+            writer.add_page(reader.pages[int(item["source"])])
+    with output_path.open("wb") as target:
+        writer.write(target)
+
+
 @app.post("/api/projects/{project_id}/generate")
 def generate_pdf(project_id: int, metadata: BookMetadata):
     project = get_project(project_id)
@@ -252,17 +272,75 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
     )
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
+    base_output = project_dir / "prova_editorial_base.pdf"
     output = project_dir / "prova_editorial.pdf"
     structure = get_project_sections(project_id)
     make_pdf(
-        title, author, working_text, output,
+        title, author, working_text, base_output,
         subtitle=metadata.subtitle, year=metadata.year, preface=metadata.preface,
         genre=metadata.genre, edition_note=metadata.edition_note,
         audience=metadata.audience, organization=metadata.organization,
         edition_date=metadata.edition_date,
         sections=structure
     )
-    return {"message": "PDF gerado.", "download": f"/api/projects/{project_id}/pdf"}
+    base_reader = PdfReader(str(base_output))
+    layout = get_project_page_layout(project_id)
+    if not layout or any(
+        not item.get("blank") and (
+            not isinstance(item.get("source"), int)
+            or item["source"] < 0
+            or item["source"] >= len(base_reader.pages)
+        )
+        for item in layout
+    ):
+        layout = _default_page_layout(len(base_reader.pages))
+        save_project_page_layout(project_id, layout)
+    _apply_page_layout(base_output, output, layout)
+    return {"message": "PDF gerado.", "download": f"/api/projects/{project_id}/pdf", "pages": len(layout)}
+
+
+
+@app.get("/api/projects/{project_id}/pages")
+def get_pdf_pages(project_id: int):
+    project_dir = WORKSPACE / f"project_{project_id}"
+    base_path = project_dir / "prova_editorial_base.pdf"
+    if not base_path.exists():
+        raise HTTPException(404, "Gere a prévia do PDF antes de editar as páginas.")
+    reader = PdfReader(str(base_path))
+    layout = get_project_page_layout(project_id) or _default_page_layout(len(reader.pages))
+    return {"pages": layout, "page_count": len(layout), "source_page_count": len(reader.pages)}
+
+
+@app.put("/api/projects/{project_id}/pages")
+def update_pdf_pages(project_id: int, payload: dict):
+    project = get_project(project_id)
+    if not project:
+        raise HTTPException(404, "Projeto não encontrado.")
+    project_dir = WORKSPACE / f"project_{project_id}"
+    base_path = project_dir / "prova_editorial_base.pdf"
+    output_path = project_dir / "prova_editorial.pdf"
+    if not base_path.exists():
+        raise HTTPException(404, "Gere a prévia do PDF antes de editar as páginas.")
+    try:
+        reader = PdfReader(str(base_path))
+        pages = payload.get("pages")
+        if not isinstance(pages, list) or not pages or len(pages) > 500:
+            raise HTTPException(422, "O documento precisa ter entre 1 e 500 páginas.")
+        for item in pages:
+            if not isinstance(item, dict):
+                raise HTTPException(422, "Composição de página inválida.")
+            if item.get("blank"):
+                continue
+            source = item.get("source")
+            if not isinstance(source, int) or source < 0 or source >= len(reader.pages):
+                raise HTTPException(422, "Uma página selecionada não existe mais na versão-base.")
+        save_project_page_layout(project_id, pages)
+        _apply_page_layout(base_path, output_path, pages)
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(400, f"Não foi possível aplicar a composição: {error}")
+    return {"message": "Composição de páginas salva.", "page_count": len(pages)}
 
 
 @app.get("/api/projects/{project_id}/pdf")

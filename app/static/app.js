@@ -9,6 +9,9 @@ let structureCharacterCount = 0;
 let originalWorkingText = "";
 let activeProjectId = null;
 let activeProjectPreface = "";
+let previewPageLayout = [];
+let selectedPreviewPage = 0;
+let previewPdfDocument = null;
 const toast = (message) => {
   const el = $("#toast"); el.textContent = message; el.classList.add("show");
   window.clearTimeout(toast.timer);
@@ -99,12 +102,83 @@ async function generatePreview(event) {
   try {
     const data = await api("/api/projects/" + activeProjectId + "/generate", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(metadataPayload())});
     const url = data.download + "?t=" + Date.now();
-    $("#pdfPreview").src = url; $("#downloadPdf").href = data.download + "?download=1";
-    $("#previewStatus").textContent = "Prévia gerada. Confira as páginas e exporte quando estiver satisfeito.";
+    $("#downloadPdf").href = data.download + "?download=1";
+    $("#previewStatus").textContent = "Prévia gerada. Selecione páginas para reorganizar, duplicar, inserir ou excluir.";
     metadataDialog.close(); previewDialog.showModal();
+    await loadVisualPageEditor();
   } catch (error) { toast(error.message); }
   finally { button.disabled = false; button.textContent = "Gerar prévia"; }
 }
+function pageKey() { return "p-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); }
+async function loadVisualPageEditor() {
+  if (!window.pdfjsLib) { $("#selectedPageCanvas").innerHTML = "<p>Visualizador não carregado. Verifique sua conexão.</p>"; return; }
+  try {
+    const result = await api("/api/projects/" + activeProjectId + "/pages");
+    previewPageLayout = (result.pages || []).map(item => ({...item, key:pageKey()}));
+    selectedPreviewPage = Math.min(selectedPreviewPage, previewPageLayout.length - 1);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    previewPdfDocument = await pdfjsLib.getDocument({url:"/api/projects/" + activeProjectId + "/pdf?t=" + Date.now()}).promise;
+    renderVisualPageList(); await renderSelectedVisualPage();
+  } catch (error) { toast(error.message); $("#selectedPageCanvas").innerHTML = "<p>Não foi possível carregar as páginas.</p>"; }
+}
+function renderVisualPageList() {
+  $("#pageCountLabel").textContent = previewPageLayout.length + (previewPageLayout.length === 1 ? " página" : " páginas");
+  $("#pageThumbnailList").innerHTML = previewPageLayout.map((page,index) =>
+    '<article class="page-thumb ' + (index === selectedPreviewPage ? "selected" : "") + '" draggable="true" data-drag-index="' + index + '">' +
+    '<button type="button" class="page-thumb-select" data-select-page="' + index + '"><canvas id="page-thumb-canvas-' + index + '"></canvas><span class="page-thumb-number">' + (index+1) + '</span>' + (page.blank ? '<span class="blank-page-tag">EM BRANCO</span>' : '') + '</button>' +
+    '<div class="page-thumb-actions"><button type="button" data-page-action="up" data-index="' + index + '" ' + (index===0?'disabled':'') + '>↑</button><button type="button" data-page-action="down" data-index="' + index + '" ' + (index===previewPageLayout.length-1?'disabled':'') + '>↓</button><button type="button" data-page-action="duplicate" data-index="' + index + '">＋</button><button type="button" class="remove-page" data-page-action="delete" data-index="' + index + '">×</button></div></article>'
+  ).join("");
+  previewPageLayout.forEach((page,index) => renderPageCanvas(page,$("#page-thumb-canvas-" + index),0.23));
+  renderPageProperties();
+}
+async function renderPageCanvas(page,canvas,scale) {
+  if (!canvas) return;
+  const ctx=canvas.getContext("2d");
+  if (page.blank) { canvas.width=180; canvas.height=255; ctx.fillStyle="#fff"; ctx.fillRect(0,0,180,255); return; }
+  if (!previewPdfDocument) return;
+  try {
+    const pdfPage=await previewPdfDocument.getPage(page.source+1);
+    const viewport=pdfPage.getViewport({scale});
+    const ratio=window.devicePixelRatio||1;
+    canvas.width=Math.ceil(viewport.width*ratio); canvas.height=Math.ceil(viewport.height*ratio);
+    canvas.style.width=Math.ceil(viewport.width)+"px"; canvas.style.height=Math.ceil(viewport.height)+"px";
+    await pdfPage.render({canvasContext:ctx,viewport:pdfPage.getViewport({scale:scale*ratio})}).promise;
+  } catch(error) { ctx.fillStyle="#fff"; ctx.fillRect(0,0,canvas.width,canvas.height); }
+}
+async function renderSelectedVisualPage() {
+  const page=previewPageLayout[selectedPreviewPage]; if(!page) return;
+  $("#selectedPageLabel").textContent="Página "+(selectedPreviewPage+1)+" de "+previewPageLayout.length;
+  $("#selectedPageCanvas").innerHTML='<canvas id="selected-page-render"></canvas>';
+  await renderPageCanvas(page,$("#selected-page-render"),1.05); renderPageProperties();
+}
+function renderPageProperties() {
+  const page=previewPageLayout[selectedPreviewPage]; if(!page) return;
+  $("#pageProperties").innerHTML='<div class="page-property-number">PÁGINA '+(selectedPreviewPage+1)+'</div><p>'+(page.blank?"Página manual em branco.":"Página original "+(page.source+1)+" da composição.")+'</p><button type="button" class="secondary" id="propertyDuplicatePage">Duplicar página</button><button type="button" class="secondary" id="propertyInsertBlank">Inserir página em branco depois</button><button type="button" class="danger-button" id="propertyDeletePage">Excluir página</button><p class="field-hint">As ações alteram o PDF exportado. Para editar o texto, use “Editar texto do livro”.</p>';
+}
+async function saveVisualPageLayout() {
+  if(!previewPageLayout.length) return;
+  try {
+    await api("/api/projects/"+activeProjectId+"/pages",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({pages:previewPageLayout.map(({source,blank})=>({source,blank:Boolean(blank)}))})});
+    $("#previewStatus").textContent="Composição salva automaticamente · "+previewPageLayout.length+" páginas";
+    await loadVisualPageEditor();
+    $("#downloadPdf").href="/api/projects/"+activeProjectId+"/pdf?download=1&t="+Date.now();
+    toast("Composição das páginas atualizada.");
+  } catch(error) { toast(error.message); }
+}
+async function changeVisualPage(action,index) {
+  if(index<0||index>=previewPageLayout.length) return;
+  const page=previewPageLayout[index];
+  if(action==="up"&&index>0) { [previewPageLayout[index-1],previewPageLayout[index]]=[previewPageLayout[index],previewPageLayout[index-1]]; selectedPreviewPage=index-1; }
+  else if(action==="down"&&index<previewPageLayout.length-1) { [previewPageLayout[index+1],previewPageLayout[index]]=[previewPageLayout[index],previewPageLayout[index+1]]; selectedPreviewPage=index+1; }
+  else if(action==="duplicate") { previewPageLayout.splice(index+1,0,{...page,key:pageKey()}); selectedPreviewPage=index+1; }
+  else if(action==="delete") {
+    if(previewPageLayout.length===1) { toast("O documento precisa manter pelo menos uma página."); return; }
+    if(!window.confirm("Excluir a página "+(index+1)+" da composição do PDF?")) return;
+    previewPageLayout.splice(index,1); selectedPreviewPage=Math.min(index,previewPageLayout.length-1);
+  } else if(action==="blank") { previewPageLayout.splice(index+1,0,{blank:true,key:pageKey()}); selectedPreviewPage=index+1; }
+  renderVisualPageList(); await renderSelectedVisualPage(); await saveVisualPageLayout();
+}
+
 function showAnalysis(data, filename = "Texto importado", encoding = "", projectId = activeProjectId) {
   if (!data) return;
   $("#analysisContent").innerHTML =
@@ -275,6 +349,40 @@ $("#refreshBtn").addEventListener("click", loadProjects);
 $("#closeMetadataDialog").addEventListener("click", () => metadataDialog.close());
 $("#cancelMetadata").addEventListener("click", () => metadataDialog.close());
 $("#closePreview").addEventListener("click", () => previewDialog.close());
+$("#insertBlankPage").addEventListener("click", () => changeVisualPage("blank", selectedPreviewPage));
+$("#pageThumbnailList").addEventListener("click", async event => {
+  const action=event.target.closest("[data-page-action]");
+  if(action) { await changeVisualPage(action.dataset.pageAction,Number(action.dataset.index)); return; }
+  const select=event.target.closest("[data-select-page]");
+  if(select) { selectedPreviewPage=Number(select.dataset.selectPage); renderVisualPageList(); await renderSelectedVisualPage(); }
+});
+$("#pageThumbnailList").addEventListener("dragstart", event => {
+  const card=event.target.closest("[data-drag-index]");
+  if(!card) return;
+  event.dataTransfer.setData("text/plain",card.dataset.dragIndex);
+  event.dataTransfer.effectAllowed="move";
+});
+$("#pageThumbnailList").addEventListener("dragover", event => {
+  if(event.target.closest("[data-drag-index]")) { event.preventDefault(); event.dataTransfer.dropEffect="move"; }
+});
+$("#pageThumbnailList").addEventListener("drop", async event => {
+  const target=event.target.closest("[data-drag-index]");
+  if(!target) return;
+  event.preventDefault();
+  const from=Number(event.dataTransfer.getData("text/plain"));
+  const to=Number(target.dataset.dragIndex);
+  if(!Number.isInteger(from)||from===to||from<0||to<0) return;
+  const [moved]=previewPageLayout.splice(from,1);
+  previewPageLayout.splice(to,0,moved);
+  selectedPreviewPage=to;
+  renderVisualPageList(); await renderSelectedVisualPage(); await saveVisualPageLayout();
+});
+$("#pageProperties").addEventListener("click", async event => {
+  if(event.target.closest("#propertyDuplicatePage")) await changeVisualPage("duplicate",selectedPreviewPage);
+  if(event.target.closest("#propertyInsertBlank")) await changeVisualPage("blank",selectedPreviewPage);
+  if(event.target.closest("#propertyDeletePage")) await changeVisualPage("delete",selectedPreviewPage);
+});
+$("#editBookText").addEventListener("click", async () => { previewDialog.close(); await openStructureEditor(activeProjectId); });
 $("#backToMetadata").addEventListener("click", () => { previewDialog.close(); metadataDialog.showModal(); });
 $("#closeAnalysis").addEventListener("click", () => analysisDialog.close());
 $("#closeAnalysisAction").addEventListener("click", () => analysisDialog.close());

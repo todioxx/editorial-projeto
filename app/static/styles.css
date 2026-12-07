@@ -133,3 +133,53 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   .structure-reader-actions button{width:100%}
   #structureText{min-height:220px;font-size:13px}
 }
+
+
+/* Editorial Engine 0.6 — visual page editor */
+.visual-editor-dialog{width:min(1500px,calc(100% - 20px));height:min(96vh,1050px);max-width:none;padding:18px;overflow:hidden}
+.visual-editor-dialog[open]{display:flex;flex-direction:column}
+.visual-editor-dialog .preview-head{flex:0 0 auto}
+.visual-editor-toolbar{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.visual-editor-toolbar button{font-size:10px;padding:8px 11px}
+.visual-editor-spacer{flex:1}
+#pageCountLabel{font:10px var(--sans);color:var(--muted)}
+.visual-editor-workspace{display:grid;grid-template-columns:190px minmax(0,1fr) 210px;gap:14px;min-height:0;flex:1;padding:13px 0}
+.page-thumbnails,.page-properties{min-height:0;overflow:auto;background:#f4f2ed;border:1px solid var(--line);border-radius:5px;padding:10px}
+.panel-kicker{font:8px var(--sans);letter-spacing:1.2px;color:var(--muted);margin-bottom:12px}
+#pageThumbnailList{display:grid;gap:10px}
+.page-thumb{border:1px solid transparent;border-radius:4px;padding:5px;background:#ebe8e1}
+.page-thumb.selected{border-color:#8a8068;background:#e2ded3}
+.page-thumb-select{position:relative;display:flex;justify-content:center;align-items:center;width:100%;min-height:112px;background:#d9d6cf;border:0;padding:6px;cursor:pointer}
+.page-thumb-select canvas{display:block;max-width:100%;height:auto;box-shadow:0 1px 4px #0002}
+.page-thumb-number{position:absolute;left:5px;top:5px;background:#292821;color:#fff;border-radius:3px;padding:3px 5px;font:9px var(--sans)}
+.blank-page-tag{position:absolute;bottom:7px;background:#f0eee8;color:#5f5a50;padding:3px 5px;font:7px var(--sans);letter-spacing:.6px}
+.page-thumb-actions{display:flex;justify-content:space-between;gap:3px;padding-top:5px}
+.page-thumb-actions button{width:27px;height:24px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);cursor:pointer;font-size:12px}
+.page-thumb-actions button:disabled{opacity:.3;cursor:not-allowed}
+.page-thumb-actions .remove-page{color:#a34e40}
+.page-stage{min-width:0;min-height:0;display:flex;flex-direction:column;background:#e9e6df;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.page-stage-head{display:flex;justify-content:space-between;padding:9px 12px;background:#f4f2ed;border-bottom:1px solid var(--line);font:9px var(--sans);letter-spacing:.6px;color:var(--muted)}
+#selectedPageCanvas{display:flex;justify-content:center;align-items:flex-start;overflow:auto;min-height:0;flex:1;padding:18px}
+#selectedPageCanvas canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 3px 16px #0002}
+#selectedPageCanvas p{font:12px var(--sans);color:var(--muted)}
+#pageProperties>p{font:11px/1.55 var(--sans);color:var(--muted)}
+.page-property-number{font:12px var(--sans);font-weight:700;margin:6px 0 12px}
+#pageProperties button{display:block;width:100%;margin:8px 0;text-align:left;font-size:10px;padding:9px}
+.danger-button{border:1px solid #d9bdb6;background:#fff8f6;color:#9d4638;border-radius:4px;cursor:pointer}
+.visual-editor-dialog .dialog-actions{flex:0 0 auto;margin-top:0;padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:900px){
+ .visual-editor-workspace{grid-template-columns:135px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+ .page-properties{grid-column:1/-1;max-height:125px}
+ #pageProperties{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ #pageProperties>p{display:none}
+ #pageProperties button{width:auto;margin:3px}
+}
+@media(max-width:600px){
+ .visual-editor-dialog{width:calc(100% - 8px);height:98vh;padding:10px}
+ .visual-editor-workspace{grid-template-columns:98px minmax(0,1fr);gap:7px}
+ .page-thumbnails,.page-properties{padding:6px}
+ .page-thumb-select{min-height:85px}
+ .visual-editor-toolbar{flex-wrap:wrap}
+ .visual-editor-toolbar button{flex:1}
+ .visual-editor-spacer{display:none}
+}
