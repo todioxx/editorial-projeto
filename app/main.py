@@ -51,6 +51,16 @@ async def upload_text(project_id: int, file: UploadFile = File(...)):
     (project_dir / "source.txt").write_text(text, encoding="utf-8")
     return {"message": "Texto importado.", "characters": len(text)}
 
+def extract_txt_metadata(source_text: str) -> dict:
+    """Read simple Gutenberg-style metadata fields from the beginning of a TXT."""
+    metadata = {}
+    for line in source_text.splitlines()[:40]:
+        match = __import__("re").match(r"^\\s*(Title|Author|Language|Release Date)\\s*:\\s*(.*?)\\s*$", line, __import__("re").IGNORECASE)
+        if match:
+            metadata[match.group(1).lower()] = match.group(2)
+    return metadata
+
+
 @app.post("/api/projects/{project_id}/generate")
 def generate_pdf(project_id: int):
     project = get_project(project_id)
@@ -61,7 +71,11 @@ def generate_pdf(project_id: int):
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
     output = project_dir / "prova_editorial.pdf"
-    make_pdf(project["title"], project["author"], project["source_text"], output)
+    metadata = extract_txt_metadata(project["source_text"])
+    # Prefer the complete author metadata embedded in the TXT; use the form value as fallback.
+    author = metadata.get("author") or project["author"]
+    title = metadata.get("title") or project["title"]
+    make_pdf(title, author, project["source_text"], output)
     return {"message": "PDF gerado.", "download": f"/api/projects/{project_id}/pdf"}
 
 @app.get("/api/projects/{project_id}/pdf")
