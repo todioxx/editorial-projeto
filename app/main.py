@@ -12,12 +12,14 @@ from app.database import (
     clear_project_preface, get_project_sections, replace_project_sections,
     get_project_content, save_project_content,
     get_project_page_layout, save_project_page_layout,
+    get_project_page_element_edits, save_project_page_element_edits,
+    clear_project_page_element_edits,
 )
 from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorContentUpdate
 from app.services.pdf_engine import make_pdf
 
 ROOT = Path(__file__).resolve().parent
-app = FastAPI(title="Editorial Engine", version="0.7.0")
+app = FastAPI(title="Editorial Engine", version="0.8.0")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
@@ -33,7 +35,7 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "version": "0.7.0"}
+    return {"status": "ok", "version": "0.8.0"}
 
 
 @app.get("/api/projects")
@@ -235,6 +237,151 @@ def delete_project_endpoint(project_id: int):
     return {"message": "Projeto excluído."}
 
 
+
+
+EDITABLE_PDF_FONTS = {"helv", "hebo", "heit", "hebi", "tiro", "tibo", "tiit", "tibi", "cour", "cobo", "coit", "cobi"}
+EDITABLE_TEXT_ALIGNMENTS = {"left": fitz.TEXT_ALIGN_LEFT, "center": fitz.TEXT_ALIGN_CENTER, "right": fitz.TEXT_ALIGN_RIGHT}
+
+
+def _page_text_blocks(page) -> list[dict]:
+    """Extract editable text blocks and their geometry from a source PDF page."""
+    result = []
+    for block_index, block in enumerate(page.get_text("dict").get("blocks", [])):
+        if block.get("type") != 0:
+            continue
+        lines = block.get("lines", [])
+        text_lines = []
+        spans = []
+        for line in lines:
+            line_text = "".join(span.get("text", "") for span in line.get("spans", []))
+            if line_text:
+                text_lines.append(line_text)
+            spans.extend(line.get("spans", []))
+        text = "\n".join(text_lines).strip()
+        if not text or not spans:
+            continue
+        first = spans[0]
+        color_value = int(first.get("color", 0))
+        color = "#{:02x}{:02x}{:02x}".format(
+            (color_value >> 16) & 255, (color_value >> 8) & 255, color_value & 255
+        )
+        source_font = str(first.get("font", "")).lower()
+        font = "helv" if any(token in source_font for token in ("sans", "arial", "helvetica")) else "tiro"
+        bbox = [round(float(value), 2) for value in block["bbox"]]
+        centered = abs(((bbox[0] + bbox[2]) / 2) - (float(page.rect.width) / 2)) < 12
+        result.append({
+            "block_index": block_index,
+            "text": text,
+            "bbox": bbox,
+            "page_size": [float(page.rect.width), float(page.rect.height)],
+            "font_size": round(float(first.get("size", 11)), 1),
+            "font": font,
+            "color": color,
+            "align": "center" if centered else "left",
+        })
+    return result
+
+
+def _validated_element_edit(raw: dict, valid_blocks: dict[int, dict]) -> dict:
+    if not isinstance(raw, dict):
+        raise ValueError("Elemento de texto inválido.")
+    block_index = raw.get("block_index")
+    if not isinstance(block_index, int) or block_index not in valid_blocks:
+        raise ValueError("O bloco selecionado não existe mais nesta página. Atualize a prévia.")
+    text = raw.get("text", "")
+    if not isinstance(text, str) or len(text) > 12000:
+        raise ValueError("O texto do elemento deve ter até 12.000 caracteres.")
+    try:
+        font_size = float(raw.get("font_size", valid_blocks[block_index]["font_size"]))
+    except (TypeError, ValueError):
+        raise ValueError("Tamanho de fonte inválido.")
+    if not 5 <= font_size <= 48:
+        raise ValueError("O tamanho da fonte deve ficar entre 5 e 48 pontos.")
+    font = str(raw.get("font", "tiro"))
+    if font not in EDITABLE_PDF_FONTS:
+        raise ValueError("Família tipográfica não permitida.")
+    color = str(raw.get("color", "#24211d"))
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+        raise ValueError("Cor inválida. Use o formato hexadecimal #RRGGBB.")
+    align = str(raw.get("align", "left"))
+    if align not in EDITABLE_TEXT_ALIGNMENTS:
+        raise ValueError("Alinhamento inválido.")
+    bbox = raw.get("bbox", valid_blocks[block_index]["bbox"])
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        raise ValueError("Posição ou dimensões do bloco inválidas.")
+    try:
+        bbox = [float(value) for value in bbox]
+    except (TypeError, ValueError):
+        raise ValueError("Posição ou dimensões do bloco inválidas.")
+    page_width, page_height = valid_blocks[block_index]["page_size"]
+    if (bbox[0] < 0 or bbox[1] < 0 or bbox[2] > page_width or bbox[3] > page_height
+            or bbox[2] - bbox[0] < 15 or bbox[3] - bbox[1] < 8):
+        raise ValueError("O elemento precisa permanecer dentro da página e ter dimensões válidas.")
+    return {
+        "source_page": int(raw.get("source_page", 0)),
+        "block_index": block_index,
+        "bbox": [round(value, 2) for value in bbox],
+        "text": text,
+        "font_size": font_size,
+        "font": font,
+        "color": color.lower(),
+        "align": align,
+    }
+
+
+def _apply_page_element_edits(document, page_index: int, edits: list[dict]):
+    """Redact selected original text blocks and write their edited replacements."""
+    if not edits:
+        return
+    if page_index < 0 or page_index >= len(document):
+        raise ValueError("Página de origem não encontrada.")
+    page = document.load_page(page_index)
+    blocks = {item["block_index"]: item for item in _page_text_blocks(page)}
+    normalized = []
+    for edit in edits:
+        block_index = int(edit["block_index"])
+        if block_index not in blocks:
+            raise ValueError("Um bloco de texto não existe mais na página. Gere uma nova prévia.")
+        original_rect = fitz.Rect(blocks[block_index]["bbox"])
+        target_rect = fitz.Rect(edit.get("bbox", blocks[block_index]["bbox"]))
+        normalized.append((edit, original_rect, target_rect))
+    for _, original_rect, _ in normalized:
+        page.add_redact_annot(original_rect, fill=(1, 1, 1), cross_out=False)
+    page.apply_redactions(images=0, graphics=0)
+    for edit, _, rect in normalized:
+        if not edit["text"]:
+            continue
+        color = edit["color"].lstrip("#")
+        rgb = tuple(int(color[index:index + 2], 16) / 255 for index in (0, 2, 4))
+        spare = page.insert_textbox(
+            rect,
+            edit["text"],
+            fontname=edit["font"],
+            fontsize=float(edit["font_size"]),
+            color=rgb,
+            align=EDITABLE_TEXT_ALIGNMENTS[edit["align"]],
+            lineheight=1.15,
+        )
+        if spare < 0:
+            raise ValueError(
+                "O novo texto não cabe na área original. Reduza o texto ou o tamanho da fonte."
+            )
+
+
+def _apply_all_page_element_edits(document, edits: list[dict]):
+    grouped = {}
+    for edit in edits:
+        grouped.setdefault(int(edit["source_page"]), []).append(edit)
+    for page_index, page_edits in grouped.items():
+        _apply_page_element_edits(document, page_index, page_edits)
+
+
+def _write_edited_base_pdf(base_path: Path, output_path: Path, edits: list[dict]):
+    with fitz.open(base_path) as document:
+        _apply_all_page_element_edits(document, edits)
+        document.save(output_path, garbage=4, deflate=True)
+
+
 def _default_page_layout(page_count: int) -> list[dict]:
     return [{"source": index, "blank": False} for index in range(page_count)]
 
@@ -271,6 +418,8 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
         metadata.genre, metadata.edition_note, metadata.audience,
         metadata.organization, metadata.edition_date
     )
+    # A regenerated source PDF invalidates element coordinates from the previous proof.
+    clear_project_page_element_edits(project_id)
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
     base_output = project_dir / "prova_editorial_base.pdf"
@@ -344,6 +493,88 @@ def update_pdf_pages(project_id: int, payload: dict):
     return {"message": "Composição de páginas salva.", "page_count": len(pages)}
 
 
+
+@app.get("/api/projects/{project_id}/pages/{source_page}/elements")
+def get_page_text_elements(project_id: int, source_page: int):
+    project = get_project(project_id)
+    if not project:
+        raise HTTPException(404, "Projeto não encontrado.")
+    base_path = WORKSPACE / f"project_{project_id}" / "prova_editorial_base.pdf"
+    if not base_path.exists():
+        raise HTTPException(404, "Gere a prévia do PDF antes de editar os elementos.")
+    try:
+        with fitz.open(base_path) as document:
+            if source_page < 0 or source_page >= len(document):
+                raise HTTPException(404, "Página não encontrada.")
+            page = document.load_page(source_page)
+            elements = _page_text_blocks(page)
+            width, height = float(page.rect.width), float(page.rect.height)
+        saved = {
+            int(item["block_index"]): item
+            for item in get_project_page_element_edits(project_id)
+            if int(item.get("source_page", -1)) == source_page
+        }
+        for element in elements:
+            original_text = element["text"]
+            original_bbox = element["bbox"]
+            element.update(saved.get(element["block_index"], {}))
+            element["source_page"] = source_page
+            element["original_text"] = original_text
+            element["original_bbox"] = original_bbox
+        return {"source_page": source_page, "width": width, "height": height, "elements": elements}
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(500, f"Não foi possível identificar os textos da página: {error}")
+
+
+@app.put("/api/projects/{project_id}/pages/{source_page}/elements")
+def update_page_text_elements(project_id: int, source_page: int, payload: dict):
+    project = get_project(project_id)
+    if not project:
+        raise HTTPException(404, "Projeto não encontrado.")
+    base_path = WORKSPACE / f"project_{project_id}" / "prova_editorial_base.pdf"
+    if not base_path.exists():
+        raise HTTPException(404, "Gere a prévia do PDF antes de editar os elementos.")
+    submitted = payload.get("elements")
+    if not isinstance(submitted, list) or len(submitted) > 300:
+        raise HTTPException(422, "Lista de elementos inválida.")
+    try:
+        with fitz.open(base_path) as document:
+            if source_page < 0 or source_page >= len(document):
+                raise HTTPException(404, "Página não encontrada.")
+            valid_blocks = {item["block_index"]: item for item in _page_text_blocks(document.load_page(source_page))}
+            page_edits = []
+            for raw in submitted:
+                normalized = _validated_element_edit({**raw, "source_page": source_page}, valid_blocks)
+                page_edits.append(normalized)
+            # Validate geometry and fit before persisting anything.
+            _apply_page_element_edits(document, source_page, page_edits)
+        all_edits = get_project_page_element_edits(project_id)
+        by_key = {
+            (int(item.get("source_page", -1)), int(item.get("block_index", -1))): item
+            for item in all_edits
+        }
+        for item in page_edits:
+            by_key[(source_page, int(item["block_index"]))] = item
+        all_edits = list(by_key.values())
+        save_project_page_element_edits(project_id, all_edits)
+        project_dir = WORKSPACE / f"project_{project_id}"
+        edited_base = project_dir / "prova_editorial_editada.pdf"
+        output_path = project_dir / "prova_editorial.pdf"
+        _write_edited_base_pdf(base_path, edited_base, all_edits)
+        layout = get_project_page_layout(project_id) or _default_page_layout(len(PdfReader(str(base_path)).pages))
+        _apply_page_layout(edited_base, output_path, layout)
+        edited_base.unlink(missing_ok=True)
+        return {"message": "Elementos da página salvos.", "count": len(page_edits)}
+    except HTTPException:
+        raise
+    except ValueError as error:
+        raise HTTPException(422, str(error))
+    except Exception as error:
+        raise HTTPException(500, f"Não foi possível salvar os elementos: {error}")
+
+
 @app.get("/api/projects/{project_id}/pages/{page_index}/preview")
 def preview_pdf_page(
     project_id: int,
@@ -358,6 +589,12 @@ def preview_pdf_page(
         with fitz.open(base_path) as document:
             if page_index < 0 or page_index >= len(document):
                 raise HTTPException(404, "Página não encontrada.")
+            page = document.load_page(page_index)
+            edits = [
+                item for item in get_project_page_element_edits(project_id)
+                if int(item.get("source_page", -1)) == page_index
+            ]
+            _apply_page_element_edits(document, page_index, edits)
             page = document.load_page(page_index)
             pixmap = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
             image_bytes = pixmap.tobytes("png")

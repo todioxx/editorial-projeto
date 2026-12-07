@@ -60,9 +60,11 @@ Após importar ou substituir um TXT, o mapa estrutural fica vazio. O usuário ca
 As estatísticas do arquivo (palavras, caracteres e parágrafos) são contagens objetivas e não representam análise ou classificação editorial. Consulte [a documentação da estrutura manual](docs/ESTRUTURA_MANUAL.md) para detalhes.
 
 
-## Editor visual de páginas (versão 0.7)
+## Editor visual de páginas (versão 0.8)
 
-O editor possui miniaturas, visualização ampliada, seleção, reordenação, duplicação, exclusão e inserção de páginas em branco. A prévia das páginas é renderizada localmente pelo PyMuPDF no backend; PDF.js foi removido. As fontes da interface usam famílias instaladas no sistema, sem Google Fonts. Depois de instalar as dependências, a aplicação não precisa acessar a internet para abrir a interface, visualizar páginas ou gerar PDFs. Consulte [a documentação do editor visual](docs/EDITOR_VISUAL_DE_PAGINAS.md) e a [proposta do modelo de elementos editoriais](docs/MODELO_DE_ELEMENTOS_EDITORIAIS.md). A edição direta de elementos no canvas ainda é uma etapa futura.
+O editor mantém as operações de composição e passa a permitir selecionar blocos de texto na página ampliada. O painel lateral permite alterar conteúdo, família tipográfica (serifada, sem serifa ou monoespaçada), tamanho, cor, alinhamento e posição/dimensões em milímetros. As alterações são persistidas por projeto e aplicadas à prévia e ao PDF exportado. A edição preserva o TXT original e trabalha sobre uma camada aplicada ao PDF-base. Consulte [a documentação do editor visual](docs/EDITOR_VISUAL_DE_PAGINAS.md).
+
+**Limites desta primeira edição:** a seleção é feita por blocos de texto detectados no PDF; não é uma edição de cada caractere. A troca de texto usa a área do bloco original e exige que o novo conteúdo caiba nela. A família tipográfica usa fontes-base PDF (não substitui automaticamente EB Garamond por uma fonte incorporada). Alterações de geometria podem exigir ajustes de posição para evitar sobreposição. Ao gerar uma nova prévia a partir do conteúdo, as edições visuais anteriores são descartadas porque as coordenadas podem mudar.
 
 ## Leitor e editor do texto (versão 0.5)\n\nO leitor estrutural permite editar uma cópia de trabalho do TXT e cadastrar seções a partir da linha escolhida pelo usuário. O arquivo original é preservado separadamente. Quando o texto editado é salvo, o mapa estrutural anterior é limpo para evitar posições desatualizadas. Consulte [a documentação do leitor e editor](docs/LEITOR_E_EDITOR_DE_TEXTO.md).\n\n## Direção editorial
 

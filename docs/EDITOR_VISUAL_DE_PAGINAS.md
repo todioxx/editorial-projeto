@@ -1,43 +1,49 @@
-# Editor visual de páginas — versão 0.7
+# Editor visual de páginas — versão 0.8
 
-## Objetivo
+## Organização das páginas
 
-O editor oferece uma área de trabalho local para revisar e organizar a composição das páginas do PDF, sem depender de bibliotecas de visualização carregadas por CDN.
+O editor mantém as operações existentes:
 
-## Operações disponíveis
+- Selecionar páginas por miniaturas.
+- Reordenar, duplicar e excluir páginas.
+- Inserir páginas em branco.
+- Salvar a composição automaticamente.
+- Exportar o PDF com a sequência definida.
 
-- Selecionar uma página pela miniatura.
-- Reordenar por arrastar e soltar ou pelos controles de mover para cima/baixo.
-- Duplicar uma página.
-- Excluir uma página, mantendo ao menos uma no documento.
-- Inserir uma página manual em branco.
-- Abrir o editor do texto do livro.
-- Exportar o PDF com a composição alterada.
+## Seleção e edição de texto
 
-As alterações de composição são salvas automaticamente e aplicadas ao PDF exportado.
+Na página ampliada, os blocos de texto detectados são destacados ao passar o cursor. Clique em um bloco para selecioná-lo. O painel lateral oferece:
 
-## Pré-visualização local
+- Conteúdo textual.
+- Família tipográfica-base: serifada, sem serifa ou monoespaçada.
+- Tamanho em pontos.
+- Cor hexadecimal.
+- Alinhamento à esquerda, centralizado ou à direita.
+- Posição X/Y e largura/altura em milímetros.
 
-O backend utiliza PyMuPDF para abrir o PDF-base e renderizar cada página como PNG por meio da rota local:
+As alterações são salvas no banco SQLite por projeto e reaplicadas na prévia PNG e no PDF exportado. O TXT original não é alterado.
 
-`GET /api/projects/{project_id}/pages/{page_index}/preview?scale=1.0`
+## Como a edição é aplicada
 
-O navegador recebe uma imagem gerada pelo próprio servidor local. Não há download de PDF.js, worker externo ou requisição a CDN para exibir as páginas.
+O PDF-base permanece preservado. Para cada elemento alterado, o backend identifica o bloco de texto original, remove visualmente sua área e escreve o conteúdo atualizado na área definida. O PDF final é recomposto com a ordem de páginas salva pelo editor.
 
-A interface também deixou de importar fontes do Google Fonts. Ela utiliza famílias tipográficas disponíveis no sistema operacional, evitando requisições externas para renderizar a interface.
+As coordenadas são armazenadas em pontos no PDF; a interface apresenta os valores em milímetros.
 
-## Requisitos e funcionamento offline
+## Limitações conhecidas desta primeira versão
 
-A nova dependência é `PyMuPDF`, declarada em `requirements.txt`. A instalação inicial das dependências pode exigir internet, caso os pacotes ainda não estejam disponíveis no computador. Depois de instaladas, a interface, a pré-visualização e a geração do PDF funcionam localmente, sem conexão externa.
+- A unidade selecionável é um bloco de texto extraído do PDF, não cada caractere individual.
+- A seleção depende de os textos estarem presentes como texto no PDF. Texto convertido em imagem não é editável por este painel.
+- A substituição usa fontes-base PDF (serifada, sem serifa ou monoespaçada). Ela não preserva automaticamente todos os detalhes da fonte original incorporada, como EB Garamond, peso, itálico ou kerning.
+- O conteúdo novo precisa caber na caixa definida. Se não couber, o servidor rejeita a alteração para evitar texto cortado.
+- A remoção do texto original usa uma área branca. Em páginas com fundo colorido, textura ou elementos gráficos atrás do texto, a cobertura pode ficar visível.
+- Alterar posição ou dimensões pode criar sobreposição com outros elementos. O editor não faz reflow automático do restante da página.
+- Duplicatas de uma página de origem compartilham a mesma edição do bloco, pois ambas apontam para o mesmo conteúdo-base.
+- Gerar uma nova prévia a partir do TXT e dos metadados limpa as edições visuais anteriores, porque os índices e as coordenadas dos blocos podem mudar.
 
-## Preservação da composição
+## Persistência e integridade
 
-O gerador cria uma versão-base do PDF e mantém a composição visual separada. A tabela `project_page_layouts` guarda a sequência de páginas e suas referências à versão-base. Isso permite reordenar, duplicar ou remover páginas sem modificar o conteúdo-base gerado.
+A tabela `project_page_element_edits` guarda as alterações por projeto. O TXT original permanece intacto e a cópia de trabalho textual continua separada. Ao importar outro TXT, salvar mudanças no texto ou atualizar o mapa estrutural, as edições visuais são limpas para evitar aplicar coordenadas antigas a uma paginação diferente.
 
-Quando o texto ou a estrutura editorial muda, a composição de páginas é reiniciada para evitar que uma ordem antiga seja aplicada a um PDF cuja paginação mudou.
+## Próxima evolução recomendada
 
-## Edição de texto e próximos passos
-
-Nesta versão, o texto continua sendo editado no leitor de conteúdo do livro, acessível pelo botão **Editar texto do livro**. A edição direta sobre palavras ou caixas de texto no canvas ainda não está implementada.
-
-A próxima etapa deverá introduzir um modelo semântico de elementos editoriais — texto, título, imagem, linha, ornamento, cabeçalho e rodapé — ligado ao conteúdo do livro e aos modelos de página. Consulte [Modelo de elementos editoriais](MODELO_DE_ELEMENTOS_EDITORIAIS.md).
+A evolução estrutural deve migrar gradualmente os elementos especiais (folha de apresentação, ficha técnica, títulos de capítulos e parágrafos) para um modelo semântico editável antes da geração do PDF. Isso permitirá reflow de texto, fontes incorporadas, alinhamento preciso e estilos reutilizáveis sem depender da reconstrução de blocos já desenhados no PDF.
