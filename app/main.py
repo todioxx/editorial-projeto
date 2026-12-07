@@ -4,7 +4,7 @@ import shutil
 from fastapi import FastAPI, HTTPException, UploadFile, File, Query
 from fastapi.responses import HTMLResponse, FileResponse, Response
 from pypdf import PdfReader, PdfWriter
-import fitz
+import pymupdf as fitz
 from fastapi.staticfiles import StaticFiles
 from app.database import (
     init_db, list_projects, create_project, save_source,
