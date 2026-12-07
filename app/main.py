@@ -32,24 +32,11 @@ def health():
     return {"status": "ok", "version": "0.4.0"}
 
 
-def suggest_edition_note(source_text: str, preface: str = "") -> str:
-    """Provide neutral editorial wording; chapter structure is always manual."""
-    parts = ["Texto-base preparado para composição editorial."]
-    if preface.strip():
-        parts.append("Inclui prefácio preparado para esta edição.")
-    parts.append("Características como organização em capítulos, revisão, tradução e notas devem ser informadas após conferência editorial.")
-    return " ".join(parts)
-
-
 @app.get("/api/projects")
 def projects():
     items = list_projects()
     for item in items:
         item["has_source"] = bool(item.get("source_text", "").strip())
-        item["edition_note_suggestion"] = (
-            item.get("edition_note", "").strip()
-            or suggest_edition_note(item.get("source_text", ""), item.get("preface", ""))
-        )
         item.pop("source_text", None)
     return items
 
