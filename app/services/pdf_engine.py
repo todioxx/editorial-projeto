@@ -686,7 +686,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         note_preamble = note_data.get("preamble", "").strip()
         note_heading = "NOTAS"
         if note_preamble and len(note_preamble.splitlines()) == 1 and re.fullmatch(
-            r"(?i)NOTAS(?:\\s+(?:DO AUTOR|DO TRADUTOR|DO EDITOR|EXPLICATIVAS))?",
+            r"(?i)NOTAS(?:\s+(?:DO AUTOR|DO TRADUTOR|DO EDITOR|EXPLICATIVAS))?",
             note_preamble.strip(),
         ):
             note_heading = note_preamble.strip().upper()
@@ -712,7 +712,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
         )
         story.append(Paragraph(escape(note_heading), notes_heading_style))
         if note_preamble:
-            for preamble_paragraph in re.split(r"\\n\\s*\\n", note_preamble):
+            for preamble_paragraph in re.split(r"\n\s*\n", note_preamble):
                 if preamble_paragraph.strip():
                     story.append(Paragraph(clean_paragraph(preamble_paragraph), notes_body_style))
         rendered_note_ids: set[str] = set()
@@ -723,7 +723,7 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             rendered_note_ids.add(note_id)
             note_paragraphs = [
                 " ".join(line.strip() for line in block.splitlines() if line.strip())
-                for block in re.split(r"\\n\\s*\\n", note["text"])
+                for block in re.split(r"\n\s*\n", note["text"])
                 if block.strip()
             ]
             if not note_paragraphs:
