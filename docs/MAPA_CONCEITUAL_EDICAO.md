@@ -44,7 +44,7 @@ A Folha de apresentação utiliza os dados cadastrados na aba Ficha técnica:
 - Nome do autor;
 - Ano de publicação.
 
-Também utiliza o **Subtítulo**, informado na aba Livro, e as configurações editoriais existentes para os demais elementos visuais.
+Também utiliza o **Subtítulo**, informado na aba Livro, e o crédito **“Organização de [nome]”**, preenchido manualmente no campo Organização da aba Ficha técnica. O crédito aparece abaixo do ornamento inferior e antes do nome do selo editorial.
 
 Os dados bibliográficos são cadastrados uma única vez na aba Ficha técnica e reutilizados nesta página e na página seguinte.
 
@@ -82,7 +82,7 @@ Campos sem conteúdo podem ser omitidos na composição, exceto título e autor,
 | Gênero literário | Preenchimento/edição manual |
 | Esta edição | Sugestão automática editável, baseada apenas em dados detectáveis e etapas confirmadas |
 | Público-alvo | Preenchimento manual |
-| Organização | Configuração inicial editável |
+| Organização | Nome preenchido manualmente por edição; reutilizado na Folha de apresentação e na Folha de ficha técnica |
 | Data da edição | Data sugerida pelo sistema, editável |
 
 ### Regra de integridade editorial
@@ -113,3 +113,8 @@ A sugestão automática de “Esta edição” é um rascunho para revisão do u
 A primeira versão da ficha técnica passou a existir como terceira página do PDF. Nesta atualização, a interface foi reorganizada para conter apenas as abas Livro e Ficha técnica, com o subtítulo isolado na aba Livro e os dados bibliográficos concentrados na aba Ficha técnica. O ano de publicação também passou a aparecer como campo próprio na Folha de ficha técnica.
 
 A antiga informação de prefácio é preservada no armazenamento e no fluxo de geração para não apagar dados preexistentes, mas sua aba de edição foi retirada da janela INFORMAÇÕES DO LIVRO.
+
+
+## 10. Crédito de organização na Folha de apresentação
+
+O campo **Organização** da aba Ficha técnica é manual e específico de cada edição. Seu conteúdo é apresentado na Folha de apresentação no formato **“Organização de [nome]”**, abaixo do ornamento inferior. O mesmo nome também é exibido no campo ORGANIZAÇÃO da Folha de ficha técnica. O campo começa vazio; o nome do selo editorial continua sendo uma configuração separada.
