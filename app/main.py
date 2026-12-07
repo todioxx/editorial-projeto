@@ -19,6 +19,7 @@ from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorCont
 from app.services.pdf_engine import make_pdf
 from app.services.pdf_import import extract_pdf_text, PDFImportError
 from app.services.fee_format import parse_fee_text
+from app.services.fee_notes import extract_fee_notes
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Editorial Engine", version="1.4.0")
@@ -562,6 +563,7 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
     base_output = project_dir / "prova_editorial_base.pdf"
     output = project_dir / "prova_editorial.pdf"
     structure = get_project_sections(project_id)
+    note_report = extract_fee_notes(working_text)
     make_pdf(
         title, author, working_text, base_output,
         subtitle=metadata.subtitle, year=metadata.year, preface=metadata.preface,
@@ -583,7 +585,16 @@ def generate_pdf(project_id: int, metadata: BookMetadata):
         layout = _default_page_layout(len(base_reader.pages))
         save_project_page_layout(project_id, layout)
     _apply_page_layout(base_output, output, layout)
-    return {"message": "PDF gerado.", "download": f"/api/projects/{project_id}/pdf", "pages": len(layout)}
+    return {
+        "message": "PDF gerado.",
+        "download": f"/api/projects/{project_id}/pdf",
+        "pages": len(layout),
+        "notes": {
+            "count": len(note_report["notes"]),
+            "calls": sum(note_report["reference_counts"].values()),
+            "warnings": note_report["warnings"],
+        },
+    }
 
 
 
