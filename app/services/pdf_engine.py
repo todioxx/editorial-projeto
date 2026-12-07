@@ -11,6 +11,8 @@ from reportlab.platypus import (
     SimpleDocTemplate,
     Paragraph,
     PageBreak,
+    Spacer,
+    KeepTogether,
 )
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
@@ -120,7 +122,7 @@ def _draw_minimal_ornament(canvas, page_width: float, y: float, accent,
     canvas.restoreState()
 
 
-def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = "", preface: str = ""):
+def make_pdf(title: str, author: str, source_text: str, output_path: Path, subtitle: str = "", year: str = "", preface: str = "", genre: str = "", edition_note: str = "", audience: str = "", organization: str = "Projeto Editorial", edition_date: str = ""):
     """Generate a proof PDF with a configurable, typographic title page."""
     config = load_editorial_config()
     page = config["page"]
@@ -249,9 +251,39 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path, subti
             )
         canvas.restoreState()
 
-    # Page 1 is intentionally reserved for the future cover image.
-    # Page 2 contains the typographic title/presentation page.
+    # Page 1: cover placeholder. Page 2: presentation. Page 3: technical sheet.
     story = [PageBreak(), PageBreak()]
+
+    ficha_title_style = ParagraphStyle(
+        "TechnicalSheetTitle", parent=styles["Normal"], fontName=font,
+        fontSize=10, leading=14, alignment=TA_CENTER, textColor=accent,
+        spaceAfter=12 * mm
+    )
+    ficha_label_style = ParagraphStyle(
+        "TechnicalSheetLabel", parent=styles["Normal"], fontName=font,
+        fontSize=7.5, leading=9, textColor=accent, spaceBefore=0, spaceAfter=1.2 * mm
+    )
+    ficha_value_style = ParagraphStyle(
+        "TechnicalSheetValue", parent=styles["Normal"], fontName=font,
+        fontSize=10.5, leading=13, textColor=ink, spaceAfter=4.2 * mm
+    )
+    ficha_fields = [
+        ("TÍTULO", title),
+        ("AUTOR", author),
+        ("GÊNERO LITERÁRIO", genre),
+        ("ESTA EDIÇÃO", edition_note),
+        ("PÚBLICO", audience),
+        ("ORGANIZAÇÃO", organization),
+        ("DATA DA EDIÇÃO", edition_date or str(year).strip()),
+    ]
+    story.append(Paragraph("FICHA TÉCNICA", ficha_title_style))
+    for label, value in ficha_fields:
+        if value and value.strip():
+            story.append(KeepTogether([
+                Paragraph(label, ficha_label_style),
+                Paragraph(clean_paragraph(value), ficha_value_style),
+            ]))
+    story.append(PageBreak())
     preface_paragraphs = [
         paragraph.strip()
         for paragraph in re.split(r"\n\s*\n", preface)
