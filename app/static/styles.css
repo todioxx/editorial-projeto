@@ -219,3 +219,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .inline-text-tools button:first-child{background:#a74726;color:#fff}
 .inline-text-tools button:disabled{opacity:.6;cursor:wait}
 .page-stage-head span:last-child{color:var(--accent)}
+
+/* Editorial Engine 1.0 — text frame resizing and page flow */
+.inline-text-editor{box-sizing:border-box}
+.inline-text-input{box-sizing:border-box}
+.text-box-resize-handles{position:absolute;inset:0;pointer-events:none}
+.resize-handle{position:absolute;display:block;width:10px;height:10px;padding:0;border:1.5px solid #fff;background:#a74726;border-radius:2px;pointer-events:auto;touch-action:none;z-index:9}
+.resize-right{right:-5px;top:50%;transform:translateY(-50%);height:18px;cursor:ew-resize}
+.resize-bottom{bottom:-5px;left:50%;transform:translateX(-50%);width:18px;cursor:ns-resize}
+.resize-corner{right:-5px;bottom:-5px;cursor:nwse-resize}
+.inline-text-input{padding-right:12px;padding-bottom:12px}
