@@ -31,5 +31,28 @@
   </form></dialog>
   <dialog id="previewDialog" class="preview-dialog"><div class="preview-head"><div><span class="eyebrow">REVISÃO DA EDIÇÃO</span><h2>Pré-visualização do PDF</h2><p id="previewStatus">Confira a composição antes de exportar.</p></div><button type="button" class="close" id="closePreview" aria-label="Fechar">×</button></div><iframe id="pdfPreview" title="Pré-visualização do livro em PDF"></iframe><div class="dialog-actions"><button type="button" class="secondary" id="backToMetadata">Voltar às informações</button><span class="action-spacer"></span><a class="primary button-link" id="downloadPdf" href="#" download>Exportar PDF</a></div></dialog>
   <dialog id="analysisDialog"><div class="dialog-head"><span class="eyebrow">DIAGNÓSTICO DO TEXTO</span><button type="button" class="close" id="closeAnalysis" aria-label="Fechar">×</button></div><h2>Análise do arquivo</h2><div id="analysisContent"></div><div class="dialog-actions"><button type="button" class="primary" id="closeAnalysisAction">Entendi</button></div></dialog>
+  <dialog id="structureDialog" class="wide-dialog structure-dialog">
+    <div class="dialog-head"><span class="eyebrow">MAPA ESTRUTURAL DO LIVRO</span><button type="button" class="close" id="closeStructure" aria-label="Fechar">×</button></div>
+    <h2>Revisar capítulos e seções</h2>
+    <p class="dialog-description">Confira os títulos detectados, ajuste a classificação e corrija posições quando necessário. Os itens são salvos junto ao projeto.</p>
+    <div id="structureSummary" class="structure-summary"></div>
+    <div id="structureList" class="structure-list"></div>
+    <div class="structure-add">
+      <strong>Adicionar seção manualmente</strong>
+      <div class="structure-add-grid">
+        <label>Título<input id="newSectionTitle" maxlength="240" placeholder="Ex.: Capítulo V — A descoberta"></label>
+        <label>Tipo<select id="newSectionKind"><option value="chapter">Capítulo</option><option value="part">Parte</option><option value="introduction">Introdução</option><option value="preface">Prefácio</option><option value="afterword">Posfácio</option><option value="dedication">Dedicatória</option><option value="epigraph">Epígrafe</option><option value="summary">Sumário</option></select></label>
+        <label>Posição no texto (caracteres)<input id="newSectionPosition" type="number" min="0" step="1" placeholder="Ex.: 1250"></label>
+      </div>
+      <p class="field-hint">A posição é o número de caracteres desde o início do TXT. Use a posição inicial da linha que contém o título.</p>
+      <button type="button" class="secondary" id="addStructureSection">＋ Adicionar à estrutura</button>
+    </div>
+    <div class="dialog-actions structure-actions">
+      <button type="button" class="secondary" id="reanalyzeStructure">Reanalisar TXT</button>
+      <span class="action-spacer"></span>
+      <button type="button" class="secondary" id="cancelStructure">Fechar</button>
+      <button type="button" class="primary" id="saveStructure">Salvar estrutura</button>
+    </div>
+  </dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="/static/app.js"></script>
 </body></html>
