@@ -31,9 +31,11 @@ def test_fee_markers_are_removed_and_offsets_point_to_original_heading_lines():
     assert [item["kind"] for item in result.sections] == [
         "part", "chapter", "section_1"
     ]
+    assert result.sections[1]["title"] == "O começo"
     for section in result.sections:
         heading = result.text[section["start_offset"]:].splitlines()[0]
-        assert heading == section["title"]
+        if section["kind"] != "chapter" or "CAPÍTULO" not in heading:
+            assert heading == section["title"]
         assert section["origin"] == "fee"
         assert section["confirmed"] is True
     assert result.sections[0]["end_offset"] == result.sections[1]["start_offset"]
@@ -54,6 +56,7 @@ def test_fee_supports_nested_subsection_levels_and_special_sections():
         "chapter", "section_1", "section_2", "section_3",
         "introduction", "afterword",
     ]
+    assert result.sections[0]["title"] == "Capítulo I"
     assert result.warnings == []
 
 
@@ -65,22 +68,7 @@ def test_orphaned_fee_marker_returns_warning_without_fabricating_a_section():
     assert any("sem título" in warning for warning in result.warnings)
 
 
-
-def test_chapter_summary_title_removes_chapter_prefix_from_inline_heading():
-    source = (
-        VERSION_MARKER + "\n"
-        "[[FEE:CHAPTER]]\n"
-        "CAPÍTULO I — A chegada de Bentinho\n"
-        "Texto do capítulo.\n"
-    )
-    result = parse_fee_text(source)
-    chapter = result.sections[0]
-    assert chapter["title"] == "CAPÍTULO I — A chegada de Bentinho"
-    assert chapter["summary_title"] == "A chegada de Bentinho"
-    assert "CAPÍTULO I — A chegada de Bentinho" in result.text
-
-
-def test_chapter_summary_title_uses_following_line_when_chapter_label_is_separate():
+def test_chapter_name_on_next_line_becomes_saved_section_title():
     source = (
         VERSION_MARKER + "\n"
         "[[FEE:CHAPTER]]\n"
@@ -91,6 +79,67 @@ def test_chapter_summary_title_uses_following_line_when_chapter_label_is_separat
     )
     result = parse_fee_text(source)
     chapter = result.sections[0]
-    assert chapter["title"] == "CAPÍTULO II"
-    assert chapter["summary_title"] == "A chegada de Bentinho"
+    assert chapter["title"] == "A chegada de Bentinho"
     assert result.text.startswith("CAPÍTULO II\n\nA chegada de Bentinho")
+    assert result.text[chapter["start_offset"]:].startswith("CAPÍTULO II")
+
+
+def test_inline_chapter_title_becomes_saved_section_title():
+    source = (
+        VERSION_MARKER + "\n"
+        "[[FEE:CHAPTER]]\n"
+        "CAPÍTULO I — A chegada de Bentinho\n"
+        "Texto do capítulo.\n"
+    )
+    result = parse_fee_text(source)
+    assert result.sections[0]["title"] == "A chegada de Bentinho"
+
+
+def test_leading_title_author_and_source_summary_are_removed_from_composition_text():
+    source = (
+        VERSION_MARKER + "\n"
+        "A Arte da Guerra\n"
+        "Sun Tzu\n\n"
+        "SUMÁRIO\n"
+        "I — Planejando\n"
+        "II — Conduzindo a guerra\n\n"
+        "[[FEE:CHAPTER]]\n"
+        "CAPÍTULO I\n"
+        "Planejando\n"
+        "Texto do primeiro capítulo.\n\n"
+        "[[FEE:CHAPTER]]\n"
+        "CAPÍTULO II\n"
+        "Conduzindo a guerra\n"
+        "Texto do segundo capítulo.\n"
+    )
+    result = parse_fee_text(source)
+
+    assert result.text.startswith("CAPÍTULO I\nPlanejando")
+    assert "A Arte da Guerra" not in result.text
+    assert "Sun Tzu" not in result.text
+    assert "SUMÁRIO" not in result.text
+    assert "I — Planejando" not in result.text
+    assert [section["title"] for section in result.sections] == [
+        "Planejando", "Conduzindo a guerra"
+    ]
+    assert [section["start_offset"] for section in result.sections] == [
+        0, result.text.index("CAPÍTULO II")
+    ]
+    assert any("sumário original" in warning for warning in result.warnings)
+
+
+def test_leading_summary_is_not_removed_when_first_marked_section_is_front_matter():
+    source = (
+        VERSION_MARKER + "\n"
+        "Título e dados da obra\n"
+        "SUMÁRIO\n"
+        "I — Capítulo\n\n"
+        "[[FEE:DEDICATION]]\n"
+        "DEDICATÓRIA\n"
+        "Texto da dedicatória.\n"
+        "[[FEE:CHAPTER]]\n"
+        "CAPÍTULO I\n"
+        "Capítulo\n"
+    )
+    result = parse_fee_text(source)
+    assert result.text.startswith("Título e dados da obra\nSUMÁRIO")
