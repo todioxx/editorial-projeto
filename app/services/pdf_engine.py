@@ -10,7 +10,6 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
     SimpleDocTemplate,
     Paragraph,
-    Spacer,
     PageBreak,
 )
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -54,24 +53,70 @@ def register_fonts(config: dict) -> str:
 
 def clean_paragraph(text: str) -> str:
     """Escape user text before passing it to ReportLab's paragraph parser."""
-    return escape(text.strip()).replace("\n", "<br/>")
+    return escape(text.strip()).replace("\\n", "<br/>")
+
+
+def _draw_centered(canvas, text: str, y: float, font: str, size: float,
+                   color, page_width: float, char_space: float = 0):
+    if not text:
+        return
+    text_obj = canvas.beginText()
+    text_obj.setFont(font, size)
+    text_obj.setFillColor(color)
+    text_obj.setCharSpace(char_space)
+    width = pdfmetrics.stringWidth(text, font, size) + max(0, len(text) - 1) * char_space
+    text_obj.setTextOrigin((page_width - width) / 2, y)
+    text_obj.textLine(text)
+    canvas.drawText(text_obj)
+
+
+def _draw_minimal_ornament(canvas, page_width: float, y: float, accent,
+                           line_weight: float):
+    """Thin centered rule with a small diamond; no floral decoration."""
+    center = page_width / 2
+    half = 22 * mm
+    canvas.saveState()
+    canvas.setStrokeColor(accent)
+    canvas.setLineWidth(line_weight)
+    canvas.line(center - half, y, center - 2.2 * mm, y)
+    canvas.line(center + 2.2 * mm, y, center + half, y)
+    canvas.setFillColor(accent)
+    canvas.saveState()
+    path = canvas.beginPath()
+    path.moveTo(center, y + 1.6 * mm)
+    path.lineTo(center + 1.6 * mm, y)
+    path.lineTo(center, y - 1.6 * mm)
+    path.lineTo(center - 1.6 * mm, y)
+    path.close()
+    canvas.drawPath(path, fill=1, stroke=0)
+    canvas.restoreState()
+    canvas.restoreState()
 
 
 def make_pdf(title: str, author: str, source_text: str, output_path: Path):
-    """Generate the current proof PDF using config/editorial.json."""
+    """Generate a proof PDF with a configurable, typographic title page."""
     config = load_editorial_config()
     page = config["page"]
     margins = page["margins_mm"]
     typography = config["typography"]
     palette = config["colors"]
+    title_page = config.get("title_page", {})
+    layout = title_page.get("layout", {})
 
     font = register_fonts(config)
+    italic_font = (
+        "EditorialGaramond-Italic"
+        if "EditorialGaramond-Italic" in pdfmetrics.getRegisteredFontNames()
+        else font
+    )
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
+    page_width = page["width_mm"] * mm
+    page_height = page["height_mm"] * mm
     doc = SimpleDocTemplate(
         str(output_path),
-        pagesize=(page["width_mm"] * mm, page["height_mm"] * mm),
+        pagesize=(page_width, page_height),
         rightMargin=margins["outer"] * mm,
         leftMargin=margins["inner"] * mm,
         topMargin=margins["top"] * mm,
@@ -85,26 +130,6 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path):
     accent = colors.HexColor(palette["accent"])
     secondary = colors.HexColor(palette["secondary"])
 
-    title_style = ParagraphStyle(
-        "BookTitle",
-        parent=styles["Title"],
-        fontName=font,
-        fontSize=typography["title_size_pt"],
-        leading=typography["title_size_pt"] * 1.18,
-        alignment=TA_CENTER,
-        textColor=ink,
-        spaceAfter=8 * mm,
-    )
-    author_style = ParagraphStyle(
-        "BookAuthor",
-        parent=styles["Normal"],
-        fontName=font,
-        fontSize=typography["author_size_pt"],
-        leading=typography["author_size_pt"] * 1.3,
-        alignment=TA_CENTER,
-        textColor=secondary,
-        spaceAfter=15 * mm,
-    )
     chapter_style = ParagraphStyle(
         "Chapter",
         parent=styles["Heading1"],
@@ -130,28 +155,77 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path):
         allowWidows=0,
         allowOrphans=0,
     )
-    small_style = ParagraphStyle(
-        "Small",
-        parent=styles["Normal"],
-        fontName=font,
-        fontSize=typography["small_size_pt"],
-        leading=typography["small_size_pt"] * 1.25,
-        alignment=TA_CENTER,
-        textColor=secondary,
-    )
 
-    edition_label = config.get("edition_label", "EDIÇÃO DE TRABALHO")
-    story = [
-        Spacer(1, 28 * mm),
-        Paragraph(clean_paragraph(title), title_style),
-        Paragraph(clean_paragraph(author or ""), author_style),
-        Paragraph(clean_paragraph(edition_label), small_style),
-        PageBreak(),
-    ]
+    def draw_title_page(canvas, document):
+        canvas.saveState()
+        canvas.setFillColor(colors.HexColor(palette.get("paper", "#FFFFFF")))
+        canvas.rect(0, 0, page_width, page_height, fill=1, stroke=0)
 
+        def y_position(key, default):
+            fraction = float(layout.get(key, default))
+            return page_height * fraction
+
+        ornament = config.get("ornament", {})
+        if ornament.get("style", "minimal") != "none":
+            _draw_minimal_ornament(
+                canvas, page_width, y_position("ornament_top_y", 0.805),
+                accent, float(ornament.get("line_weight_pt", 0.5))
+            )
+
+        _draw_centered(
+            canvas, title, y_position("title_y", 0.715), font,
+            float(typography.get("title_size_pt", 24)), ink, page_width
+        )
+
+        subtitle = title_page.get("subtitle", "").strip()
+        if title_page.get("show_subtitle", True) and subtitle:
+            _draw_centered(
+                canvas, subtitle, y_position("subtitle_y", 0.665),
+                italic_font, float(title_page.get("subtitle_size_pt", 9)),
+                secondary, page_width
+            )
+
+        _draw_centered(
+            canvas, author.upper(), y_position("author_y", 0.625), font,
+            float(typography.get("author_size_pt", 10)), accent, page_width,
+            char_space=float(title_page.get("author_char_space", 2.2))
+        )
+
+        if ornament.get("style", "minimal") != "none":
+            _draw_minimal_ornament(
+                canvas, page_width, y_position("ornament_bottom_y", 0.575),
+                accent, float(ornament.get("line_weight_pt", 0.5))
+            )
+
+        organization = title_page.get("organization", "").strip()
+        if title_page.get("show_organization", True) and organization:
+            _draw_centered(
+                canvas, organization, y_position("organization_y", 0.535),
+                font, float(title_page.get("organization_size_pt", 9)),
+                ink, page_width
+            )
+
+        publisher = title_page.get("publisher", "").strip()
+        if title_page.get("show_publisher", True) and publisher:
+            _draw_centered(
+                canvas, publisher, y_position("publisher_y", 0.425),
+                font, float(title_page.get("publisher_size_pt", 8)),
+                accent, page_width,
+                char_space=float(title_page.get("publisher_char_space", 2.5))
+            )
+
+        year = str(title_page.get("year", "")).strip()
+        if title_page.get("show_year", True) and year:
+            _draw_centered(
+                canvas, year, y_position("year_y", 0.395), font,
+                float(title_page.get("year_size_pt", 9)), secondary, page_width
+            )
+        canvas.restoreState()
+
+    story = [PageBreak()]
     paragraphs = [
         paragraph.strip()
-        for paragraph in re.split(r"\n\s*\n", source_text)
+        for paragraph in re.split(r"\\n\\s*\\n", source_text)
         if paragraph.strip()
     ]
     for paragraph in paragraphs:
@@ -164,15 +238,13 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path):
         story.append(Paragraph("Nenhum texto foi importado.", body_style))
 
     def page_number(canvas, document):
+        if document.page == 1:
+            return
         canvas.saveState()
         canvas.setFont(font, typography["small_size_pt"])
         canvas.setFillColor(secondary)
-        canvas.drawCentredString(
-            doc.pagesize[0] / 2,
-            10 * mm,
-            str(document.page),
-        )
+        canvas.drawCentredString(page_width / 2, 10 * mm, str(document.page - 1))
         canvas.restoreState()
 
-    doc.build(story, onFirstPage=page_number, onLaterPages=page_number)
+    doc.build(story, onFirstPage=draw_title_page, onLaterPages=page_number)
     return output_path
