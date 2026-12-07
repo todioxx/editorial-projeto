@@ -222,7 +222,9 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path):
             )
         canvas.restoreState()
 
-    story = [PageBreak()]
+    # Page 1 is intentionally reserved for the future cover image.
+    # Page 2 contains the typographic title/presentation page.
+    story = [PageBreak(), PageBreak()]
     paragraphs = [
         paragraph.strip()
         for paragraph in re.split(r"\n\s*\n", source_text)
@@ -237,14 +239,25 @@ def make_pdf(title: str, author: str, source_text: str, output_path: Path):
     if not paragraphs:
         story.append(Paragraph("Nenhum texto foi importado.", body_style))
 
-    def page_number(canvas, document):
-        if document.page == 1:
+    def draw_page(canvas, document):
+        if document.page == 2:
+            draw_title_page(canvas, document)
             return
+        if document.page >= 3:
+            canvas.saveState()
+            canvas.setFont(font, typography["small_size_pt"])
+            canvas.setFillColor(secondary)
+            canvas.drawCentredString(
+                page_width / 2, 10 * mm, str(document.page - 2)
+            )
+            canvas.restoreState()
+
+    def blank_cover_page(canvas, document):
+        # Reserved for a cover image; intentionally blank until cover upload exists.
         canvas.saveState()
-        canvas.setFont(font, typography["small_size_pt"])
-        canvas.setFillColor(secondary)
-        canvas.drawCentredString(page_width / 2, 10 * mm, str(document.page - 1))
+        canvas.setFillColor(colors.HexColor(palette.get("paper", "#FFFFFF")))
+        canvas.rect(0, 0, page_width, page_height, fill=1, stroke=0)
         canvas.restoreState()
 
-    doc.build(story, onFirstPage=draw_title_page, onLaterPages=page_number)
+    doc.build(story, onFirstPage=blank_cover_page, onLaterPages=draw_page)
     return output_path
