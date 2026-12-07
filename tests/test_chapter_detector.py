@@ -31,6 +31,13 @@ class ChapterDetectorTests(unittest.TestCase):
         self.assertEqual(len(sections), 1)
         self.assertLess(sections[0]["confidence"], 0.8)
 
+    def test_detects_unnumbered_title_case_as_review_candidate(self):
+        source = "A casa abandonada\\n\\nTexto do capítulo."
+        sections = detect_sections(source)
+        self.assertEqual(len(sections), 1)
+        self.assertEqual(sections[0]["title"], "A casa abandonada")
+        self.assertLess(sections[0]["confidence"], 0.8)
+
     def test_ignores_ordinary_prose(self):
         source = "Este é um parágrafo comum.\n\nOutro parágrafo continua a narrativa."
         self.assertEqual(detect_sections(source), [])
