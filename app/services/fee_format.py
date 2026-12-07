@@ -7,10 +7,10 @@ from dataclasses import dataclass
 
 VERSION_MARKER = "[[FEE:VERSION:1]]"
 SECTION_MARKER = re.compile(
-    r"^\\s*\\[\\[FEE:(PART|CHAPTER|SECTION_1|SECTION_2|SECTION_3|INTRODUCTION|PREFACE|AFTERWORD|DEDICATION|EPIGRAPH)\\]\\]\\s*$"
+    r"^\s*\[\[FEE:(PART|CHAPTER|SECTION_1|SECTION_2|SECTION_3|INTRODUCTION|PREFACE|AFTERWORD|DEDICATION|EPIGRAPH)\]\]\s*$"
 )
 CHAPTER_PREFIX = re.compile(
-    r"^\\s*cap[ií]tulo\\s+(?:[ivxlcdm]+|\\d+)(?:\\s*º)?\\s*(?:[—–:.)-]\\s*)?(.*?)\\s*$",
+    r"^\s*cap[ií]tulo\s+(?:[ivxlcdm]+|\d+)(?:\s*º)?\s*(?:[—–:.)-]\s*)?(.*?)\s*$",
     re.IGNORECASE,
 )
 KIND_BY_MARKER = {
@@ -42,7 +42,7 @@ def _chapter_display_title(title: str, clean_text: str, start_offset: int) -> st
     if not match:
         return title.strip()
 
-    inline_title = match.group(1).strip(" \\t—–-:.)")
+    inline_title = match.group(1).strip(" \t—–-:.)")
     if inline_title:
         return inline_title
 
