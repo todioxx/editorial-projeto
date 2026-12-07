@@ -22,8 +22,8 @@ class EditableContentTests(unittest.TestCase):
 
     def test_editable_copy_does_not_overwrite_imported_source(self):
         project_id = database.create_project("Livro", "Autoria")
-        original = "CAPÍTULO I\\n\\nTexto original."
-        edited = "CAPÍTULO I\\n\\nTexto revisado."
+        original = "CAPÍTULO I\n\nTexto original."
+        edited = "CAPÍTULO I\n\nTexto revisado."
         database.save_source(project_id, original)
         project = database.get_project(project_id)
         self.assertEqual(database.get_project_content(project), original)
