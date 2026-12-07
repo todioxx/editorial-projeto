@@ -146,6 +146,7 @@ def save_source(project_id: int, text: str):
             "UPDATE projects SET source_text = ?, edited_text = NULL WHERE id = ?",
             (text, project_id)
         )
+        con.execute("DELETE FROM project_page_layouts WHERE project_id = ?", (project_id,))
         con.commit()
         if cur.rowcount == 0:
             raise ValueError("Projeto não encontrado.")
@@ -158,6 +159,7 @@ def save_project_content(project_id: int, text: str):
             "UPDATE projects SET edited_text = ? WHERE id = ?",
             (text, project_id),
         )
+        con.execute("DELETE FROM project_page_layouts WHERE project_id = ?", (project_id,))
         con.commit()
         if cur.rowcount == 0:
             raise ValueError("Projeto não encontrado.")
@@ -197,6 +199,7 @@ def replace_project_sections(project_id: int, sections: list[dict]) -> list[dict
         if not exists:
             raise ValueError("Projeto não encontrado.")
         con.execute("DELETE FROM project_sections WHERE project_id = ?", (project_id,))
+        con.execute("DELETE FROM project_page_layouts WHERE project_id = ?", (project_id,))
         for section in sections:
             con.execute(
                 """INSERT INTO project_sections
