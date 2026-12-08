@@ -84,3 +84,8 @@ O módulo **Importar PDF** extrai texto de PDFs digitais com PyMuPDF e pode reco
 O OCR utiliza Tesseract instalado no computador e o pacote Python `pytesseract`. O Tesseract é um programa externo: instalar as dependências Python não instala automaticamente o executável nem os dados de idioma. Para português, instale o idioma `por`; para outros idiomas, selecione o código correspondente na interface. Se o Tesseract não estiver instalado, a extração convencional continua funcionando e o sistema informa como habilitar o OCR.
 
 Limites atuais: PDF de até 50 MB e 500 páginas por operação. Páginas que permanecerem sem texto reconhecido são sinalizadas para revisão. A extração não remove automaticamente prefácios, notas, créditos ou conteúdo protegido que possa fazer parte da obra.
+
+
+## Exclusão manual de páginas de PDF
+
+A ferramenta **Excluir páginas de PDF** permite importar um PDF existente, visualizar miniaturas de todas as páginas e marcar manualmente uma ou várias páginas para remoção. A seleção aceita qualquer combinação de páginas, inclusive páginas não consecutivas. Ao confirmar, o Editorial Engine gera e baixa uma nova cópia sem as páginas marcadas; o arquivo original no computador não é alterado. Para evitar PDFs inválidos, pelo menos uma página precisa ser mantida. A ferramenta funciona localmente, sem serviço externo, e aceita arquivos de até 50 MB e 500 páginas.

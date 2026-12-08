@@ -1,7 +1,8 @@
 from pathlib import Path
 import re
 import shutil
-from fastapi import FastAPI, HTTPException, UploadFile, File, Query, Form
+import uuid
+from fastapi import FastAPI, HTTPException, UploadFile, File, Query, Form, Body
 from fastapi.responses import HTMLResponse, FileResponse, Response
 from pypdf import PdfReader, PdfWriter
 import pymupdf as fitz
@@ -276,6 +277,121 @@ def delete_project_endpoint(project_id: int):
         raise HTTPException(404, "Projeto não encontrado.")
     shutil.rmtree(WORKSPACE / f"project_{project_id}", ignore_errors=True)
     return {"message": "Projeto excluído."}
+
+
+
+
+PDF_TOOL_MAX_BYTES = 50 * 1024 * 1024
+PDF_TOOL_MAX_PAGES = 500
+PDF_TOOL_DIR = WORKSPACE / "pdf_tools"
+
+
+def _pdf_tool_path(token: str) -> Path:
+    try:
+        safe_token = str(uuid.UUID(token))
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(404, "Sessão de PDF não encontrada.")
+    path = PDF_TOOL_DIR / f"{safe_token}.pdf"
+    if not path.is_file():
+        raise HTTPException(404, "O PDF importado não está mais disponível. Importe-o novamente.")
+    return path
+
+
+@app.post("/api/pdf-tools/upload")
+async def upload_pdf_for_page_editing(file: UploadFile = File(...)):
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(400, "Selecione um arquivo PDF.")
+    raw = await file.read(PDF_TOOL_MAX_BYTES + 1)
+    if len(raw) > PDF_TOOL_MAX_BYTES:
+        raise HTTPException(413, "O PDF ultrapassa o limite de 50 MB.")
+    try:
+        with fitz.open(stream=raw, filetype="pdf") as document:
+            if document.needs_pass:
+                raise HTTPException(422, "Este PDF está protegido por senha. Remova a proteção antes de importar.")
+            page_count = len(document)
+            if page_count < 1:
+                raise HTTPException(422, "O PDF não contém páginas.")
+            if page_count > PDF_TOOL_MAX_PAGES:
+                raise HTTPException(422, "O limite desta ferramenta é de 500 páginas por arquivo.")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(422, "Não foi possível abrir este arquivo. Verifique se é um PDF válido.")
+    token = str(uuid.uuid4())
+    PDF_TOOL_DIR.mkdir(parents=True, exist_ok=True)
+    (PDF_TOOL_DIR / f"{token}.pdf").write_bytes(raw)
+    return {
+        "token": token,
+        "page_count": page_count,
+        "filename": Path(file.filename).name,
+        "message": "PDF carregado. Selecione as páginas que deseja excluir.",
+    }
+
+
+@app.get("/api/pdf-tools/{token}/pages/{page_index}/thumbnail")
+def pdf_page_thumbnail(token: str, page_index: int):
+    path = _pdf_tool_path(token)
+    try:
+        with fitz.open(path) as document:
+            if page_index < 0 or page_index >= len(document):
+                raise HTTPException(404, "Página não encontrada.")
+            page = document.load_page(page_index)
+            longest_side = max(float(page.rect.width), float(page.rect.height), 1.0)
+            scale = min(0.42, 240.0 / longest_side)
+            pixmap = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+            image_bytes = pixmap.tobytes("jpeg", jpg_quality=68)
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(422, f"Não foi possível visualizar a página: {error}")
+    return Response(content=image_bytes, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=300"})
+
+
+def remove_selected_pdf_pages(pdf_bytes: bytes, selected_pages: list[int]) -> tuple[bytes, int, int]:
+    if not isinstance(selected_pages, list) or not selected_pages:
+        raise ValueError("Marque pelo menos uma página para excluir.")
+    if any(type(index) is not int for index in selected_pages):
+        raise ValueError("A seleção de páginas é inválida.")
+    page_indexes = sorted(set(selected_pages), reverse=True)
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as document:
+        page_count = len(document)
+        if any(index < 0 or index >= page_count for index in page_indexes):
+            raise ValueError("Uma das páginas selecionadas não existe neste PDF.")
+        if len(page_indexes) >= page_count:
+            raise ValueError("O PDF precisa manter pelo menos uma página.")
+        for index in page_indexes:
+            document.delete_page(index)
+        output = document.tobytes(garbage=4, deflate=True)
+    return output, len(page_indexes), page_count - len(page_indexes)
+
+
+@app.post("/api/pdf-tools/{token}/delete-pages")
+def delete_pdf_pages(token: str, payload: dict = Body(...)):
+    path = _pdf_tool_path(token)
+    selected = payload.get("selected_pages") if isinstance(payload, dict) else None
+    try:
+        output, removed_count, remaining_count = remove_selected_pdf_pages(path.read_bytes(), selected)
+    except ValueError as error:
+        raise HTTPException(422, str(error))
+    except Exception as error:
+        raise HTTPException(422, f"Não foi possível remover as páginas: {error}")
+    path.unlink(missing_ok=True)
+    return Response(
+        content=output,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'attachment; filename="pdf-sem-paginas-selecionadas.pdf"',
+            "X-Removed-Pages": str(removed_count),
+            "X-Remaining-Pages": str(remaining_count),
+        },
+    )
+
+
+@app.delete("/api/pdf-tools/{token}")
+def discard_pdf_page_editing_session(token: str):
+    path = _pdf_tool_path(token)
+    path.unlink(missing_ok=True)
+    return {"message": "Arquivo temporário descartado."}
 
 
 
