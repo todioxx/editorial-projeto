@@ -311,6 +311,67 @@ def delete_pdf_pages(token: str, payload: dict = Body(...)):
     )
 
 
+@app.post("/api/pdf-tools/{token}/organize-pages")
+def organize_pdf_pages(token: str, payload: dict = Body(...)):
+    """Apply one page operation to the working copy; the uploaded PDF stays untouched."""
+    path = _pdf_tool_working_path(token)
+    action = payload.get("action") if isinstance(payload, dict) else None
+    try:
+        with fitz.open(path) as source:
+            count = len(source)
+            if action == "reorder":
+                order = payload.get("order")
+                if (not isinstance(order, list) or len(order) != count
+                        or any(type(index) is not int for index in order)
+                        or sorted(order) != list(range(count))):
+                    raise HTTPException(422, "A nova ordem das páginas é inválida.")
+                output = fitz.open()
+                for index in order:
+                    output.insert_pdf(source, from_page=index, to_page=index)
+            elif action in {"rotate", "duplicate", "blank"}:
+                index = payload.get("index")
+                if action != "blank" and (type(index) is not int or index < 0 or index >= count):
+                    raise HTTPException(422, "A página selecionada não existe.")
+                output = fitz.open()
+                if action == "rotate":
+                    for page_index in range(count):
+                        output.insert_pdf(source, from_page=page_index, to_page=page_index)
+                        if page_index == index:
+                            output[-1].set_rotation((output[-1].rotation + 90) % 360)
+                elif action == "duplicate":
+                    for page_index in range(count):
+                        output.insert_pdf(source, from_page=page_index, to_page=page_index)
+                        if page_index == index:
+                            output.insert_pdf(source, from_page=page_index, to_page=page_index)
+                else:
+                    for page_index in range(count):
+                        output.insert_pdf(source, from_page=page_index, to_page=page_index)
+                        if page_index == index:
+                            page = source[index]
+                            output.new_page(width=page.rect.width, height=page.rect.height)
+                    if index is None:
+                        page = source[-1]
+                        output.new_page(width=page.rect.width, height=page.rect.height)
+            else:
+                raise HTTPException(422, "Operação de página desconhecida.")
+            if len(output) < 1 or len(output) > PDF_TOOL_MAX_PAGES:
+                output.close()
+                raise HTTPException(422, "O documento precisa ter entre 1 e 500 páginas.")
+            result = output.tobytes(garbage=4, deflate=True)
+            output.close()
+        undo_paths = _pdf_tool_undo_paths(token)
+        undo_path = PDF_TOOL_DIR / f"{Path(token).name}.undo.{len(undo_paths) + 1}.pdf"
+        undo_path.write_bytes(path.read_bytes())
+        working_path = PDF_TOOL_DIR / f"{Path(token).name}.working.pdf"
+        working_path.write_bytes(result)
+        with fitz.open(stream=result, filetype="pdf") as updated:
+            return {"page_count": len(updated), "undo_available": True, "action": action}
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(422, f"Não foi possível organizar as páginas: {error}")
+
+
 @app.post("/api/pdf-tools/{token}/undo")
 def undo_pdf_page_deletion(token: str):
     _pdf_tool_path(token)
