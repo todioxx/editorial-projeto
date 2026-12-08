@@ -9,6 +9,8 @@
   const selectAllButton = $("#selectAllPdfPages");
   const clearButton = $("#clearPdfPageSelection");
   const deleteButton = $("#deleteSelectedPdfPages");
+  const undoButton = $("#undoPdfPageDeletion");
+  const exportButton = $("#saveAndDownloadPdf");
   const selectedCount = $("#pdfPageSelectionCount");
   const remainingCount = $("#pdfPageRemainingCount");
   let sessionToken = null;
@@ -16,6 +18,7 @@
   let selectedPages = new Set();
   let originalFilename = "documento.pdf";
   let busy = false;
+  let undoAvailable = false;
 
   function message(text, isError = false) {
     status.textContent = text;
@@ -26,11 +29,13 @@
     const count = selectedPages.size;
     selectedCount.textContent = count + (count === 1 ? " página selecionada" : " páginas selecionadas");
     remainingCount.textContent = pageCount
-      ? (pageCount - count) + (pageCount - count === 1 ? " página será mantida" : " páginas serão mantidas")
+      ? pageCount + (pageCount === 1 ? " página na prévia" : " páginas na prévia")
       : "";
-    deleteButton.disabled = busy || !sessionToken || count === 0 || count >= pageCount;
+    deleteButton.disabled = busy || !sessionToken || count === 0;
     selectAllButton.disabled = busy || !sessionToken || count === pageCount;
     clearButton.disabled = busy || !sessionToken || count === 0;
+    undoButton.disabled = busy || !sessionToken || !undoAvailable;
+    exportButton.disabled = busy || !sessionToken || pageCount === 0;
   }
 
   function renderPages() {
@@ -90,6 +95,9 @@
     selectAllButton.disabled = true;
     clearButton.disabled = true;
     deleteButton.disabled = true;
+    undoAvailable = false;
+    undoButton.disabled = true;
+    exportButton.disabled = true;
   }
 
   openButton?.addEventListener("click", () => {
@@ -165,20 +173,27 @@
   });
 
   deleteButton?.addEventListener("click", async () => {
-    if (!sessionToken || selectedPages.size === 0 || selectedPages.size >= pageCount) return;
+    if (!sessionToken || selectedPages.size === 0) {
+      message("Selecione ao menos uma página para excluir.", true);
+      return;
+    }
+    if (selectedPages.size >= pageCount) {
+      message("O PDF precisa manter pelo menos uma página.", true);
+      return;
+    }
     const pages = Array.from(selectedPages).sort((a,b) => a-b);
     const displayPages = pages.map(index => index + 1);
     const preview = displayPages.length > 12
       ? displayPages.slice(0, 12).join(", ") + " e mais " + (displayPages.length - 12)
       : displayPages.join(", ");
     if (!window.confirm("Excluir " + pages.length + (pages.length === 1 ? " página" : " páginas") +
-      " (" + preview + ")? O arquivo original será preservado e um novo PDF será baixado.")) return;
+      " (" + preview + ") desta prévia? Você poderá revisar e desfazer antes de baixar.")) return;
 
     busy = true;
     deleteButton.disabled = true;
     selectAllButton.disabled = true;
     clearButton.disabled = true;
-    message("Removendo as páginas selecionadas e preparando o novo PDF...");
+    message("Atualizando a prévia sem gerar um arquivo para download...");
     try {
       const response = await fetch("/api/pdf-tools/" + sessionToken + "/delete-pages", {
         method:"POST",
@@ -189,21 +204,67 @@
         const error = await response.json().catch(() => ({}));
         throw new Error(error.detail || "Não foi possível remover as páginas.");
       }
+      const data = await response.json();
+      pageCount = data.remaining_pages;
+      selectedPages.clear();
+      undoAvailable = true;
+      renderPages();
+      message(data.removed_pages + (data.removed_pages === 1 ? " página excluída da prévia. " : " páginas excluídas da prévia. ") +
+        "Você pode revisar, excluir outras páginas ou desfazer.");
+    } catch (error) {
+      message(error.message, true);
+    } finally {
+      busy = false;
+      updateSelectionSummary();
+    }
+  });
+
+  undoButton?.addEventListener("click", async () => {
+    if (!sessionToken || !undoAvailable) return;
+    busy = true;
+    updateSelectionSummary();
+    message("Desfazendo a última exclusão...");
+    try {
+      const response = await fetch("/api/pdf-tools/" + sessionToken + "/undo", {method:"POST"});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "Não foi possível desfazer a exclusão.");
+      pageCount = data.page_count;
+      undoAvailable = data.undo_available;
+      selectedPages.clear();
+      renderPages();
+      message("Última exclusão desfeita. A prévia foi atualizada.");
+    } catch (error) {
+      message(error.message, true);
+    } finally {
+      busy = false;
+      updateSelectionSummary();
+    }
+  });
+
+  exportButton?.addEventListener("click", async () => {
+    if (!sessionToken || pageCount < 1) {
+      message("Não é possível exportar sem páginas.", true);
+      return;
+    }
+    busy = true;
+    updateSelectionSummary();
+    message("Preparando o PDF final...");
+    try {
+      const response = await fetch("/api/pdf-tools/" + sessionToken + "/export");
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.detail || "Não foi possível exportar o PDF.");
+      }
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = originalFilename + "-sem-paginas.pdf";
+      anchor.download = originalFilename + "-organizado.pdf";
       document.body.append(anchor);
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
-      const removed = response.headers.get("X-Removed-Pages") || String(pages.length);
-      const remaining = response.headers.get("X-Remaining-Pages") || String(pageCount - pages.length);
-      sessionToken = null;
-      resetEditor();
-      message("Concluído: " + removed + (removed === "1" ? " página removida. " : " páginas removidas. ") +
-        "O novo PDF contém " + remaining + (remaining === "1" ? " página." : " páginas.") + " O original foi preservado.");
+      message("PDF final baixado com " + pageCount + (pageCount === 1 ? " página. " : " páginas. ") + "O original foi preservado.");
     } catch (error) {
       message(error.message, true);
     } finally {

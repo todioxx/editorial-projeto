@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import re
 import shutil
 import uuid
@@ -205,6 +206,18 @@ def _pdf_tool_path(token: str) -> Path:
     return path
 
 
+def _pdf_tool_working_path(token: str) -> Path:
+    """Return the current working copy, falling back to the untouched upload."""
+    original_path = _pdf_tool_path(token)
+    working_path = PDF_TOOL_DIR / f"{Path(token).name}.working.pdf"
+    return working_path if working_path.is_file() else original_path
+
+
+def _pdf_tool_undo_paths(token: str) -> list[Path]:
+    safe_token = Path(token).name
+    return sorted(PDF_TOOL_DIR.glob(f"{safe_token}.undo.*.pdf"), key=lambda path: int(path.stem.rsplit(".", 1)[-1]))
+
+
 @app.post("/api/pdf-tools/upload")
 async def upload_pdf_for_page_editing(file: UploadFile = File(...)):
     if not file.filename or not file.filename.lower().endswith(".pdf"):
@@ -238,7 +251,7 @@ async def upload_pdf_for_page_editing(file: UploadFile = File(...)):
 
 @app.get("/api/pdf-tools/{token}/pages/{page_index}/thumbnail")
 def pdf_page_thumbnail(token: str, page_index: int):
-    path = _pdf_tool_path(token)
+    path = _pdf_tool_working_path(token)
     try:
         with fitz.open(path) as document:
             if page_index < 0 or page_index >= len(document):
@@ -252,7 +265,7 @@ def pdf_page_thumbnail(token: str, page_index: int):
         raise
     except Exception as error:
         raise HTTPException(422, f"Não foi possível visualizar a página: {error}")
-    return Response(content=image_bytes, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=300"})
+    return Response(content=image_bytes, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 def remove_selected_pdf_pages(pdf_bytes: bytes, selected_pages: list[int]) -> tuple[bytes, int, int]:
@@ -275,7 +288,7 @@ def remove_selected_pdf_pages(pdf_bytes: bytes, selected_pages: list[int]) -> tu
 
 @app.post("/api/pdf-tools/{token}/delete-pages")
 def delete_pdf_pages(token: str, payload: dict = Body(...)):
-    path = _pdf_tool_path(token)
+    path = _pdf_tool_working_path(token)
     selected = payload.get("selected_pages") if isinstance(payload, dict) else None
     try:
         output, removed_count, remaining_count = remove_selected_pdf_pages(path.read_bytes(), selected)
@@ -283,22 +296,61 @@ def delete_pdf_pages(token: str, payload: dict = Body(...)):
         raise HTTPException(422, str(error))
     except Exception as error:
         raise HTTPException(422, f"Não foi possível remover as páginas: {error}")
-    path.unlink(missing_ok=True)
+    undo_paths = _pdf_tool_undo_paths(token)
+    undo_path = PDF_TOOL_DIR / f"{Path(token).name}.undo.{len(undo_paths) + 1}.pdf"
+    undo_path.write_bytes(path.read_bytes())
+    working_path = PDF_TOOL_DIR / f"{Path(token).name}.working.pdf"
+    working_path.write_bytes(output)
     return Response(
-        content=output,
-        media_type="application/pdf",
+        content=json.dumps({"removed_pages": removed_count, "remaining_pages": remaining_count}),
+        media_type="application/json",
         headers={
-            "Content-Disposition": 'attachment; filename="pdf-sem-paginas-selecionadas.pdf"',
             "X-Removed-Pages": str(removed_count),
             "X-Remaining-Pages": str(remaining_count),
         },
     )
 
 
+@app.post("/api/pdf-tools/{token}/undo")
+def undo_pdf_page_deletion(token: str):
+    _pdf_tool_path(token)
+    undo_paths = _pdf_tool_undo_paths(token)
+    if not undo_paths:
+        raise HTTPException(409, "Não há exclusões para desfazer.")
+    undo_path = undo_paths[-1]
+    working_path = PDF_TOOL_DIR / f"{Path(token).name}.working.pdf"
+    restored = undo_path.read_bytes()
+    undo_path.unlink()
+    original_path = PDF_TOOL_DIR / f"{Path(token).name}.pdf"
+    if restored == original_path.read_bytes():
+        working_path.unlink(missing_ok=True)
+    else:
+        working_path.write_bytes(restored)
+    with fitz.open(stream=restored, filetype="pdf") as document:
+        page_count = len(document)
+    return {"page_count": page_count, "undo_available": bool(_pdf_tool_undo_paths(token))}
+
+
+@app.get("/api/pdf-tools/{token}/export")
+def export_pdf_page_editing_session(token: str):
+    path = _pdf_tool_working_path(token)
+    try:
+        with fitz.open(path) as document:
+            if len(document) < 1:
+                raise HTTPException(422, "O PDF precisa manter pelo menos uma página.")
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(422, f"Não foi possível exportar o PDF: {error}")
+    return FileResponse(path, media_type="application/pdf", filename="pdf-organizado.pdf")
+
+
 @app.delete("/api/pdf-tools/{token}")
 def discard_pdf_page_editing_session(token: str):
     path = _pdf_tool_path(token)
     path.unlink(missing_ok=True)
+    for related_path in [PDF_TOOL_DIR / f"{Path(token).name}.working.pdf", *_pdf_tool_undo_paths(token)]:
+        related_path.unlink(missing_ok=True)
     return {"message": "Arquivo temporário descartado."}
 
 
