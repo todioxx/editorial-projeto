@@ -19,6 +19,7 @@
   let originalFilename = "documento.pdf";
   let busy = false;
   let undoAvailable = false;
+  let previewRevision = 0;
 
   function message(text, isError = false) {
     status.textContent = text;
@@ -52,7 +53,7 @@
       const image = document.createElement("img");
       image.loading = "lazy";
       image.alt = "Prévia da página " + (index + 1);
-      image.src = "/api/pdf-tools/" + sessionToken + "/pages/" + index + "/thumbnail";
+      image.src = "/api/pdf-tools/" + sessionToken + "/pages/" + index + "/thumbnail?revision=" + previewRevision;
       image.onerror = () => {
         image.removeAttribute("src");
         image.alt = "Prévia indisponível";
@@ -86,6 +87,7 @@
 
   function resetEditor() {
     pageCount = 0;
+    previewRevision = 0;
     selectedPages.clear();
     originalFilename = "documento.pdf";
     fileInput.value = "";
@@ -206,6 +208,7 @@
       }
       const data = await response.json();
       pageCount = data.remaining_pages;
+      previewRevision += 1;
       selectedPages.clear();
       undoAvailable = true;
       renderPages();
@@ -229,6 +232,7 @@
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.detail || "Não foi possível desfazer a exclusão.");
       pageCount = data.page_count;
+      previewRevision += 1;
       undoAvailable = data.undo_available;
       selectedPages.clear();
       renderPages();
