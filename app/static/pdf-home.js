@@ -1,1 +1,1 @@
-(()=>{const dialog=document.querySelector("#pdfPageEditorDialog");const open=()=>{if(dialog)dialog.showModal()};document.querySelector("#openPdfPageEditor")?.addEventListener("click",open);document.querySelector("#openPageTool")?.addEventListener("click",open)})();
+(()=>{const dialog=document.querySelector("#pdfPageEditorDialog");document.querySelector("#openPageTool")?.addEventListener("click",()=>{if(dialog)dialog.showModal()})})();
