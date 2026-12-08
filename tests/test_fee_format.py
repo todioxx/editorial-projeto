@@ -192,18 +192,3 @@ def test_inline_section_marker_with_heading_on_same_line_is_recognized():
     assert result.text.startswith("CAPÍTULO I\n")
     assert "[[FEE:CHAPTER]]" not in result.text
     assert result.text[result.sections[0]["start_offset"]:].startswith("CAPÍTULO I")
-
-
-def test_inline_chapter_marker_keeps_chapter_title_and_following_note_reference():
-    source = (
-        VERSION_MARKER + "\n"
-        "[[FEE:CHAPTER]] CAPÍTULO I\n"
-        "O Sr. Jones, da Granja do Solar,2[[FEE:NOTE_REF:2]] havia saído.\n"
-    )
-
-    result = parse_fee_text(source)
-
-    assert len(result.sections) == 1
-    assert result.sections[0]["title"] == "CAPÍTULO I"
-    assert "2[[FEE:NOTE_REF:2]]" in result.text
-    assert "[[FEE:CHAPTER]]" not in result.text

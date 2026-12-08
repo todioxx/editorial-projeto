@@ -126,3 +126,21 @@ def test_pdf_generation_cleanup_keeps_front_matter_before_dedication():
 
     assert cleaned == source
     assert adjusted[0]["start_offset"] == sections[0]["start_offset"]
+
+
+def test_body_keeps_notes_as_ordinary_paragraphs_in_their_original_position():
+    source = (
+        "A narrativa começa,² e continua normalmente.\n"
+        "\n"
+        "2. Esta é a explicação relacionada ao trecho da narrativa.\n"
+        "\n"
+        "A narrativa prossegue depois da nota.\n"
+    )
+
+    blocks = _build_body_blocks(source, {})
+
+    assert blocks == [
+        ("body", "A narrativa começa,² e continua normalmente.", None),
+        ("body", "2. Esta é a explicação relacionada ao trecho da narrativa.", None),
+        ("body", "A narrativa prossegue depois da nota.", None),
+    ]
