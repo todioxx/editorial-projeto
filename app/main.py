@@ -347,27 +347,32 @@ def pdf_page_thumbnail(token: str, page_index: int):
     return Response(content=image_bytes, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=300"})
 
 
+def remove_selected_pdf_pages(pdf_bytes: bytes, selected_pages: list[int]) -> tuple[bytes, int, int]:
+    if not isinstance(selected_pages, list) or not selected_pages:
+        raise ValueError("Marque pelo menos uma página para excluir.")
+    if any(type(index) is not int for index in selected_pages):
+        raise ValueError("A seleção de páginas é inválida.")
+    page_indexes = sorted(set(selected_pages), reverse=True)
+    with fitz.open(stream=pdf_bytes, filetype="pdf") as document:
+        page_count = len(document)
+        if any(index < 0 or index >= page_count for index in page_indexes):
+            raise ValueError("Uma das páginas selecionadas não existe neste PDF.")
+        if len(page_indexes) >= page_count:
+            raise ValueError("O PDF precisa manter pelo menos uma página.")
+        for index in page_indexes:
+            document.delete_page(index)
+        output = document.tobytes(garbage=4, deflate=True)
+    return output, len(page_indexes), page_count - len(page_indexes)
+
+
 @app.post("/api/pdf-tools/{token}/delete-pages")
 def delete_pdf_pages(token: str, payload: dict = Body(...)):
     path = _pdf_tool_path(token)
     selected = payload.get("selected_pages") if isinstance(payload, dict) else None
-    if not isinstance(selected, list) or not selected:
-        raise HTTPException(422, "Marque pelo menos uma página para excluir.")
-    if any(type(index) is not int for index in selected):
-        raise HTTPException(422, "A seleção de páginas é inválida.")
-    page_indexes = sorted(set(selected), reverse=True)
     try:
-        with fitz.open(path) as document:
-            page_count = len(document)
-            if any(index < 0 or index >= page_count for index in page_indexes):
-                raise HTTPException(422, "Uma das páginas selecionadas não existe neste PDF.")
-            if len(page_indexes) >= page_count:
-                raise HTTPException(422, "O PDF precisa manter pelo menos uma página.")
-            for index in page_indexes:
-                document.delete_page(index)
-            output = document.tobytes(garbage=4, deflate=True)
-    except HTTPException:
-        raise
+        output, removed_count, remaining_count = remove_selected_pdf_pages(path.read_bytes(), selected)
+    except ValueError as error:
+        raise HTTPException(422, str(error))
     except Exception as error:
         raise HTTPException(422, f"Não foi possível remover as páginas: {error}")
     path.unlink(missing_ok=True)
@@ -376,8 +381,8 @@ def delete_pdf_pages(token: str, payload: dict = Body(...)):
         media_type="application/pdf",
         headers={
             "Content-Disposition": 'attachment; filename="pdf-sem-paginas-selecionadas.pdf"',
-            "X-Removed-Pages": str(len(page_indexes)),
-            "X-Remaining-Pages": str(page_count - len(page_indexes)),
+            "X-Removed-Pages": str(removed_count),
+            "X-Remaining-Pages": str(remaining_count),
         },
     )
 
