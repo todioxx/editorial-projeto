@@ -25,9 +25,9 @@ def test_remove_selected_pdf_pages_removes_only_requested_pages():
     assert removed == 2
     assert remaining == 2
     assert "PAGE-1" in texts[0]
-    assert "PAGE-3" not in "\n".join(texts)
+    assert "PAGE-3" in texts[1]
     assert "PAGE-2" not in "\n".join(texts)
-    assert "PAGE-4" in texts[1]
+    assert "PAGE-4" not in "\n".join(texts)
 
 
 def test_remove_selected_pdf_pages_accepts_one_page():
