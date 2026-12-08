@@ -11,6 +11,7 @@
   const deleteButton = $("#deleteSelectedPdfPages");
   const undoButton = $("#undoPdfPageDeletion");
   const exportButton = $("#saveAndDownloadPdf");
+  const addBlankButton = $("#addBlankPdfPage");
   const selectedCount = $("#pdfPageSelectionCount");
   const remainingCount = $("#pdfPageRemainingCount");
   let sessionToken = null;
@@ -37,6 +38,7 @@
     clearButton.disabled = busy || !sessionToken || count === 0;
     undoButton.disabled = busy || !sessionToken || !undoAvailable;
     exportButton.disabled = busy || !sessionToken || pageCount === 0;
+    if (addBlankButton) addBlankButton.disabled = busy || !sessionToken || pageCount >= 500;
   }
 
   function renderPages() {
@@ -49,6 +51,8 @@
     for (let index = 0; index < pageCount; index++) {
       const tile = document.createElement("label");
       tile.className = "pdf-page-thumb" + (selectedPages.has(index) ? " selected" : "");
+      tile.draggable = true;
+      tile.dataset.pageIndex = String(index);
       tile.setAttribute("aria-checked", selectedPages.has(index) ? "true" : "false");
       const image = document.createElement("img");
       image.loading = "lazy";
@@ -68,7 +72,16 @@
       checkbox.checked = selectedPages.has(index);
       checkbox.dataset.pageIndex = String(index);
       checkbox.setAttribute("aria-label", "Excluir página " + (index + 1));
+      const actions = document.createElement("span");
+      actions.className = "pdf-page-actions";
+      for (const [action, label] of [["rotate", "Girar 90°"], ["duplicate", "Duplicar"]]) {
+        const button = document.createElement("button");
+        button.type = "button"; button.dataset.pageAction = action; button.dataset.pageIndex = String(index);
+        button.textContent = label; button.setAttribute("aria-label", label + " página " + (index + 1));
+        actions.append(button);
+      }
       footer.append(number, checkbox);
+      tile.append(actions);
       tile.append(image, footer);
       fragment.append(tile);
     }
@@ -100,6 +113,7 @@
     undoAvailable = false;
     undoButton.disabled = true;
     exportButton.disabled = true;
+    if (addBlankButton) addBlankButton.disabled = true;
   }
 
   openButton?.addEventListener("click", () => {
@@ -163,6 +177,73 @@
     tile?.setAttribute("aria-checked", checkbox.checked ? "true" : "false");
     updateSelectionSummary();
   });
+
+
+  async function organizePages(action, details = {}) {
+    if (!sessionToken || busy) return;
+    busy = true;
+    updateSelectionSummary();
+    message("Aplicando alteração às páginas...");
+    try {
+      const response = await fetch("/api/pdf-tools/" + sessionToken + "/organize-pages", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action, ...details})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.detail || "Não foi possível organizar as páginas.");
+      pageCount = data.page_count;
+      previewRevision += 1;
+      selectedPages.clear();
+      undoAvailable = true;
+      renderPages();
+      message(action === "reorder" ? "Ordem das páginas atualizada." :
+        action === "rotate" ? "Página girada 90°." :
+        action === "duplicate" ? "Página duplicada." : "Página em branco adicionada.");
+    } catch (error) { message(error.message, true); }
+    finally { busy = false; updateSelectionSummary(); }
+  }
+
+  grid?.addEventListener("click", event => {
+    const button = event.target.closest("button[data-page-action]");
+    if (!button) return;
+    event.preventDefault();
+    organizePages(button.dataset.pageAction, {index:Number(button.dataset.pageIndex)});
+  });
+
+  let draggedPage = null;
+  grid?.addEventListener("dragstart", event => {
+    const tile = event.target.closest(".pdf-page-thumb");
+    if (!tile || event.target.closest("button, input")) { event.preventDefault(); return; }
+    draggedPage = Number(tile.dataset.pageIndex);
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", String(draggedPage));
+    tile.classList.add("dragging");
+  });
+  grid?.addEventListener("dragover", event => {
+    if (draggedPage === null) return;
+    const tile = event.target.closest(".pdf-page-thumb");
+    if (!tile) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    grid.querySelectorAll(".drop-target").forEach(item => item.classList.remove("drop-target"));
+    tile.classList.add("drop-target");
+  });
+  grid?.addEventListener("drop", event => {
+    const tile = event.target.closest(".pdf-page-thumb");
+    if (!tile || draggedPage === null) return;
+    event.preventDefault();
+    const target = Number(tile.dataset.pageIndex);
+    const order = Array.from({length:pageCount}, (_, index) => index);
+    const [moved] = order.splice(draggedPage, 1);
+    order.splice(target, 0, moved);
+    draggedPage = null;
+    organizePages("reorder", {order});
+  });
+  grid?.addEventListener("dragend", () => {
+    draggedPage = null;
+    grid.querySelectorAll(".dragging,.drop-target").forEach(item => item.classList.remove("dragging","drop-target"));
+  });
+  addBlankButton?.addEventListener("click", () => organizePages("blank", {index:null}));
 
   selectAllButton?.addEventListener("click", () => {
     selectedPages = new Set(Array.from({length:pageCount}, (_, index) => index));
