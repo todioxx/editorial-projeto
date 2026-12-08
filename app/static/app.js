@@ -115,14 +115,8 @@ async function generatePreview(event) {
     const data = await api("/api/projects/" + activeProjectId + "/generate", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(metadataPayload())});
     const url = data.download + "?t=" + Date.now();
     $("#downloadPdf").href = data.download + "?download=1";
-    const noteSummary = data.notes
-      ? data.notes.count + " notas identificadas · " + data.notes.calls + " chamadas."
-      : "";
-    const noteWarnings = (data.notes && data.notes.warnings) || [];
     $("#previewStatus").textContent =
-      "Passe o mouse sobre um texto e clique para editá-lo diretamente na folha. Use o painel lateral para ajustar a aparência." +
-      (noteSummary ? " " + noteSummary : "") +
-      (noteWarnings.length ? " Atenção: " + noteWarnings.join(" ") : "");
+      "Passe o mouse sobre um texto e clique para editá-lo diretamente na folha. Use o painel lateral para ajustar a aparência.";
     metadataDialog.close(); previewDialog.showModal();
     await loadVisualPageEditor();
   } catch (error) { toast(error.message); }
