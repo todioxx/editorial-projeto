@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 import shutil
 import uuid
-from fastapi import FastAPI, HTTPException, UploadFile, File, Query, Form, Body
+from fastapi import FastAPI, HTTPException, UploadFile, File, Query, Body
 from fastapi.responses import HTMLResponse, FileResponse, Response
 from pypdf import PdfReader, PdfWriter
 import pymupdf as fitz
@@ -18,8 +18,6 @@ from app.database import (
 )
 from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorContentUpdate
 from app.services.pdf_engine import make_pdf
-from app.services.pdf_import import extract_pdf_text, PDFImportError
-from app.services.fee_format import parse_fee_text
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Editorial Engine", version="1.4.0")
@@ -56,87 +54,6 @@ def new_project(payload: ProjectCreate):
     project_dir = WORKSPACE / f"project_{project_id}"
     project_dir.mkdir(parents=True, exist_ok=True)
     return {"id": project_id, "title": payload.title, "author": payload.author}
-
-
-@app.post("/api/projects/{project_id}/upload")
-async def upload_text(project_id: int, file: UploadFile = File(...)):
-    project = get_project(project_id)
-    if not project:
-        raise HTTPException(404, "Projeto não encontrado.")
-    if not file.filename.lower().endswith(".txt"):
-        raise HTTPException(400, "Importe arquivos .txt.")
-    raw = await file.read()
-    if len(raw) > 5 * 1024 * 1024:
-        raise HTTPException(413, "Arquivo maior que 5 MB.")
-    try:
-        source_text = raw.decode("utf-8-sig")
-        encoding = "UTF-8"
-    except UnicodeDecodeError:
-        source_text = raw.decode("cp1252", errors="replace")
-        encoding = "Windows-1252 (recuperação automática)"
-    fee_result = parse_fee_text(source_text)
-    imported_text = fee_result.text if fee_result.detected else source_text
-    imported_sections = fee_result.sections if fee_result.detected else []
-    save_source(project_id, imported_text)
-    # FEE supplies explicit positions; ordinary TXT keeps the manual workflow.
-    replace_project_sections(project_id, imported_sections)
-    project_dir = WORKSPACE / f"project_{project_id}"
-    project_dir.mkdir(parents=True, exist_ok=True)
-    (project_dir / "source.txt").write_text(imported_text, encoding="utf-8")
-    return {
-        "message": "TXT estruturado importado." if fee_result.detected else "Texto importado.",
-        "characters": len(imported_text),
-        "encoding": encoding,
-        "fee_imported": fee_result.detected,
-        "structure_count": len(imported_sections),
-        "structure_warnings": fee_result.warnings,
-        "analysis": analyze_text_content(imported_text, imported_sections),
-    }
-
-
-
-@app.post("/api/pdf-import/extract")
-async def extract_pdf_import(
-    file: UploadFile = File(...),
-    use_ocr: bool = Form(default=True),
-    language: str = Form(default="por"),
-):
-    if not file.filename or not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(400, "Selecione um arquivo PDF.")
-    allowed_languages = {"por", "eng", "spa", "fra", "deu", "ita"}
-    if language not in allowed_languages:
-        raise HTTPException(422, "Idioma de OCR não permitido.")
-    raw = await file.read(50 * 1024 * 1024 + 1)
-    try:
-        return extract_pdf_text(raw, use_ocr=use_ocr, language=language)
-    except PDFImportError as error:
-        raise HTTPException(422, str(error))
-    except Exception as error:
-        raise HTTPException(500, f"Falha ao extrair o PDF: {error}")
-
-
-def analyze_text_content(source_text: str, sections: list[dict] | None = None) -> dict:
-    """Return objective text statistics and counts for the current structural map."""
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", source_text) if p.strip()]
-    lines = [line.strip() for line in source_text.splitlines() if line.strip()]
-    registered = sections or []
-    fee_count = sum(1 for item in registered if item.get("origin") == "fee")
-    return {
-        "characters": len(source_text),
-        "words": len(re.findall(r"\b[\wÀ-ÿ'-]+\b", source_text)),
-        "paragraphs": len(paragraphs),
-        "nonempty_lines": len(lines),
-        "chapters": sum(1 for item in registered if item.get("kind") == "chapter"),
-        "section_count": len(registered),
-        "fee_sections": fee_count,
-        "manual_sections": len(registered) - fee_count,
-        "has_text": bool(source_text.strip()),
-        "notice": (
-            "Estrutura importada pelo FEE; confira títulos e hierarquia no mapa estrutural."
-            if fee_count else
-            "Este TXT não contém marcações FEE. Cadastre as divisões manualmente ou importe um TXT estruturado."
-        ),
-    }
 
 
 @app.get("/api/projects/{project_id}/content")
@@ -217,15 +134,6 @@ def update_project_structure(project_id: int, payload: StructureUpdate):
         section["origin"] = "manual"
     saved = replace_project_sections(project_id, sections)
     return {"sections": saved, "message": "Estrutura editorial salva."}
-
-
-@app.get("/api/projects/{project_id}/analysis")
-def project_analysis(project_id: int):
-    project = get_project(project_id)
-    if not project:
-        raise HTTPException(404, "Projeto não encontrado.")
-    sections = get_project_sections(project_id)
-    return analyze_text_content(get_project_content(project), sections)
 
 
 @app.put("/api/projects/{project_id}/metadata")
