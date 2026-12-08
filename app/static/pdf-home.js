@@ -1,0 +1,1 @@
+(()=>{const dialog=document.querySelector("#pdfPageEditorDialog");document.querySelector("#openPageTool")?.addEventListener("click",()=>{if(dialog)dialog.showModal()})})();

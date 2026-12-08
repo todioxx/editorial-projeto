@@ -1,106 +1,21 @@
 <!doctype html>
-<html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#292821"><title>Editorial Engine</title><link rel="stylesheet" href="/static/styles.css"><link rel="stylesheet" href="/static/pdf-import.css"></head>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#20211f"><meta name="description" content="Editorial Engine — edição e organização local de documentos PDF."><title>Editorial Engine · PDF Studio</title><link rel="stylesheet" href="/static/pdf-home.css"><link rel="stylesheet" href="/static/pdf-editor.css"></head>
 <body>
-  <aside class="sidebar"><div class="brand-mark">E</div><div class="brand"><strong>EDITORIAL</strong><span>ENGINE · 1.2</span></div>
-    <nav aria-label="Navegação principal"><a class="active" href="#studio"><span>▦</span> Estúdio</a><a href="#projects"><span>▤</span> Projetos</a><a href="#workflow"><span>◈</span> Produção</a></nav>
-    <div class="sidebar-bottom"><span class="status-dot"></span> Ambiente local</div>
-  </aside>
-  <main class="main" id="studio">
-    <header class="topbar"><div><span class="eyebrow">AMBIENTE DE PRODUÇÃO</span><h1>Estúdio editorial</h1></div><div class="top-pill"><span class="status-dot"></span> Sistema operacional</div></header>
-    <section class="welcome"><div><span class="eyebrow light">PUBLICAÇÃO DIGITAL · A5</span><h2>Uma obra.<br><em>Uma identidade.</em></h2><p>Organize o conteúdo, confira a estrutura e transforme textos em edições cuidadosamente diagramadas.</p><div class="welcome-actions"><button class="primary" id="newProjectBtn">＋ Novo projeto</button><button class="secondary" id="openPdfImporter">⇧ Importar PDF</button><button class="secondary" id="openPdfPageEditor">▤ Excluir páginas de PDF</button></div></div><div class="book-art" aria-label="Representação de um livro"><div class="book-cover"><div class="cover-rule"></div><span class="cover-small">COLEÇÃO EDITORIAL</span><div class="cover-title">A arte<br>de editar</div><div class="cover-ornament">✳</div><div class="cover-author">EDITORIAL ENGINE</div></div></div></section>
-    <section class="metrics" aria-label="Configurações padrão"><article><span>FORMATO PADRÃO</span><strong>A5</strong><small>148 × 210 mm</small></article><article><span>TIPOGRAFIA</span><strong>EB Garamond</strong><small>Família principal · fallback seguro</small></article><article><span>ARMAZENAMENTO</span><strong>Local</strong><small>Projetos e arquivos no computador</small></article></section>
-    <section class="projects" id="projects"><div class="section-heading"><div><span class="eyebrow">BIBLIOTECA</span><h2>Seus projetos</h2><p class="section-note">Abra uma edição para continuar de onde parou.</p></div><button class="secondary" id="refreshBtn">Atualizar</button></div><div id="projectList" class="project-list" aria-live="polite"><div class="empty">Carregando projetos...</div></div></section>
-    <section class="workflow" id="workflow"><span class="eyebrow">FLUXO DE TRABALHO</span><div class="steps"><div><b>01</b><strong>Importar</strong><small>Texto original</small></div><div><b>02</b><strong>Organizar</strong><small>Cadastro manual da estrutura</small></div><div><b>03</b><strong>Configurar</strong><small>Dados da edição</small></div><div><b>04</b><strong>Revisar e exportar</strong><small>Prévia e PDF final</small></div></div></section>
-    <footer>EDITORIAL ENGINE <span>VERSÃO 1.2.0 · EXECUÇÃO LOCAL</span></footer>
-  </main>
-  <dialog id="projectDialog"><form id="projectForm"><div class="dialog-head"><span class="eyebrow">NOVO PROJETO</span><button type="button" class="close" id="closeDialog" aria-label="Fechar">×</button></div><h2>Criar uma edição</h2><p class="dialog-description">Comece identificando a obra. Você poderá completar os dados bibliográficos depois.</p><label>Título da obra<input id="titleInput" required maxlength="180" placeholder="Ex.: Dom Casmurro"></label><label>Autor <small>Opcional</small><input id="authorInput" maxlength="180" placeholder="Ex.: Machado de Assis"></label><div class="dialog-actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button class="primary" type="submit">Criar projeto</button></div></form></dialog>
-  <dialog id="metadataDialog" class="wide-dialog"><form id="metadataForm"><div class="dialog-head"><span class="eyebrow">INFORMAÇÕES DO LIVRO</span><button type="button" class="close" id="closeMetadataDialog" aria-label="Fechar">×</button></div><h2>Dados da edição</h2>
-    <div class="editor-tabs" role="tablist" aria-label="Seções da edição"><button type="button" class="editor-tab active" data-tab="book" role="tab" aria-selected="true">Livro</button><button type="button" class="editor-tab" data-tab="technical" role="tab" aria-selected="false">Ficha técnica</button></div>
-    <section class="editor-panel active" id="bookPanel" role="tabpanel"><p class="dialog-description">O subtítulo é utilizado na Folha de apresentação. Os demais dados bibliográficos ficam na aba Ficha técnica.</p><label>Subtítulo <small>Opcional</small><input id="metadataSubtitle" maxlength="240" placeholder="Subtítulo da edição"></label></section>
-    <section class="editor-panel" id="technicalPanel" role="tabpanel" hidden><p class="dialog-description">Os dados serão compartilhados pela Folha de apresentação (página 2) e pela Folha de ficha técnica (página 3). Campos opcionais vazios não aparecem no PDF.</p>
-      <div class="metadata-grid"><label>Título do livro <span class="required-mark">*</span><input id="metadataTitle" maxlength="180" placeholder="Ex.: Dom Casmurro"></label><label>Nome do autor <small>Opcional</small><input id="metadataAuthor" maxlength="180" placeholder="Ex.: Machado de Assis"></label><label>Ano de publicação <small>Opcional</small><input id="metadataYear" maxlength="20" placeholder="Ex.: 1899"></label><label>Gênero literário <small>Confirme ou edite</small><input id="metadataGenre" maxlength="240" placeholder="Ex.: Romance · Realismo"></label><label class="full-field">Esta edição <small>Preenchimento manual</small><textarea id="metadataEditionNote" rows="4" maxlength="4000" placeholder="Resumo dos procedimentos e características desta edição..."></textarea></label><label class="full-field">Público <small>Preenchimento manual</small><input id="metadataAudience" maxlength="500" placeholder="Ex.: Estudantes e leitores de literatura clássica"></label><label>Organização de <small>Opcional</small><input id="metadataOrganization" maxlength="180" placeholder="Nome do responsável"></label><label>Data da edição <small>Opcional</small><input id="metadataEditionDate" maxlength="40" placeholder="Ex.: 6 de dezembro de 2026"></label></div>
-      <p class="field-hint">Título é o único dado obrigatório para salvar. O autor pode permanecer em branco quando não for conhecido.</p>
-      <div id="legacyPrefaceNotice" class="analysis-note" hidden>
-        <strong>Prefácio armazenado neste projeto</strong>
-        <p>Há um texto de prefácio antigo que continuará aparecendo na página 4 até ser removido.</p>
-        <button type="button" class="secondary" id="clearLegacyPreface">Remover prefácio armazenado</button>
-      </div>
-    </section>
-    <div class="dialog-actions editor-actions"><button type="button" class="secondary" id="cancelMetadata">Fechar</button><span class="action-spacer"></span><button type="button" class="secondary" id="saveMetadataBtn">Salvar informações</button><button class="primary" type="submit">Gerar prévia</button></div>
-  </form></dialog>
-  <dialog id="previewDialog" class="preview-dialog visual-editor-dialog">
-    <div class="preview-head"><div><span class="eyebrow">ESTÚDIO DE DIAGRAMAÇÃO</span><h2>Editor visual de páginas</h2><p id="previewStatus">Selecione um bloco de texto na página para editar seu conteúdo e aparência.</p></div><button type="button" class="close" id="closePreview" aria-label="Fechar">×</button></div>
-    <div class="visual-editor-toolbar">
-      <button type="button" class="secondary" id="insertBlankPage">＋ Página em branco</button>
-      <button type="button" class="secondary" id="editBookText">Editar texto do livro</button>
-      <span class="visual-editor-spacer"></span><span id="pageCountLabel">0 páginas</span>
-    </div>
-    <div class="visual-editor-workspace">
-      <aside class="page-thumbnails"><div class="panel-kicker">PÁGINAS DO DOCUMENTO</div><div id="pageThumbnailList"></div></aside>
-      <section class="page-stage"><div class="page-stage-head"><span id="selectedPageLabel">Nenhuma página selecionada</span><span>PRÉVIA · PASSE O MOUSE E CLIQUE NO TEXTO PARA EDITAR</span></div><div id="selectedPageCanvas" class="selected-page-canvas"><p>Carregando páginas...</p></div></section>
-      <aside class="page-properties"><div class="panel-kicker">PROPRIEDADES DO ELEMENTO</div><div id="pageProperties"><p>Selecione uma miniatura para ver as ações disponíveis.</p></div></aside>
-    </div>
-    <div class="dialog-actions"><button type="button" class="secondary" id="backToMetadata">Voltar às informações</button><span class="action-spacer"></span><a class="primary button-link" id="downloadPdf" href="#" download>Exportar PDF</a></div>
-  </dialog>
-  <dialog id="analysisDialog"><div class="dialog-head"><span class="eyebrow">ESTATÍSTICAS DO TEXTO</span><button type="button" class="close" id="closeAnalysis" aria-label="Fechar">×</button></div><h2>Estatísticas do arquivo</h2><div id="analysisContent"></div><div class="dialog-actions"><button type="button" class="primary" id="closeAnalysisAction">Entendi</button></div></dialog>
-  <dialog id="structureDialog" class="wide-dialog structure-dialog">
-    <div class="dialog-head"><span class="eyebrow">MAPA ESTRUTURAL DO LIVRO</span><button type="button" class="close" id="closeStructure" aria-label="Fechar">×</button></div>
-    <h2>Leitor e estrutura do livro</h2>
-    <p class="dialog-description">O mapa pode ser preenchido automaticamente ao importar um TXT no Formato Editorial Estruturado (FEE). Você também pode conferir, corrigir ou cadastrar divisões manualmente. Se houver título, autor e um sumário original antes do primeiro capítulo marcado, esse bloco será retirado do texto de composição; preencha os dados bibliográficos nos campos do projeto. O arquivo TXT que está no seu computador não é alterado.</p>
-    <section class="structure-reader">
-      <div class="structure-reader-head"><div><strong>TEXTO DO LIVRO</strong><small id="workingTextStatus">Carregando conteúdo...</small></div><span id="workingTextCount">0 caracteres</span></div>
-      <textarea id="structureText" spellcheck="false" aria-label="Texto editável do livro" placeholder="Importe um arquivo TXT para começar..."></textarea>
-      <div class="structure-reader-actions"><button type="button" class="secondary" id="registerSelectedLine">＋ Cadastrar linha selecionada</button><button type="button" class="primary" id="saveWorkingText">Salvar texto de trabalho</button></div>
-      <p class="field-hint">Para cadastrar uma seção manualmente, selecione sua linha no texto. TXT com marcações FEE são interpretados durante a importação. Salvar alterações no texto limpa o mapa estrutural antigo, pois as posições podem mudar.</p>
-    </section>
-    <div id="structureSummary" class="structure-summary"></div>
-    <div id="structureList" class="structure-list"></div>
-    <div class="structure-add">
-      <strong>Adicionar seção manualmente</strong>
-      <div class="structure-add-grid">
-        <label>Título<input id="newSectionTitle" maxlength="240" placeholder="Ex.: Capítulo V — A descoberta"></label>
-        <label>Tipo<select id="newSectionKind"><option value="part">Parte</option><option value="chapter">Capítulo</option><option value="section_1">Subseção — nível 1</option><option value="section_2">Subseção — nível 2</option><option value="section_3">Subseção — nível 3</option><option value="introduction">Introdução</option><option value="preface">Prefácio</option><option value="afterword">Posfácio</option><option value="dedication">Dedicatória</option><option value="epigraph">Epígrafe</option><option value="summary">Sumário</option></select></label>
-        <label>Posição no texto (caracteres)<input id="newSectionPosition" type="number" min="0" step="1" placeholder="Ex.: 1250"></label>
-      </div>
-      <p class="field-hint">A posição é o número de caracteres desde o início do TXT. Use a posição inicial da linha que contém o título.</p>
-      <button type="button" class="secondary" id="addStructureSection">＋ Adicionar à estrutura</button>
-    </div>
-    <div class="dialog-actions structure-actions">
-      
-      <span class="action-spacer"></span>
-      <button type="button" class="secondary" id="cancelStructure">Fechar</button>
-      <button type="button" class="primary" id="saveStructure">Salvar estrutura</button>
-    </div>
-  </dialog>
-
-  <dialog id="pdfImportDialog" class="pdf-import-dialog">
-    <div class="pdf-import-head"><div><span class="eyebrow">IMPORTAÇÃO DE CONTEÚDO</span><h2>Extrair texto de PDF</h2><p>O sistema identifica texto digital e tenta OCR nas páginas digitalizadas. Imagens não são incluídas no TXT.</p></div><button type="button" class="pdf-import-close" id="closePdfImporter" aria-label="Fechar">×</button></div>
-    <div class="pdf-import-controls">
-      <label>Arquivo PDF<input id="pdfImportFile" type="file" accept="application/pdf,.pdf"></label>
-      <label>Idioma do OCR<select id="pdfOcrLanguage"><option value="por">Português</option><option value="eng">Inglês</option><option value="spa">Espanhol</option><option value="fra">Francês</option><option value="deu">Alemão</option><option value="ita">Italiano</option></select></label>
-    </div>
-    <div class="pdf-import-checks"><label><input id="enablePdfOcr" type="checkbox" checked> Ativar OCR para páginas sem texto selecionável</label><label><input id="useCleanedPdfText" type="checkbox"> Aplicar limpeza conservadora</label></div>
-    <div class="pdf-import-actions" style="justify-content:flex-start"><button type="button" class="primary" id="runPdfExtraction">Extrair texto</button></div>
-    <p class="pdf-import-status" id="pdfImportStatus" role="status">Selecione um PDF para começar.</p>
-    <div class="pdf-import-stats" id="pdfImportStats">Nenhum texto extraído.</div>
-    <textarea id="pdfImportText" class="pdf-import-preview" spellcheck="true" placeholder="O texto extraído aparecerá aqui. Você poderá revisar e editar antes de exportar ou importar para um projeto." aria-label="Texto extraído do PDF"></textarea>
-    <p class="pdf-import-note">A limpeza conservadora remove apenas elementos repetitivos detectados com segurança. Confira o texto antes de utilizá-lo. Para OCR, é necessário instalar o Tesseract no computador e os dados do idioma selecionado.</p>
-    <div class="pdf-import-actions"><button type="button" class="secondary" id="downloadExtractedTxt" disabled>Baixar TXT</button><button type="button" class="primary" id="createProjectFromPdfText" disabled>Criar projeto com este texto</button></div>
-  </dialog>
-
-
-  <dialog id="pdfPageEditorDialog" class="pdf-page-editor-dialog">
-    <div class="pdf-import-head"><div><span class="eyebrow">FERRAMENTA DE PDF</span><h2>Excluir páginas</h2><p>Importe um documento, marque as páginas que deseja remover e exporte uma nova cópia.</p></div><button type="button" class="pdf-import-close" id="closePdfPageEditor" aria-label="Fechar">×</button></div>
-    <div class="pdf-page-toolbar">
-      <label class="pdf-page-file-label">Arquivo PDF<input id="pdfPageEditorFile" type="file" accept="application/pdf,.pdf"></label>
-      <div class="pdf-page-selection-actions"><button type="button" class="secondary" id="selectAllPdfPages" disabled>Selecionar todas</button><button type="button" class="secondary" id="clearPdfPageSelection" disabled>Limpar seleção</button></div>
-    </div>
-    <p class="pdf-import-status" id="pdfPageEditorStatus" role="status">Selecione um PDF para visualizar suas páginas.</p>
-    <div class="pdf-page-selection-summary"><strong id="pdfPageSelectionCount">0 páginas selecionadas</strong><span id="pdfPageRemainingCount"></span></div>
-    <div id="pdfPageThumbnailGrid" class="pdf-page-thumbnail-grid" aria-label="Páginas do PDF"></div>
-    <div class="pdf-import-actions"><button type="button" class="secondary" id="cancelPdfPageEditor">Cancelar</button><button type="button" class="primary" id="deleteSelectedPdfPages" disabled>Excluir páginas selecionadas e baixar PDF</button></div>
-    <p class="pdf-import-note">A operação não altera o arquivo original do seu computador. O PDF resultante será baixado como um novo arquivo. Limite: 50 MB e 500 páginas.</p>
-  </dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div><script src="/static/app.js"></script><script src="/static/pdf-import.js"></script><script src="/static/pdf-page-editor.js"></script>
-</body></html>
+<aside class="sidebar"><a class="brand" href="/" aria-label="Editorial Engine início"><span class="brand-mark">E</span><span class="brand-copy"><strong>EDITORIAL</strong><small>ENGINE · PDF STUDIO</small></span></a><nav aria-label="Navegação principal"><a class="active" href="#inicio"><span>⌂</span> Início</a><a href="#ferramentas"><span>▤</span> Ferramentas PDF</a></nav><div class="sidebar-note"><span class="status-dot"></span> Processamento local</div></aside>
+<main class="main" id="inicio">
+<header class="topbar"><div><span class="eyebrow">ESPAÇO DE TRABALHO</span><h1>Editorial Engine</h1></div><div class="local-pill"><span class="status-dot"></span> Offline · Local</div></header>
+<section class="hero"><div class="hero-copy"><span class="eyebrow hero-eyebrow">PDF STUDIO</span><h2>Seus documentos.<br><em>Seu controle.</em></h2><p>Um ambiente dedicado à edição de PDFs. Abra um documento, organize suas páginas e, nas próximas etapas, edite textos e elementos diretamente na página.</p><button class="primary-button" id="openPdfPageEditor"><span>＋</span> Abrir PDF</button></div><div class="hero-art" aria-hidden="true"><div class="paper paper-back"></div><div class="paper paper-front"><i></i><i></i><i></i><b>PDF</b><small>EDITORIAL ENGINE</small></div></div></section>
+<section class="section" id="ferramentas"><div class="section-heading"><div><span class="eyebrow">FERRAMENTAS</span><h2>Editar e organizar</h2><p>O editor será ampliado gradualmente, mantendo cada ferramenta integrada ao mesmo fluxo.</p></div></div>
+<div class="tool-grid">
+<article class="tool-card"><div class="tool-icon">▦</div><div class="tool-card-body"><span class="tool-state available">Disponível</span><h3>Organizar páginas</h3><p>Visualize miniaturas, selecione páginas individualmente e remova várias páginas de uma só vez.</p><button class="text-button" id="openPageTool">Abrir ferramenta <span>→</span></button></div></article>
+<article class="tool-card"><div class="tool-icon">T</div><div class="tool-card-body"><span class="tool-state planned">Próxima etapa</span><h3>Editar texto</h3><p>Selecionar texto diretamente na página, alterar conteúdo, tipografia, cor e alinhamento.</p></div></article>
+<article class="tool-card"><div class="tool-icon">▧</div><div class="tool-card-body"><span class="tool-state planned">Planejado</span><h3>Editar imagens e objetos</h3><p>Selecionar, mover, redimensionar, inserir e remover elementos do documento.</p></div></article>
+<article class="tool-card"><div class="tool-icon">↻</div><div class="tool-card-body"><span class="tool-state planned">Planejado</span><h3>Revisar e exportar</h3><p>Reunir as alterações em um fluxo de revisão e exportação com preservação do original.</p></div></article>
+</div></section>
+<section class="workflow-strip"><div><span class="eyebrow">DIREÇÃO DO PROJETO</span><h2>Um editor PDF, construído por etapas.</h2></div><p>A prioridade é tornar a edição direta, previsível e confiável. O arquivo original será preservado durante as operações, e o processamento continuará no próprio computador.</p></section>
+<footer><strong>EDITORIAL ENGINE</strong><span>PDF STUDIO · EXECUÇÃO LOCAL</span></footer></main>
+<dialog id="pdfPageEditorDialog" class="pdf-page-editor-dialog"><div class="pdf-import-head"><div><span class="eyebrow">FERRAMENTA PDF</span><h2>Organizar páginas</h2><p>Importe um documento, marque as páginas que deseja remover e exporte uma nova cópia.</p></div><button type="button" class="pdf-import-close" id="closePdfPageEditor" aria-label="Fechar">×</button></div>
+<div class="pdf-page-toolbar"><label class="pdf-page-file-label">Arquivo PDF<input id="pdfPageEditorFile" type="file" accept="application/pdf,.pdf"></label><div class="pdf-page-selection-actions"><button type="button" class="secondary-button" id="selectAllPdfPages" disabled>Selecionar todas</button><button type="button" class="secondary-button" id="clearPdfPageSelection" disabled>Limpar seleção</button></div></div>
+<p class="pdf-import-status" id="pdfPageEditorStatus" role="status">Selecione um PDF para visualizar suas páginas.</p><div class="pdf-page-selection-summary"><strong id="pdfPageSelectionCount">0 páginas selecionadas</strong><span id="pdfPageRemainingCount"></span></div><div id="pdfPageThumbnailGrid" class="pdf-page-thumbnail-grid" aria-label="Páginas do PDF"></div>
+<div class="pdf-import-actions"><button type="button" class="secondary-button" id="cancelPdfPageEditor">Fechar</button><button type="button" class="primary-button" id="deleteSelectedPdfPages" disabled>Excluir selecionadas e baixar PDF</button></div><p class="pdf-import-note">O arquivo original não é alterado. O PDF resultante será baixado como nova cópia. Limite: 50 MB e 500 páginas. PDFs protegidos por senha não são aceitos.</p></dialog>
+<script src="/static/pdf-home.js"></script><script src="/static/pdf-page-editor.js"></script></body></html>
