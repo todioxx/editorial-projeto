@@ -130,11 +130,11 @@ def test_pdf_generation_cleanup_keeps_front_matter_before_dedication():
 
 def test_body_keeps_notes_as_ordinary_paragraphs_in_their_original_position():
     source = (
-        "A narrativa começa,² e continua normalmente.\\n"
-        "\\n"
-        "2. Esta é a explicação relacionada ao trecho da narrativa.\\n"
-        "\\n"
-        "A narrativa prossegue depois da nota.\\n"
+        "A narrativa começa,² e continua normalmente.\n"
+        "\n"
+        "2. Esta é a explicação relacionada ao trecho da narrativa.\n"
+        "\n"
+        "A narrativa prossegue depois da nota.\n"
     )
 
     blocks = _build_body_blocks(source, {})
