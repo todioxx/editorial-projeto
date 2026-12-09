@@ -908,3 +908,104 @@ def download_pdf(project_id: int, download: bool = Query(default=False)):
     if not path.exists():
         raise HTTPException(404, "PDF ainda não foi gerado.")
     return FileResponse(path, media_type="application/pdf", filename=f"projeto_{project_id}_prova.pdf", content_disposition_type="attachment" if download else "inline")
+
+
+@app.post("/api/technical-sheet/export")
+def export_technical_sheet(payload: dict = Body(...)):
+    """Create a printable A5 technical sheet from manually entered fields and placed images."""
+    import base64
+    import io
+    import math
+    from reportlab.lib.pagesizes import A5
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.utils import ImageReader
+    from reportlab.lib.colors import HexColor
+
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Dados da ficha técnica inválidos.")
+    fields = payload.get("fields", {})
+    images = payload.get("images", [])
+    if not isinstance(fields, dict) or not isinstance(images, list) or len(images) > 12:
+        raise HTTPException(422, "Confira os campos e as imagens da ficha técnica.")
+    width, height = A5
+    output = io.BytesIO()
+    pdf = canvas.Canvas(output, pagesize=A5)
+    pdf.setTitle("Ficha técnica")
+    pdf.setFillColor(HexColor("#9a8756"))
+    pdf.setStrokeColor(HexColor("#292821"))
+    pdf.setLineWidth(0.6)
+    pdf.line(30, height - 48, width - 30, height - 48)
+    pdf.setFont("Times-Roman", 9)
+    pdf.drawCentredString(width / 2, height - 51, "✦")
+    pdf.setFillColor(HexColor("#9a8756"))
+    pdf.setFont("Times-Roman", 8)
+    pdf.drawString(50, height - 70, "F I C H A   T É C N I C A")
+    labels = [
+        ("titulo", "TÍTULO"), ("autor", "AUTOR"), ("titulo_original", "TÍTULO ORIGINAL"),
+        ("traducao", "TRADUÇÃO"), ("revisao", "REVISÃO"), ("capa", "CAPA"),
+        ("esta_edicao", "ESTA EDIÇÃO"), ("assunto", "ASSUNTO"), ("publico", "PÚBLICO"),
+        ("registro", "REGISTRO"), ("edicao", "EDIÇÃO")
+    ]
+    y = height - 98
+    left = 50
+    max_width = width - 100
+    for key, label in labels:
+        value = fields.get(key, "")
+        if not isinstance(value, str) or not value.strip():
+            continue
+        if len(value) > 2000:
+            raise HTTPException(422, "Um dos campos ultrapassa 2.000 caracteres.")
+        pdf.setFillColor(HexColor("#9a8756"))
+        pdf.setFont("Times-Roman", 7)
+        pdf.drawString(left, y, label)
+        y -= 14
+        pdf.setFillColor(HexColor("#25231f"))
+        pdf.setFont("Times-Roman", 10)
+        words = value.split()
+        line = ""
+        for word in words:
+            candidate = (line + " " + word).strip()
+            if pdf.stringWidth(candidate, "Times-Roman", 10) > max_width and line:
+                pdf.drawString(left, y, line)
+                y -= 13
+                line = word
+            else:
+                line = candidate
+        if line:
+            pdf.drawString(left, y, line)
+            y -= 13
+        y -= 13
+        if y < 55:
+            raise HTTPException(422, "O conteúdo dos campos ultrapassou o espaço disponível na folha A5. Reduza o texto.")
+    for item in images:
+        if not isinstance(item, dict):
+            continue
+        src = item.get("src", "")
+        match = re.fullmatch(r"data:image/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)", src if isinstance(src, str) else "")
+        if not match:
+            raise HTTPException(422, "Uma imagem possui formato inválido.")
+        try:
+            raw = base64.b64decode(match.group(2), validate=True)
+            if len(raw) > 8 * 1024 * 1024:
+                raise ValueError()
+            x, top, w, h = [float(item[k]) for k in ("x", "y", "w", "h")]
+            rotation = float(item.get("rotation", 0))
+            if not all(math.isfinite(v) for v in (x, top, w, h, rotation)) or w <= 0 or h <= 0:
+                raise ValueError()
+            if x < 0 or top < 0 or x + w > 420 or top + h > 594 or w > 420 or h > 594:
+                raise ValueError()
+            img = ImageReader(io.BytesIO(raw))
+            pdf.saveState()
+            pdf.translate((x + w / 2) * width / 420, height - (top + h / 2) * height / 594)
+            pdf.rotate(rotation)
+            pdf.drawImage(img, -w * width / 840, -h * height / 1188,
+                          width=w * width / 420, height=h * height / 594,
+                          preserveAspectRatio=True, anchor="c", mask="auto")
+            pdf.restoreState()
+        except Exception:
+            raise HTTPException(422, "Não foi possível processar uma das imagens inseridas.")
+    pdf.showPage()
+    pdf.save()
+    output.seek(0)
+    return Response(output.getvalue(), media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="ficha-tecnica-a5.pdf"'})
