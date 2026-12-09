@@ -156,7 +156,7 @@
   stage.addEventListener("pointermove",e=>{
     if(!drag)return; const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(stage.getScreenCTM().inverse());
     const im=images[drag.index]; const dx=q.x-drag.x,dy=q.y-drag.y;
-    if(drag.resize){im.w=Math.max(1,Math.min(5000,drag.ow+dx));im.h=Math.max(1,Math.min(5000,drag.oh+dy));}
+    if(drag.resize){im.w=Math.max(1,drag.ow+dx);im.h=Math.max(1,drag.oh+dy);}
     else {im.x=drag.ox+dx;im.y=drag.oy+dy;}
     renderImages();
   });
