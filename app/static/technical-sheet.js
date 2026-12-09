@@ -86,7 +86,12 @@
     const button=$("#downloadSheetPdf");button.disabled=true;button.textContent="Gerando PDF…";
     try{
       const r=await fetch("/api/technical-sheet/export",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-      if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.detail||"Falha ao gerar PDF.");}
+      if(!r.ok){
+        const body=await r.text();
+        let message="Falha ao gerar PDF (HTTP "+r.status+").";
+        try{const data=JSON.parse(body);if(data.detail)message=data.detail;}catch{}
+        throw new Error(message);
+      }
       const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="ficha-tecnica-a5.pdf";a.click();URL.revokeObjectURL(url);
     }catch(err){alert(err.message);}finally{button.disabled=false;button.textContent="Exportar ficha técnica em PDF";}
   });
