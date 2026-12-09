@@ -967,7 +967,7 @@ def export_technical_sheet(payload: dict = Body(...)):
         pdf.setFillColor(HexColor("#9a8756"))
         pdf.setFont(label_font, 7)
         pdf.saveState()
-        pdf.setCharSpace(label_letter_spacing)
+        pdf.setCharSpace(label_letter_spacing * 0.75)
         pdf.drawString(left, y, label)
         pdf.restoreState()
         y -= 14
