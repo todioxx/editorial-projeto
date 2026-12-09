@@ -925,6 +925,12 @@ def export_technical_sheet(payload: dict = Body(...)):
         raise HTTPException(422, "Dados da ficha técnica inválidos.")
     fields = payload.get("fields", {})
     images = payload.get("images", [])
+    typography = payload.get("typography", {})
+    font_map = {"Times-Roman":"Times-Roman","Helvetica":"Helvetica","Courier":"Courier","Times-Bold":"Times-Bold","Times-Italic":"Times-Italic","Helvetica-Bold":"Helvetica-Bold","Helvetica-Oblique":"Helvetica-Oblique","Courier-Bold":"Courier-Bold"}
+    label_font = font_map.get(typography.get("label_font", "Times-Roman")) if isinstance(typography, dict) else None
+    value_font = font_map.get(typography.get("value_font", "Times-Roman")) if isinstance(typography, dict) else None
+    if not label_font or not value_font:
+        raise HTTPException(422, "Seleção de fonte inválida.")
     if not isinstance(fields, dict) or not isinstance(images, list) or len(images) > 12:
         raise HTTPException(422, "Confira os campos e as imagens da ficha técnica.")
     width, height = A5
@@ -956,11 +962,11 @@ def export_technical_sheet(payload: dict = Body(...)):
         if len(value) > 2000:
             raise HTTPException(422, "Um dos campos ultrapassa 2.000 caracteres.")
         pdf.setFillColor(HexColor("#9a8756"))
-        pdf.setFont("Times-Roman", 7)
+        pdf.setFont(label_font, 7)
         pdf.drawString(left, y, label)
         y -= 14
         pdf.setFillColor(HexColor("#25231f"))
-        pdf.setFont("Times-Roman", 10)
+        pdf.setFont(value_font, 10)
         words = value.split()
         line = ""
         for word in words:
