@@ -9,7 +9,7 @@
     ["registro","Registro"],["edicao","Edição"]
   ];
   const values = {};
-  const typography = {label_font:"Times-Roman", value_font:"Times-Roman"};
+  const typography = {label_font:"Times-Roman", value_font:"Times-Roman", label_letter_spacing:2};
   const stage = $("#sheetStage");
   let images = [];
   let active = null;
@@ -31,7 +31,7 @@
       return node;
     }).join("");
     stage.querySelector("#fieldLayer").innerHTML = chunks;
-    stage.querySelectorAll(".field-label").forEach(el=>el.style.fontFamily=fontFamily(typography.label_font));
+    stage.querySelectorAll(".field-label").forEach(el=>{el.style.fontFamily=fontFamily(typography.label_font);el.style.letterSpacing=typography.label_letter_spacing+"px";});
     stage.querySelectorAll(".field-value").forEach(el=>el.style.fontFamily=fontFamily(typography.value_font));
   }
   function renderImages() {
@@ -42,8 +42,9 @@
   function fontFamily(font){return ({ "Times-Roman":"Georgia,serif","Helvetica":"Arial,sans-serif","Courier":"monospace","Times-Bold":"Georgia,serif","Times-Italic":"Georgia,serif","Helvetica-Bold":"Arial,sans-serif","Helvetica-Oblique":"Arial,sans-serif","Courier-Bold":"monospace"})[font]||"Georgia,serif";}
   function render(){renderFields();renderImages();}
   const fontOptions=[["Times-Roman","Serifada"],["Helvetica","Sem serifa"],["Courier","Monoespaçada"],["Times-Bold","Serifada negrito"],["Times-Italic","Serifada itálica"],["Helvetica-Bold","Sem serifa negrito"],["Helvetica-Oblique","Sem serifa itálica"],["Courier-Bold","Monoespaçada negrito"]];
-  const fontPanel=document.createElement("div");fontPanel.className="sheet-font-controls";fontPanel.innerHTML='<label>Fonte dos títulos dos campos<select id="sheetLabelFont"></select></label><label>Fonte dos textos preenchidos<select id="sheetValueFont"></select></label>';
-  $("#sheetFields").before(fontPanel);
+  const fontPanel=document.createElement("div");fontPanel.className="sheet-font-controls";fontPanel.innerHTML='<label>Fonte dos títulos dos campos<select id="sheetLabelFont"></select></label><label>Fonte dos textos preenchidos<select id="sheetValueFont"></select></label><label class="sheet-spacing-control">Espaçamento entre letras dos títulos <output id="sheetLetterSpacingValue">2 px</output><input id="sheetLetterSpacing" type="range" min="0" max="8" step="0.25" value="2"></label>';
+  $("#sheetSettings").prepend(fontPanel);
+  $("#sheetLetterSpacing").addEventListener("input",e=>{typography.label_letter_spacing=Number(e.target.value);$("#sheetLetterSpacingValue").textContent=typography.label_letter_spacing.toFixed(2).replace(/\.?0+$/,"")+" px";renderFields();});
   fontOptions.forEach(([value,label])=>{fontPanel.querySelectorAll("select").forEach(select=>{const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);});});
   $("#sheetLabelFont").addEventListener("change",e=>{typography.label_font=e.target.value;renderFields();});
   $("#sheetValueFont").addEventListener("change",e=>{typography.value_font=e.target.value;renderFields();});
