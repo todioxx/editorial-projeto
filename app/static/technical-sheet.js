@@ -31,17 +31,17 @@
       return node;
     }).join("");
     stage.querySelector("#fieldLayer").innerHTML = chunks;
-    stage.querySelectorAll(".field-label").forEach(el=>{el.style.fontFamily=fontFamily(typography.label_font);el.style.letterSpacing=typography.label_letter_spacing+"px";});
-    stage.querySelectorAll(".field-value").forEach(el=>el.style.fontFamily=fontFamily(typography.value_font));
+    stage.querySelectorAll(".field-label").forEach(el=>{el.style.fontFamily=fontFamily(typography.label_font);el.style.fontWeight=typography.label_font==="EBGaramond-SemiBold"?"600":"400";el.style.fontStyle=typography.label_font==="EBGaramond-Italic"?"italic":"normal";el.style.letterSpacing=typography.label_letter_spacing+"px";});
+    stage.querySelectorAll(".field-value").forEach(el=>{el.style.fontFamily=fontFamily(typography.value_font);el.style.fontWeight=typography.value_font==="EBGaramond-SemiBold"?"600":"400";el.style.fontStyle=typography.value_font==="EBGaramond-Italic"?"italic":"normal";});
   }
   function renderImages() {
     stage.querySelector("#imageLayer").innerHTML = images.map((im,i) =>
       '<g class="sheet-image '+(active===i?'active':'')+'" data-image="'+i+'" transform="translate('+im.x+' '+im.y+') rotate('+im.rotation+' '+(im.w/2)+' '+(im.h/2)+')"><image href="'+im.src+'" width="'+im.w+'" height="'+im.h+'" preserveAspectRatio="xMidYMid meet"/><rect class="image-outline" width="'+im.w+'" height="'+im.h+'"/><rect class="resize-handle" x="'+(im.w-9)+'" y="'+(im.h-9)+'" width="9" height="9"/></g>'
     ).join("");
   }
-  function fontFamily(font){return ({ "Times-Roman":"Georgia,serif","Helvetica":"Arial,sans-serif","Courier":"monospace","Times-Bold":"Georgia,serif","Times-Italic":"Georgia,serif","Helvetica-Bold":"Arial,sans-serif","Helvetica-Oblique":"Arial,sans-serif","Courier-Bold":"monospace"})[font]||"Georgia,serif";}
+  function fontFamily(font){if(font.startsWith("EBGaramond-"))return "'EB Garamond',Georgia,serif";return ({ "Times-Roman":"Georgia,serif","Helvetica":"Arial,sans-serif","Courier":"monospace","Times-Bold":"Georgia,serif","Times-Italic":"Georgia,serif","Helvetica-Bold":"Arial,sans-serif","Helvetica-Oblique":"Arial,sans-serif","Courier-Bold":"monospace"})[font]||"Georgia,serif";}
   function render(){renderFields();renderImages();}
-  const fontOptions=[["Times-Roman","Serifada"],["Helvetica","Sem serifa"],["Courier","Monoespaçada"],["Times-Bold","Serifada negrito"],["Times-Italic","Serifada itálica"],["Helvetica-Bold","Sem serifa negrito"],["Helvetica-Oblique","Sem serifa itálica"],["Courier-Bold","Monoespaçada negrito"]];
+  const fontOptions=[["Times-Roman","Serifada"],["Helvetica","Sem serifa"],["Courier","Monoespaçada"],["Times-Bold","Serifada negrito"],["Times-Italic","Serifada itálica"],["Helvetica-Bold","Sem serifa negrito"],["Helvetica-Oblique","Sem serifa itálica"],["Courier-Bold","Monoespaçada negrito"],["EBGaramond-Regular","EB Garamond Regular"],["EBGaramond-Italic","EB Garamond Italic"],["EBGaramond-SemiBold","EB Garamond SemiBold"]];
   const fontPanel=document.createElement("div");fontPanel.className="sheet-font-controls";fontPanel.innerHTML='<label>Fonte dos títulos dos campos<select id="sheetLabelFont"></select></label><label>Fonte dos textos preenchidos<select id="sheetValueFont"></select></label><label class="sheet-spacing-control">Espaçamento entre letras dos títulos <output id="sheetLetterSpacingValue">2 px</output><input id="sheetLetterSpacing" type="range" min="0" max="8" step="0.25" value="2"></label>';
   $("#sheetSettings").prepend(fontPanel);
   $("#sheetLetterSpacing").addEventListener("input",e=>{typography.label_letter_spacing=Number(e.target.value);$("#sheetLetterSpacingValue").textContent=typography.label_letter_spacing.toFixed(2).replace(/\.?0+$/,"")+" px";renderFields();});
