@@ -46,7 +46,7 @@
   $("#sheetSettings").prepend(fontPanel);
   const templatePanel=document.createElement("section");
   templatePanel.className="sheet-template-panel";
-  templatePanel.innerHTML='<h3>Meus modelos</h3><label class="sheet-template-label">Modelos salvos<select id="sheetTemplateList"><option value="">Selecione um modelo</option></select></label><label class="sheet-template-label">Nome do modelo<input id="sheetTemplateName" type="text" maxlength="80" placeholder="Ex.: Ficha clássica"></label><div class="sheet-template-actions"><button type="button" class="secondary-button" id="saveSheetTemplate">Salvar como novo</button><button type="button" class="secondary-button" id="updateSheetTemplate" disabled>Atualizar selecionado</button><button type="button" class="secondary-button" id="deleteSheetTemplate" disabled>Excluir modelo</button></div><p class="sheet-template-hint" id="sheetTemplateStatus" role="status">Salve composições para reutilizá-las em outras fichas.</p>';
+  templatePanel.innerHTML='<h3>Meus modelos</h3><label class="sheet-template-label">Modelos salvos<select id="sheetTemplateList"><option value="">Selecione um modelo</option></select></label><label class="sheet-template-label">Nome do modelo<input id="sheetTemplateName" type="text" maxlength="80" placeholder="Ex.: Ficha clássica"></label><div class="sheet-template-actions"><button type="button" class="secondary-button" id="loadSheetTemplate" disabled>Carregar modelo selecionado</button><button type="button" class="secondary-button" id="saveSheetTemplate">Salvar como novo</button><button type="button" class="secondary-button" id="updateSheetTemplate" disabled>Atualizar selecionado</button><button type="button" class="secondary-button" id="deleteSheetTemplate" disabled>Excluir modelo</button></div><p class="sheet-template-hint" id="sheetTemplateStatus" role="status">Salve composições para reutilizá-las em outras fichas.</p>';
   $("#sheetSettings").prepend(templatePanel);
   const templateList=$("#sheetTemplateList");
   const templateName=$("#sheetTemplateName");
@@ -59,6 +59,7 @@
     (data.templates||[]).forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.name;templateList.append(option);});
     templateList.value=selectId;
     const selected=Boolean(templateList.value);
+    $("#loadSheetTemplate").disabled=!selected;
     $("#updateSheetTemplate").disabled=!selected;
     $("#deleteSheetTemplate").disabled=!selected;
     if(selected)templateName.value=templateList.selectedOptions[0].textContent;
@@ -96,11 +97,12 @@
   });
   templateList.addEventListener("change",()=>{
     const selected=Boolean(templateList.value);
+    $("#loadSheetTemplate").disabled=!selected;
     $("#updateSheetTemplate").disabled=!selected;
     $("#deleteSheetTemplate").disabled=!selected;
     templateName.value=selected?templateList.selectedOptions[0].textContent:"";
   });
-  templateList.addEventListener("dblclick",async()=>{
+  $("#loadSheetTemplate").addEventListener("click",async()=>{
     const id=templateList.value;if(!id)return;
     try{
       const response=await fetch("/api/technical-sheet/templates/"+encodeURIComponent(id));
