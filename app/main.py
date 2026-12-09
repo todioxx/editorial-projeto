@@ -936,7 +936,7 @@ def export_technical_sheet(payload: dict = Body(...)):
     pdf.setLineWidth(0.6)
     pdf.line(30, height - 48, width - 30, height - 48)
     pdf.setFont("Times-Roman", 9)
-    pdf.drawCentredString(width / 2, height - 51, "✦")
+    pdf.circle(width / 2, height - 48, 2, stroke=1, fill=0)
     pdf.setFillColor(HexColor("#9a8756"))
     pdf.setFont("Times-Roman", 8)
     pdf.drawString(50, height - 70, "F I C H A   T É C N I C A")
