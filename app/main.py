@@ -926,9 +926,31 @@ def export_technical_sheet(payload: dict = Body(...)):
     fields = payload.get("fields", {})
     images = payload.get("images", [])
     typography = payload.get("typography", {})
-    font_map = {"Times-Roman":"Times-Roman","Helvetica":"Helvetica","Courier":"Courier","Times-Bold":"Times-Bold","Times-Italic":"Times-Italic","Helvetica-Bold":"Helvetica-Bold","Helvetica-Oblique":"Helvetica-Oblique","Courier-Bold":"Courier-Bold"}
+    font_map = {"Times-Roman":"Times-Roman","Helvetica":"Helvetica","Courier":"Courier","Times-Bold":"Times-Bold","Times-Italic":"Times-Italic","Helvetica-Bold":"Helvetica-Bold","Helvetica-Oblique":"Helvetica-Oblique","Courier-Bold":"Courier-Bold","EBGaramond-Regular":"EBGaramond-Regular","EBGaramond-Italic":"EBGaramond-Italic","EBGaramond-SemiBold":"EBGaramond-SemiBold"}
     label_font = font_map.get(typography.get("label_font", "Times-Roman")) if isinstance(typography, dict) else None
     value_font = font_map.get(typography.get("value_font", "Times-Roman")) if isinstance(typography, dict) else None
+    if label_font and label_font.startswith("EBGaramond-") or value_font and value_font.startswith("EBGaramond-"):
+        from fontTools.ttLib import TTFont as VariableFont
+        from fontTools.varLib.instancer import instantiateVariableFont
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont as ReportLabFont
+        font_sources = {
+            "EBGaramond-Regular": (ROOT / "static" / "fonts" / "EBGaramond[wght].ttf", 400),
+            "EBGaramond-Italic": (ROOT / "static" / "fonts" / "EBGaramond-Italic[wght].ttf", 400),
+            "EBGaramond-SemiBold": (ROOT / "static" / "fonts" / "EBGaramond[wght].ttf", 600),
+        }
+        font_cache = WORKSPACE / "font-cache"
+        font_cache.mkdir(parents=True, exist_ok=True)
+        for font_name in {label_font, value_font}:
+            if not font_name or not font_name.startswith("EBGaramond-") or font_name in pdfmetrics.getRegisteredFontNames():
+                continue
+            source_path, weight = font_sources[font_name]
+            cache_path = font_cache / (font_name + ".ttf")
+            if not cache_path.exists():
+                variable_font = VariableFont(str(source_path))
+                instance = instantiateVariableFont(variable_font, {"wght": weight}, inplace=False)
+                instance.save(str(cache_path))
+            pdfmetrics.registerFont(ReportLabFont(font_name, str(cache_path)))
     label_letter_spacing = float(typography.get("label_letter_spacing", 2)) if isinstance(typography, dict) else 2
     if not math.isfinite(label_letter_spacing) or not 0 <= label_letter_spacing <= 8:
         raise HTTPException(422, "O espaçamento entre letras deve ficar entre 0 e 8 pontos.")
