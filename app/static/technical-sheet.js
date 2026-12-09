@@ -39,7 +39,7 @@
     wrap.querySelector("textarea").addEventListener("input",e=>{values[key]=e.target.value;renderFields();});
   });
   document.querySelector("#openTechnicalSheet")?.addEventListener("click",()=>{render();dialog.showModal();});
-  $("#closeTechnicalSheet").addEventListener("click",()=>dialog.close());
+  dialog.querySelectorAll("[data-close-sheet]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
   $("#addSheetImage").addEventListener("click",()=>$("#sheetImageFile").click());
   $("#sheetImageFile").addEventListener("change",e=>{
     const file=e.target.files?.[0]; if(!file)return;
