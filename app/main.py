@@ -910,6 +910,91 @@ def download_pdf(project_id: int, download: bool = Query(default=False)):
     return FileResponse(path, media_type="application/pdf", filename=f"projeto_{project_id}_prova.pdf", content_disposition_type="attachment" if download else "inline")
 
 
+TECHNICAL_SHEET_TEMPLATES_DIR = WORKSPACE / "technical-sheet-templates"
+
+
+def _technical_sheet_template_path(template_id: str) -> Path:
+    try:
+        safe_id = str(uuid.UUID(template_id))
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(404, "Modelo não encontrado.")
+    return TECHNICAL_SHEET_TEMPLATES_DIR / f"{safe_id}.json"
+
+
+@app.get("/api/technical-sheet/templates")
+def list_technical_sheet_templates():
+    TECHNICAL_SHEET_TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
+    templates = []
+    for path in TECHNICAL_SHEET_TEMPLATES_DIR.glob("*.json"):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            templates.append({
+                "id": path.stem,
+                "name": str(data.get("name", "Modelo sem nome")),
+                "updated_at": data.get("updated_at", ""),
+            })
+        except (OSError, ValueError, TypeError):
+            continue
+    templates.sort(key=lambda item: item.get("updated_at", ""), reverse=True)
+    return {"templates": templates}
+
+
+@app.get("/api/technical-sheet/templates/{template_id}")
+def get_technical_sheet_template(template_id: str):
+    path = _technical_sheet_template_path(template_id)
+    if not path.is_file():
+        raise HTTPException(404, "Modelo não encontrado.")
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise HTTPException(500, "Não foi possível abrir este modelo.")
+
+
+@app.post("/api/technical-sheet/templates")
+def save_technical_sheet_template(payload: dict = Body(...)):
+    from datetime import datetime, timezone
+
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Dados do modelo inválidos.")
+    name = str(payload.get("name", "")).strip()
+    if not name or len(name) > 80:
+        raise HTTPException(422, "Informe um nome de até 80 caracteres para o modelo.")
+    composition = payload.get("composition")
+    if not isinstance(composition, dict):
+        raise HTTPException(422, "A composição do modelo é inválida.")
+    images = composition.get("images", [])
+    if not isinstance(images, list) or len(images) > 12:
+        raise HTTPException(422, "O modelo pode conter até 12 imagens.")
+    template_id = payload.get("id")
+    path = _technical_sheet_template_path(template_id) if template_id else _technical_sheet_template_path(str(uuid.uuid4()))
+    if template_id and not path.is_file():
+        raise HTTPException(404, "O modelo selecionado não existe mais.")
+    record = {
+        "id": path.stem,
+        "name": name,
+        "composition": {
+            "images": images,
+            "typography": composition.get("typography", {}),
+            "guides": bool(composition.get("guides", True)),
+        },
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    TECHNICAL_SHEET_TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(path)
+    return {"id": record["id"], "name": name, "updated_at": record["updated_at"], "message": "Modelo salvo."}
+
+
+@app.delete("/api/technical-sheet/templates/{template_id}")
+def delete_technical_sheet_template(template_id: str):
+    path = _technical_sheet_template_path(template_id)
+    if not path.is_file():
+        raise HTTPException(404, "Modelo não encontrado.")
+    path.unlink()
+    return {"message": "Modelo excluído."}
+
+
 @app.post("/api/technical-sheet/export")
 def export_technical_sheet(payload: dict = Body(...)):
     """Create a printable A5 technical sheet from manually entered fields and placed images."""
@@ -980,12 +1065,6 @@ def export_technical_sheet(payload: dict = Body(...)):
     output = io.BytesIO()
     pdf = canvas.Canvas(output, pagesize=A5)
     pdf.setTitle("Ficha técnica")
-    pdf.setFillColor(HexColor("#9a8756"))
-    pdf.setStrokeColor(HexColor("#292821"))
-    pdf.setLineWidth(0.6)
-    pdf.line(30, height - 48, width - 30, height - 48)
-    pdf.setFont("Times-Roman", 9)
-    pdf.circle(width / 2, height - 48, 2, stroke=1, fill=0)
     pdf.setFillColor(HexColor("#9a8756"))
     pdf.setFont("Times-Roman", 8)
     pdf.drawString(50, height - 70, "F I C H A   T É C N I C A")
