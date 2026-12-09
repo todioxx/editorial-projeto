@@ -52,7 +52,7 @@
     if(file.size>8*1024*1024){alert("A imagem deve ter até 8 MB.");return;}
     const reader=new FileReader(); reader.onload=()=>{images.push({src:reader.result,x:235,y:450,w:125,h:105,rotation:0});active=images.length-1;renderImages();}; reader.readAsDataURL(file); e.target.value="";
   });
-  $("#removeSheetImage").addEventListener("click",()=>{if(active===null)return;images.splice(active,1);active=null;renderImages();});
+  $("#toggleSheetGuides").addEventListener("change",e=>stage.querySelector("#centerGuides").style.display=e.target.checked?"":"none");\n  $("#removeSheetImage").addEventListener("click",()=>{if(active===null)return;images.splice(active,1);active=null;renderImages();});
   $("#rotateSheetImage").addEventListener("click",()=>{if(active===null)return;images[active].rotation=(images[active].rotation+90)%360;renderImages();});
   stage.addEventListener("pointerdown",e=>{
     const g=e.target.closest(".sheet-image"); if(!g)return;
