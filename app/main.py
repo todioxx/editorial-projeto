@@ -943,7 +943,7 @@ def export_technical_sheet(payload: dict = Body(...)):
     labels = [
         ("titulo", "TÍTULO"), ("autor", "AUTOR"), ("titulo_original", "TÍTULO ORIGINAL"),
         ("traducao", "TRADUÇÃO"), ("revisao", "REVISÃO"), ("capa", "CAPA"),
-        ("esta_edicao", "ESTA EDIÇÃO"), ("assunto", "ASSUNTO"), ("publico", "PÚBLICO"),
+        ("esta_edicao", "ESTA EDIÇÃO"), ("genero_literario", "GÊNERO LITERÁRIO"), ("publico", "PÚBLICO"),
         ("registro", "REGISTRO"), ("edicao", "EDIÇÃO")
     ]
     y = height - 98
@@ -965,7 +965,7 @@ def export_technical_sheet(payload: dict = Body(...)):
         line = ""
         for word in words:
             candidate = (line + " " + word).strip()
-            if pdf.stringWidth(candidate, "Times-Roman", 10) > max_width and line:
+            if pdf.stringWidth(candidate, value_font, 10) > max_width and line:
                 pdf.drawString(left, y, line)
                 y -= 13
                 line = word
