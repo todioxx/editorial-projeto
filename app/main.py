@@ -925,10 +925,28 @@ def export_technical_sheet(payload: dict = Body(...)):
         raise HTTPException(422, "Dados da ficha técnica inválidos.")
     fields = payload.get("fields", {})
     images = payload.get("images", [])
-    typography = payload.get("typography", {})
-    font_map = {"Times-Roman":"Times-Roman","Helvetica":"Helvetica","Courier":"Courier","Times-Bold":"Times-Bold","Times-Italic":"Times-Italic","Helvetica-Bold":"Helvetica-Bold","Helvetica-Oblique":"Helvetica-Oblique","Courier-Bold":"Courier-Bold","EBGaramond-Regular":"EBGaramond-Regular","EBGaramond-Italic":"EBGaramond-Italic","EBGaramond-SemiBold":"EBGaramond-SemiBold"}
-    label_font = font_map.get(typography.get("label_font", "Times-Roman")) if isinstance(typography, dict) else None
-    value_font = font_map.get(typography.get("value_font", "Times-Roman")) if isinstance(typography, dict) else None
+    typography = payload.get("typography")
+    if not isinstance(typography, dict):
+        typography = {}
+    font_map = {
+        "Times-Roman": "Times-Roman",
+        "Helvetica": "Helvetica",
+        "Courier": "Courier",
+        "Times-Bold": "Times-Bold",
+        "Times-Italic": "Times-Italic",
+        "Helvetica-Bold": "Helvetica-Bold",
+        "Helvetica-Oblique": "Helvetica-Oblique",
+        "Courier-Bold": "Courier-Bold",
+        "EBGaramond-Regular": "EBGaramond-Regular",
+        "EBGaramond-Italic": "EBGaramond-Italic",
+        "EBGaramond-SemiBold": "EBGaramond-SemiBold",
+        # Accept readable labels too, in case an older cached UI sends them.
+        "EB Garamond Regular": "EBGaramond-Regular",
+        "EB Garamond Italic": "EBGaramond-Italic",
+        "EB Garamond SemiBold": "EBGaramond-SemiBold",
+    }
+    label_font = font_map.get(typography.get("label_font"), "Times-Roman")
+    value_font = font_map.get(typography.get("value_font"), "Times-Roman")
     if label_font and label_font.startswith("EBGaramond-") or value_font and value_font.startswith("EBGaramond-"):
         from fontTools.ttLib import TTFont as VariableFont
         from fontTools.varLib.instancer import instantiateVariableFont
