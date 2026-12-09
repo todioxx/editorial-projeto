@@ -1,0 +1,77 @@
+(() => {
+  const dialog = document.querySelector("#technicalSheetDialog");
+  if (!dialog) return;
+  const $ = (s) => dialog.querySelector(s);
+  const fields = [
+    ["titulo","Título"],["autor","Autor"],["titulo_original","Título original"],
+    ["traducao","Tradução"],["revisao","Revisão"],["capa","Capa"],
+    ["esta_edicao","Esta edição"],["assunto","Assunto"],["publico","Público"],
+    ["registro","Registro"],["edicao","Edição"]
+  ];
+  const values = {};
+  const stage = $("#sheetStage");
+  let images = [];
+  let active = null;
+  let drag = null;
+  const esc = (s) => String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function renderFields() {
+    const top = 82, gap = 42;
+    let y = top;
+    const chunks = fields.map(([key,label]) => {
+      const value = values[key] || "";
+      if (!value.trim()) return "";
+      const node = '<g class="sheet-field" data-key="'+key+'" transform="translate(50 '+y+')"><text class="field-label" y="0">'+esc(label.toUpperCase())+'</text><text class="field-value" y="17">'+esc(value)+'</text></g>';
+      y += gap + Math.max(0, Math.ceil(value.length / 48)-1)*12;
+      return node;
+    }).join("");
+    stage.querySelector("#fieldLayer").innerHTML = chunks;
+  }
+  function renderImages() {
+    stage.querySelector("#imageLayer").innerHTML = images.map((im,i) =>
+      '<g class="sheet-image '+(active===i?'active':'')+'" data-image="'+i+'" transform="translate('+im.x+' '+im.y+') rotate('+im.rotation+' '+(im.w/2)+' '+(im.h/2)+')"><image href="'+im.src+'" width="'+im.w+'" height="'+im.h+'" preserveAspectRatio="xMidYMid meet"/><rect class="image-outline" width="'+im.w+'" height="'+im.h+'"/><rect class="resize-handle" x="'+(im.w-9)+'" y="'+(im.h-9)+'" width="9" height="9"/></g>'
+    ).join("");
+  }
+  function render(){renderFields();renderImages();}
+  fields.forEach(([key,label]) => {
+    const wrap=document.createElement("label"); wrap.className="sheet-input";
+    wrap.innerHTML='<span>'+label+'</span><textarea rows="2" data-field="'+key+'" placeholder="'+label+'"></textarea>';
+    $("#sheetFields").append(wrap);
+    wrap.querySelector("textarea").addEventListener("input",e=>{values[key]=e.target.value;renderFields();});
+  });
+  document.querySelector("#openTechnicalSheet")?.addEventListener("click",()=>{render();dialog.showModal();});
+  $("#closeTechnicalSheet").addEventListener("click",()=>dialog.close());
+  $("#addSheetImage").addEventListener("click",()=>$("#sheetImageFile").click());
+  $("#sheetImageFile").addEventListener("change",e=>{
+    const file=e.target.files?.[0]; if(!file)return;
+    if(!file.type.startsWith("image/")){alert("Escolha um arquivo de imagem.");return;}
+    if(file.size>8*1024*1024){alert("A imagem deve ter até 8 MB.");return;}
+    const reader=new FileReader(); reader.onload=()=>{images.push({src:reader.result,x:235,y:450,w:125,h:105,rotation:0});active=images.length-1;renderImages();}; reader.readAsDataURL(file); e.target.value="";
+  });
+  $("#removeSheetImage").addEventListener("click",()=>{if(active===null)return;images.splice(active,1);active=null;renderImages();});
+  $("#rotateSheetImage").addEventListener("click",()=>{if(active===null)return;images[active].rotation=(images[active].rotation+90)%360;renderImages();});
+  stage.addEventListener("pointerdown",e=>{
+    const g=e.target.closest(".sheet-image"); if(!g)return;
+    active=Number(g.dataset.image); const im=images[active]; const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;
+    const q=p.matrixTransform(stage.getScreenCTM().inverse());
+    drag={index:active,resize:e.target.classList.contains("resize-handle"),x:q.x,y:q.y,ox:im.x,oy:im.y,ow:im.w,oh:im.h};
+    stage.setPointerCapture(e.pointerId);renderImages();
+  });
+  stage.addEventListener("pointermove",e=>{
+    if(!drag)return; const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(stage.getScreenCTM().inverse());
+    const im=images[drag.index]; const dx=q.x-drag.x,dy=q.y-drag.y;
+    if(drag.resize){im.w=Math.max(24,Math.min(370,drag.ow+dx));im.h=Math.max(24,Math.min(540,drag.oh+dy));}
+    else {im.x=Math.max(0,Math.min(420-im.w,drag.ox+dx));im.y=Math.max(0,Math.min(594-im.h,drag.oy+dy));}
+    renderImages();
+  });
+  stage.addEventListener("pointerup",()=>drag=null);stage.addEventListener("pointercancel",()=>drag=null);
+  $("#downloadSheetPdf").addEventListener("click",async()=>{
+    const payload={fields:values,images:images.map(({src,x,y,w,h,rotation})=>({src,x,y,w,h,rotation}))};
+    const button=$("#downloadSheetPdf");button.disabled=true;button.textContent="Gerando PDF…";
+    try{
+      const r=await fetch("/api/technical-sheet/export",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+      if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.detail||"Falha ao gerar PDF.");}
+      const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="ficha-tecnica-a5.pdf";a.click();URL.revokeObjectURL(url);
+    }catch(err){alert(err.message);}finally{button.disabled=false;button.textContent="Exportar ficha técnica em PDF";}
+  });
+  render();
+})();
