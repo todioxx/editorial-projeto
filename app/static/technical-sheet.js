@@ -20,8 +20,13 @@
     const chunks = fields.map(([key,label]) => {
       const value = values[key] || "";
       if (!value.trim()) return "";
-      const node = '<g class="sheet-field" data-key="'+key+'" transform="translate(50 '+y+')"><text class="field-label" y="0">'+esc(label.toUpperCase())+'</text><text class="field-value" y="17">'+esc(value)+'</text></g>';
-      y += gap + Math.max(0, Math.ceil(value.length / 48)-1)*12;
+      const words = value.trim().split(/\\s+/);
+      const lines = []; let line = "";
+      words.forEach(word => { const next = (line + " " + word).trim(); if (next.length > 48 && line) { lines.push(line); line = word; } else line = next; });
+      if (line) lines.push(line);
+      const tspans = lines.map((part,i) => '<tspan x="0" dy="'+(i===0?0:13)+'">'+esc(part)+'</tspan>').join("");
+      const node = '<g class="sheet-field" data-key="'+key+'" transform="translate(50 '+y+')"><text class="field-label" y="0">'+esc(label.toUpperCase())+'</text><text class="field-value" y="17">'+tspans+'</text></g>';
+      y += gap + Math.max(0, lines.length-1)*13;
       return node;
     }).join("");
     stage.querySelector("#fieldLayer").innerHTML = chunks;
