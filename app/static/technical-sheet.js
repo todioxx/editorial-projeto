@@ -8,7 +8,8 @@
     ["esta_edicao","Esta edição"],["genero_literario","Gênero literário"],["publico","Público"],
     ["registro","Registro"],["edicao","Edição"]
   ];
-  const values = {};\n  const typography = {label_font:"Times-Roman", value_font:"Times-Roman"};
+  const values = {};
+  const typography = {label_font:"Times-Roman", value_font:"Times-Roman"};
   const stage = $("#sheetStage");
   let images = [];
   let active = null;
@@ -29,22 +30,31 @@
       y += gap + Math.max(0, lines.length-1)*13;
       return node;
     }).join("");
-    stage.querySelector("#fieldLayer").innerHTML = chunks;\n    stage.querySelectorAll(".field-label").forEach(el=>el.style.fontFamily=fontFamily(typography.label_font));\n    stage.querySelectorAll(".field-value").forEach(el=>el.style.fontFamily=fontFamily(typography.value_font));
+    stage.querySelector("#fieldLayer").innerHTML = chunks;
+    stage.querySelectorAll(".field-label").forEach(el=>el.style.fontFamily=fontFamily(typography.label_font));
+    stage.querySelectorAll(".field-value").forEach(el=>el.style.fontFamily=fontFamily(typography.value_font));
   }
   function renderImages() {
     stage.querySelector("#imageLayer").innerHTML = images.map((im,i) =>
       '<g class="sheet-image '+(active===i?'active':'')+'" data-image="'+i+'" transform="translate('+im.x+' '+im.y+') rotate('+im.rotation+' '+(im.w/2)+' '+(im.h/2)+')"><image href="'+im.src+'" width="'+im.w+'" height="'+im.h+'" preserveAspectRatio="xMidYMid meet"/><rect class="image-outline" width="'+im.w+'" height="'+im.h+'"/><rect class="resize-handle" x="'+(im.w-9)+'" y="'+(im.h-9)+'" width="9" height="9"/></g>'
     ).join("");
   }
-  function fontFamily(font){return ({ "Times-Roman":"Georgia,serif","Helvetica":"Arial,sans-serif","Courier":"monospace","Times-Bold":"Georgia,serif","Times-Italic":"Georgia,serif","Helvetica-Bold":"Arial,sans-serif","Helvetica-Oblique":"Arial,sans-serif","Courier-Bold":"monospace"})[font]||"Georgia,serif";}\n  function render(){renderFields();renderImages();}
-  const fontOptions=[["Times-Roman","Serifada"],["Helvetica","Sem serifa"],["Courier","Monoespaçada"],["Times-Bold","Serifada negrito"],["Times-Italic","Serifada itálica"],["Helvetica-Bold","Sem serifa negrito"],["Helvetica-Oblique","Sem serifa itálica"],["Courier-Bold","Monoespaçada negrito"]];\n  const fontPanel=document.createElement("div");fontPanel.className="sheet-font-controls";fontPanel.innerHTML='<label>Fonte dos títulos dos campos<select id="sheetLabelFont"></select></label><label>Fonte dos textos preenchidos<select id="sheetValueFont"></select></label>';\n  $("#sheetFields").before(fontPanel);\n  fontOptions.forEach(([value,label])=>{fontPanel.querySelectorAll("select").forEach(select=>{const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);});});\n  $("#sheetLabelFont").addEventListener("change",e=>{typography.label_font=e.target.value;renderFields();});\n  $("#sheetValueFont").addEventListener("change",e=>{typography.value_font=e.target.value;renderFields();});\n  fields.forEach(([key,label]) => {
+  function fontFamily(font){return ({ "Times-Roman":"Georgia,serif","Helvetica":"Arial,sans-serif","Courier":"monospace","Times-Bold":"Georgia,serif","Times-Italic":"Georgia,serif","Helvetica-Bold":"Arial,sans-serif","Helvetica-Oblique":"Arial,sans-serif","Courier-Bold":"monospace"})[font]||"Georgia,serif";}
+  function render(){renderFields();renderImages();}
+  const fontOptions=[["Times-Roman","Serifada"],["Helvetica","Sem serifa"],["Courier","Monoespaçada"],["Times-Bold","Serifada negrito"],["Times-Italic","Serifada itálica"],["Helvetica-Bold","Sem serifa negrito"],["Helvetica-Oblique","Sem serifa itálica"],["Courier-Bold","Monoespaçada negrito"]];
+  const fontPanel=document.createElement("div");fontPanel.className="sheet-font-controls";fontPanel.innerHTML='<label>Fonte dos títulos dos campos<select id="sheetLabelFont"></select></label><label>Fonte dos textos preenchidos<select id="sheetValueFont"></select></label>';
+  $("#sheetFields").before(fontPanel);
+  fontOptions.forEach(([value,label])=>{fontPanel.querySelectorAll("select").forEach(select=>{const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);});});
+  $("#sheetLabelFont").addEventListener("change",e=>{typography.label_font=e.target.value;renderFields();});
+  $("#sheetValueFont").addEventListener("change",e=>{typography.value_font=e.target.value;renderFields();});
+  fields.forEach(([key,label]) => {
     const wrap=document.createElement("label"); wrap.className="sheet-input";
     wrap.innerHTML='<span>'+label+'</span><textarea rows="2" data-field="'+key+'" placeholder="'+label+'"></textarea>';
     $("#sheetFields").append(wrap);
     wrap.querySelector("textarea").addEventListener("input",e=>{values[key]=e.target.value;renderFields();});
   });
   document.querySelector("#openTechnicalSheet")?.addEventListener("click",()=>{render();dialog.showModal();});
-  dialog.querySelectorAll("[data-close-sheet]").forEach(button=>button.addEventListener("click",()=>dialog.close()));
+  dialog.querySelectorAll("[data-close-sheet], #closeTechnicalSheet").forEach(button=>button.addEventListener("click",()=>dialog.close()));
   $("#addSheetImage").addEventListener("click",()=>$("#sheetImageFile").click());
   $("#sheetImageFile").addEventListener("change",e=>{
     const file=e.target.files?.[0]; if(!file)return;
@@ -52,7 +62,8 @@
     if(file.size>8*1024*1024){alert("A imagem deve ter até 8 MB.");return;}
     const reader=new FileReader(); reader.onload=()=>{images.push({src:reader.result,x:235,y:450,w:125,h:105,rotation:0});active=images.length-1;renderImages();}; reader.readAsDataURL(file); e.target.value="";
   });
-  $("#toggleSheetGuides").addEventListener("change",e=>stage.querySelector("#centerGuides").style.display=e.target.checked?"":"none");\n  $("#removeSheetImage").addEventListener("click",()=>{if(active===null)return;images.splice(active,1);active=null;renderImages();});
+  $("#toggleSheetGuides").addEventListener("change",e=>stage.querySelector("#centerGuides").style.display=e.target.checked?"":"none");
+  $("#removeSheetImage").addEventListener("click",()=>{if(active===null)return;images.splice(active,1);active=null;renderImages();});
   $("#rotateSheetImage").addEventListener("click",()=>{if(active===null)return;images[active].rotation=(images[active].rotation+90)%360;renderImages();});
   stage.addEventListener("pointerdown",e=>{
     const g=e.target.closest(".sheet-image"); if(!g)return;
