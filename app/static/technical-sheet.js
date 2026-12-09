@@ -44,6 +44,84 @@
   const fontOptions=[["Times-Roman","Serifada"],["Helvetica","Sem serifa"],["Courier","Monoespaçada"],["Times-Bold","Serifada negrito"],["Times-Italic","Serifada itálica"],["Helvetica-Bold","Sem serifa negrito"],["Helvetica-Oblique","Sem serifa itálica"],["Courier-Bold","Monoespaçada negrito"],["EBGaramond-Regular","EB Garamond Regular"],["EBGaramond-Italic","EB Garamond Italic"],["EBGaramond-SemiBold","EB Garamond SemiBold"]];
   const fontPanel=document.createElement("div");fontPanel.className="sheet-font-controls";fontPanel.innerHTML='<label>Fonte dos títulos dos campos<select id="sheetLabelFont"></select></label><label>Fonte dos textos preenchidos<select id="sheetValueFont"></select></label><label class="sheet-spacing-control">Espaçamento entre letras dos títulos <output id="sheetLetterSpacingValue">2 px</output><input id="sheetLetterSpacing" type="range" min="0" max="8" step="0.25" value="2"></label>';
   $("#sheetSettings").prepend(fontPanel);
+  const templatePanel=document.createElement("section");
+  templatePanel.className="sheet-template-panel";
+  templatePanel.innerHTML='<h3>Meus modelos</h3><label class="sheet-template-label">Modelos salvos<select id="sheetTemplateList"><option value="">Selecione um modelo</option></select></label><label class="sheet-template-label">Nome do modelo<input id="sheetTemplateName" type="text" maxlength="80" placeholder="Ex.: Ficha clássica"></label><div class="sheet-template-actions"><button type="button" class="secondary-button" id="saveSheetTemplate">Salvar como novo</button><button type="button" class="secondary-button" id="updateSheetTemplate" disabled>Atualizar selecionado</button><button type="button" class="secondary-button" id="deleteSheetTemplate" disabled>Excluir modelo</button></div><p class="sheet-template-hint" id="sheetTemplateStatus" role="status">Salve composições para reutilizá-las em outras fichas.</p>';
+  $("#sheetSettings").prepend(templatePanel);
+  const templateList=$("#sheetTemplateList");
+  const templateName=$("#sheetTemplateName");
+  const templateStatus=$("#sheetTemplateStatus");
+  async function refreshTemplates(selectId=""){
+    const response=await fetch("/api/technical-sheet/templates");
+    if(!response.ok)throw new Error("Não foi possível carregar os modelos salvos.");
+    const data=await response.json();
+    templateList.innerHTML='<option value="">Selecione um modelo</option>';
+    (data.templates||[]).forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.name;templateList.append(option);});
+    templateList.value=selectId;
+    const selected=Boolean(templateList.value);
+    $("#updateSheetTemplate").disabled=!selected;
+    $("#deleteSheetTemplate").disabled=!selected;
+    if(selected)templateName.value=templateList.selectedOptions[0].textContent;
+  }
+  async function saveTemplate(updateSelected=false){
+    const name=templateName.value.trim();
+    if(!name){alert("Digite um nome para o modelo.");templateName.focus();return;}
+    const id=updateSelected?templateList.value:"";
+    if(updateSelected&&!id)return;
+    const button=updateSelected?$("#updateSheetTemplate"):$("#saveSheetTemplate");
+    button.disabled=true;
+    try{
+      const response=await fetch("/api/technical-sheet/templates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:id||undefined,name,composition:{images,typography,guides:$("#toggleSheetGuides").checked}})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.detail||"Não foi possível salvar o modelo.");
+      await refreshTemplates(data.id);
+      templateStatus.textContent='Modelo "'+data.name+'" salvo. Os campos de texto não são armazenados.';
+    }catch(error){alert(error.message);}
+    finally{button.disabled=false;$("#updateSheetTemplate").disabled=!templateList.value;$("#deleteSheetTemplate").disabled=!templateList.value;}
+  }
+  $("#saveSheetTemplate").addEventListener("click",()=>saveTemplate(false));
+  $("#updateSheetTemplate").addEventListener("click",()=>saveTemplate(true));
+  $("#deleteSheetTemplate").addEventListener("click",async()=>{
+    const id=templateList.value;if(!id)return;
+    const name=templateList.selectedOptions[0]?.textContent||"este modelo";
+    if(!confirm('Excluir o modelo "'+name+'"?'))return;
+    try{
+      const response=await fetch("/api/technical-sheet/templates/"+encodeURIComponent(id),{method:"DELETE"});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.detail||"Não foi possível excluir o modelo.");
+      await refreshTemplates();
+      templateName.value="";
+      templateStatus.textContent="Modelo excluído.";
+    }catch(error){alert(error.message);}
+  });
+  templateList.addEventListener("change",()=>{
+    const selected=Boolean(templateList.value);
+    $("#updateSheetTemplate").disabled=!selected;
+    $("#deleteSheetTemplate").disabled=!selected;
+    templateName.value=selected?templateList.selectedOptions[0].textContent:"";
+  });
+  templateList.addEventListener("dblclick",async()=>{
+    const id=templateList.value;if(!id)return;
+    try{
+      const response=await fetch("/api/technical-sheet/templates/"+encodeURIComponent(id));
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.detail||"Não foi possível abrir o modelo.");
+      const composition=data.composition||{};
+      images=Array.isArray(composition.images)?composition.images.map(item=>({...item})): [];
+      Object.keys(typography).forEach(key=>delete typography[key]);
+      Object.assign(typography,{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2},composition.typography||{});
+      $("#sheetLabelFont").value=typography.label_font;
+      $("#sheetValueFont").value=typography.value_font;
+      $("#sheetLetterSpacing").value=typography.label_letter_spacing;
+      $("#sheetLetterSpacingValue").textContent=Number(typography.label_letter_spacing).toFixed(2).replace(/\.?0+$/,"")+" px";
+      $("#toggleSheetGuides").checked=composition.guides!==false;
+      stage.querySelector("#centerGuides").style.display=$("#toggleSheetGuides").checked?"":"none";
+      Object.keys(values).forEach(key=>{values[key]="";const input=$('[data-field="'+key+'"]');if(input)input.value="";});
+      active=null;render();
+      templateName.value=data.name||"";
+      templateStatus.textContent='Modelo "'+templateName.value+'" carregado. Preencha os campos para esta ficha.';
+    }catch(error){alert(error.message);}
+  });
   $("#sheetLetterSpacing").addEventListener("input",e=>{typography.label_letter_spacing=Number(e.target.value);$("#sheetLetterSpacingValue").textContent=typography.label_letter_spacing.toFixed(2).replace(/\.?0+$/,"")+" px";renderFields();});
   fontOptions.forEach(([value,label])=>{fontPanel.querySelectorAll("select").forEach(select=>{const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);});});
   $("#sheetLabelFont").addEventListener("change",e=>{typography.label_font=e.target.value;renderFields();});
@@ -54,7 +132,7 @@
     $("#sheetFields").append(wrap);
     wrap.querySelector("textarea").addEventListener("input",e=>{values[key]=e.target.value;renderFields();});
   });
-  document.querySelector("#openTechnicalSheet")?.addEventListener("click",()=>{render();dialog.showModal();});
+  document.querySelector("#openTechnicalSheet")?.addEventListener("click",async()=>{render();dialog.showModal();try{await refreshTemplates();}catch(error){templateStatus.textContent=error.message;}});
   dialog.querySelectorAll("[data-close-sheet], #closeTechnicalSheet").forEach(button=>button.addEventListener("click",()=>dialog.close()));
   $("#addSheetImage").addEventListener("click",()=>$("#sheetImageFile").click());
   $("#sheetImageFile").addEventListener("change",e=>{
