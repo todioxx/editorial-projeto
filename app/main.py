@@ -1010,6 +1010,8 @@ def export_technical_sheet(payload: dict = Body(...)):
         label_text.setFont(label_font, 7)
         label_text.setCharSpace(label_letter_spacing * 0.75)
         label_text.textLine(label)
+        # Reset character spacing before the following field value.
+        label_text.setCharSpace(0)
         pdf.drawText(label_text)
         y -= 14
         pdf.setFillColor(HexColor("#25231f"))
