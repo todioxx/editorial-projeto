@@ -929,6 +929,9 @@ def export_technical_sheet(payload: dict = Body(...)):
     font_map = {"Times-Roman":"Times-Roman","Helvetica":"Helvetica","Courier":"Courier","Times-Bold":"Times-Bold","Times-Italic":"Times-Italic","Helvetica-Bold":"Helvetica-Bold","Helvetica-Oblique":"Helvetica-Oblique","Courier-Bold":"Courier-Bold"}
     label_font = font_map.get(typography.get("label_font", "Times-Roman")) if isinstance(typography, dict) else None
     value_font = font_map.get(typography.get("value_font", "Times-Roman")) if isinstance(typography, dict) else None
+    label_letter_spacing = float(typography.get("label_letter_spacing", 2)) if isinstance(typography, dict) else 2
+    if not math.isfinite(label_letter_spacing) or not 0 <= label_letter_spacing <= 8:
+        raise HTTPException(422, "O espaçamento entre letras deve ficar entre 0 e 8 pontos.")
     if not label_font or not value_font:
         raise HTTPException(422, "Seleção de fonte inválida.")
     if not isinstance(fields, dict) or not isinstance(images, list) or len(images) > 12:
@@ -963,7 +966,10 @@ def export_technical_sheet(payload: dict = Body(...)):
             raise HTTPException(422, "Um dos campos ultrapassa 2.000 caracteres.")
         pdf.setFillColor(HexColor("#9a8756"))
         pdf.setFont(label_font, 7)
+        pdf.saveState()
+        pdf.setCharSpace(label_letter_spacing)
         pdf.drawString(left, y, label)
+        pdf.restoreState()
         y -= 14
         pdf.setFillColor(HexColor("#25231f"))
         pdf.setFont(value_font, 10)
