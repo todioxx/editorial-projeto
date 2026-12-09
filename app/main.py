@@ -1126,9 +1126,7 @@ def export_technical_sheet(payload: dict = Body(...)):
             rotation = float(item.get("rotation", 0))
             if not all(math.isfinite(v) for v in (x, top, w, h, rotation)) or w <= 0 or h <= 0:
                 raise ValueError()
-            # Elementos podem ultrapassar os limites da folha A5; o PDF recorta no limite físico.
-            if w > 5000 or h > 5000 or abs(x) > 10000 or abs(top) > 10000:
-                raise ValueError()
+            # Elementos podem ultrapassar livremente os limites da folha A5; o PDF recorta no limite físico.
             img = ImageReader(io.BytesIO(raw))
             pdf.saveState()
             pdf.translate((x + w / 2) * width / 420, height - (top + h / 2) * height / 594)
