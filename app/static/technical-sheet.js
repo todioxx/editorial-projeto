@@ -46,7 +46,7 @@
   $("#sheetSettings").prepend(fontPanel);
   const templatePanel=document.createElement("section");
   templatePanel.className="sheet-template-panel";
-  templatePanel.innerHTML='<h3>Meus modelos</h3><label class="sheet-template-label">Modelos salvos<select id="sheetTemplateList"><option value="">Selecione um modelo</option></select></label><label class="sheet-template-label">Nome do modelo<input id="sheetTemplateName" type="text" maxlength="80" placeholder="Ex.: Ficha clássica"></label><div class="sheet-template-actions"><button type="button" class="secondary-button" id="loadSheetTemplate" disabled>Carregar modelo selecionado</button><button type="button" class="secondary-button" id="saveSheetTemplate">Salvar como novo</button><button type="button" class="secondary-button" id="updateSheetTemplate" disabled>Atualizar selecionado</button><button type="button" class="secondary-button" id="deleteSheetTemplate" disabled>Excluir modelo</button></div><p class="sheet-template-hint" id="sheetTemplateStatus" role="status">Salve composições para reutilizá-las em outras fichas.</p>';
+  templatePanel.innerHTML='<h3>Meus modelos</h3><label class="sheet-template-label">Modelos salvos<select id="sheetTemplateList"><option value="">Selecione um modelo</option></select></label><label class="sheet-template-label">Nome do modelo<input id="sheetTemplateName" type="text" maxlength="80" placeholder="Ex.: Ficha clássica"></label><div class="sheet-template-actions"><button type="button" class="secondary-button template-load" id="loadSheetTemplate" disabled>Carregar modelo selecionado</button><button type="button" class="secondary-button" id="saveSheetTemplate">Salvar como novo</button><button type="button" class="secondary-button template-update" id="updateSheetTemplate" disabled>Atualizar selecionado</button><button type="button" class="secondary-button template-delete" id="deleteSheetTemplate" disabled>Excluir modelo</button></div><p class="sheet-template-hint" id="sheetTemplateStatus" role="status">Salve composições para reutilizá-las em outras fichas.</p>';
   $("#sheetSettings").prepend(templatePanel);
   const templateList=$("#sheetTemplateList");
   const templateName=$("#sheetTemplateName");
@@ -156,8 +156,8 @@
   stage.addEventListener("pointermove",e=>{
     if(!drag)return; const p=stage.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(stage.getScreenCTM().inverse());
     const im=images[drag.index]; const dx=q.x-drag.x,dy=q.y-drag.y;
-    if(drag.resize){im.w=Math.max(24,Math.min(370,drag.ow+dx));im.h=Math.max(24,Math.min(540,drag.oh+dy));}
-    else {im.x=Math.max(0,Math.min(420-im.w,drag.ox+dx));im.y=Math.max(0,Math.min(594-im.h,drag.oy+dy));}
+    if(drag.resize){im.w=Math.max(1,Math.min(5000,drag.ow+dx));im.h=Math.max(1,Math.min(5000,drag.oh+dy));}
+    else {im.x=drag.ox+dx;im.y=drag.oy+dy;}
     renderImages();
   });
   stage.addEventListener("pointerup",()=>drag=null);stage.addEventListener("pointercancel",()=>drag=null);
