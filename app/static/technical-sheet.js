@@ -20,7 +20,7 @@
     const chunks = fields.map(([key,label]) => {
       const value = values[key] || "";
       if (!value.trim()) return "";
-      const words = value.trim().split(/\\s+/);
+      const words = value.trim().split(/\s+/);
       const lines = []; let line = "";
       words.forEach(word => { const next = (line + " " + word).trim(); if (next.length > 48 && line) { lines.push(line); line = word; } else line = next; });
       if (line) lines.push(line);
