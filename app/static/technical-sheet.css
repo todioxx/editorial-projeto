@@ -19,3 +19,11 @@
 .sheet-page-activation strong{font:14px Georgia,serif;color:#292821;margin-bottom:2px}
 .sheet-page-activation label{display:flex;align-items:center;gap:6px}
 .sheet-page-activation input{accent-color:#9a8756}
+
+.sheet-stage .presentation-ornaments{pointer-events:none}
+.sheet-stage .presentation-title{font-family:"EB Garamond",Georgia,serif;font-size:22px;fill:#171713}
+.sheet-stage .presentation-subtitle{font-family:"EB Garamond",Georgia,serif;font-size:10px;font-style:italic;fill:#68645c}
+.sheet-stage .presentation-author{font-family:"EB Garamond",Georgia,serif;font-size:11px;letter-spacing:3px;fill:#9a8756}
+.sheet-stage .presentation-credit{font-family:"EB Garamond",Georgia,serif;font-size:9px;fill:#24231f}
+.sheet-stage .presentation-publisher{font-family:"EB Garamond",Georgia,serif;font-size:10px;letter-spacing:3px;fill:#9a8756}
+.sheet-stage .presentation-year{font-family:"EB Garamond",Georgia,serif;font-size:10px;fill:#24231f}
