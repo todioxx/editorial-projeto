@@ -1173,8 +1173,16 @@ def export_technical_sheet(payload: dict = Body(...)):
         labels = []
     else:
         pdf.setFillColor(HexColor("#9a8756"))
-        pdf.setFont("Times-Roman", 8)
-        pdf.drawCentredString(width / 2, height - 70, "F I C H A   T É C N I C A")
+        heading = "FICHA TÉCNICA"
+        heading_size = 8
+        heading_spacing = label_letter_spacing * 0.75
+        heading_width = pdf.stringWidth(heading, "Times-Roman", heading_size) + max(0, len(heading) - 1) * heading_spacing
+        heading_text = pdf.beginText((width - heading_width) / 2, height - 70)
+        heading_text.setFont("Times-Roman", heading_size)
+        heading_text.setCharSpace(heading_spacing)
+        heading_text.textLine(heading)
+        heading_text.setCharSpace(0)
+        pdf.drawText(heading_text)
         labels = [
             ("titulo", "TÍTULO"), ("autor", "AUTOR"), ("titulo_original", "TÍTULO ORIGINAL"),
             ("traducao", "TRADUÇÃO"), ("revisao", "REVISÃO"), ("capa", "CAPA"),
