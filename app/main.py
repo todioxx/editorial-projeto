@@ -1083,6 +1083,7 @@ def export_technical_sheet(payload: dict = Body(...)):
             "EBGaramond-Regular": (ROOT / "static" / "fonts" / "EBGaramond[wght].ttf", 400),
             "EBGaramond-Italic": (ROOT / "static" / "fonts" / "EBGaramond-Italic[wght].ttf", 400),
             "EBGaramond-SemiBold": (ROOT / "static" / "fonts" / "EBGaramond[wght].ttf", 600),
+            "EBGaramond-SemiBoldItalic": (ROOT / "static" / "fonts" / "EBGaramond-Italic[wght].ttf", 600),
         }
         font_cache = WORKSPACE / "font-cache"
         font_cache.mkdir(parents=True, exist_ok=True)
@@ -1114,9 +1115,20 @@ def export_technical_sheet(payload: dict = Body(...)):
             size = default_size
         size = max(6, min(30, size))
         bold = bool(style.get("bold", False))
-        italic = bool(style.get("italic", False))
+        # A prévia aplica itálico por padrão ao subtítulo, mesmo sem estilo salvo.
+        italic = bool(style.get("italic", key == "subtitulo"))
         underline = bool(style.get("underline", False))
         selected_font = base_font or value_font
+        # No navegador, as opções de fonte escolhem a família; negrito e itálico
+        # são aplicados separadamente pelos controles de cada campo.
+        family_map = {
+            "Times-Roman": "Times-Roman", "Times-Bold": "Times-Roman", "Times-Italic": "Times-Roman",
+            "Helvetica": "Helvetica", "Helvetica-Bold": "Helvetica", "Helvetica-Oblique": "Helvetica",
+            "Courier": "Courier", "Courier-Bold": "Courier",
+            "EBGaramond-Regular": "EBGaramond-Regular", "EBGaramond-Italic": "EBGaramond-Regular",
+            "EBGaramond-SemiBold": "EBGaramond-Regular",
+        }
+        selected_font = family_map.get(selected_font, selected_font)
         if selected_font == "Times-Roman":
             font = "Times-BoldItalic" if bold and italic else "Times-Bold" if bold else "Times-Italic" if italic else "Times-Roman"
         elif selected_font == "Helvetica":
@@ -1124,11 +1136,7 @@ def export_technical_sheet(payload: dict = Body(...)):
         elif selected_font == "Courier":
             font = "Courier-BoldOblique" if bold and italic else "Courier-Bold" if bold else "Courier-Oblique" if italic else "Courier"
         elif selected_font == "EBGaramond-Regular":
-            font = "EBGaramond-SemiBold" if bold else "EBGaramond-Regular"
-        elif selected_font == "EBGaramond-Italic":
-            font = "EBGaramond-Italic"
-        elif selected_font == "EBGaramond-SemiBold":
-            font = "EBGaramond-SemiBold"
+            font = "EBGaramond-SemiBoldItalic" if bold and italic else "EBGaramond-SemiBold" if bold else "EBGaramond-Italic" if italic else "EBGaramond-Regular"
         else:
             font = selected_font
         return font, size, underline
@@ -1196,7 +1204,7 @@ def export_technical_sheet(payload: dict = Body(...)):
                 pdf.line((width-line_width)/2, y-2, (width+line_width)/2, y-2)
         # Na folha de apresentação, o título usa a fonte global de títulos;
         # os demais campos usam a fonte global dos textos preenchidos.
-        draw_styled_centered("titulo", title, 22, height * 0.60, base_font=label_font)
+        draw_styled_centered("titulo", title, 22, height * 0.60, "#171713", base_font=label_font)
         draw_styled_centered("autor", author, 11, height * 0.53, "#9a8756", base_font=value_font)
         draw_styled_centered("subtitulo", subtitle, 10, height * 0.47, "#68645c", base_font=value_font)
         draw_styled_centered("organizacao", organization, 9, height - 340, "#24231f", base_font=value_font)
