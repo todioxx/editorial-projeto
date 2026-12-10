@@ -1009,6 +1009,7 @@ def export_technical_sheet(payload: dict = Body(...)):
     if not isinstance(payload, dict):
         raise HTTPException(422, "Dados da ficha técnica inválidos.")
     fields = payload.get("fields", {})
+    centered = bool(payload.get("centered", False))
     images = payload.get("images", [])
     typography = payload.get("typography")
     if not isinstance(typography, dict):
@@ -1067,7 +1068,10 @@ def export_technical_sheet(payload: dict = Body(...)):
     pdf.setTitle("Ficha técnica")
     pdf.setFillColor(HexColor("#9a8756"))
     pdf.setFont("Times-Roman", 8)
-    pdf.drawString(50, height - 70, "F I C H A   T É C N I C A")
+    if centered:
+        pdf.drawCentredString(width / 2, height - 70, "F I C H A   T É C N I C A")
+    else:
+        pdf.drawString(50, height - 70, "F I C H A   T É C N I C A")
     labels = [
         ("titulo", "TÍTULO"), ("autor", "AUTOR"), ("titulo_original", "TÍTULO ORIGINAL"),
         ("traducao", "TRADUÇÃO"), ("revisao", "REVISÃO"), ("capa", "CAPA"),
@@ -1085,8 +1089,12 @@ def export_technical_sheet(payload: dict = Body(...)):
             raise HTTPException(422, "Um dos campos ultrapassa 2.000 caracteres.")
         pdf.setFillColor(HexColor("#9a8756"))
         pdf.setFont(label_font, 7)
-        label_text = pdf.beginText(left, y)
+        label_text = pdf.beginText(width / 2 if centered else left, y)
         label_text.setFont(label_font, 7)
+        if centered:
+            label_text.setTextOrigin(width / 2, y)
+            label_text.setCharSpace(label_letter_spacing * 0.75)
+            label_text.setTextRenderMode(0)
         label_text.setCharSpace(label_letter_spacing * 0.75)
         label_text.textLine(label)
         # Reset character spacing before the following field value.
@@ -1100,13 +1108,13 @@ def export_technical_sheet(payload: dict = Body(...)):
         for word in words:
             candidate = (line + " " + word).strip()
             if pdf.stringWidth(candidate, value_font, 10) > max_width and line:
-                pdf.drawString(left, y, line)
+                (pdf.drawCentredString(width / 2, y, line) if centered else pdf.drawString(left, y, line))
                 y -= 13
                 line = word
             else:
                 line = candidate
         if line:
-            pdf.drawString(left, y, line)
+            (pdf.drawCentredString(width / 2, y, line) if centered else pdf.drawString(left, y, line))
             y -= 13
         y -= 13
         if y < 55:
