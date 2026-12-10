@@ -28,6 +28,22 @@
   let drag = null;
   const esc = (s) => String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   function renderFields() {
+    if(currentPage==="cover" || currentPage==="presentation"){
+      const title=esc(values.titulo||"");
+      const subtitle=esc(values.subtitulo||"");
+      const author=esc(values.autor||"");
+      const organization=esc(values.organizacao||"");
+      const centered=$("#toggleSheetCentered").checked || true;
+      const x=centered?210:50;
+      const anchor=centered?' text-anchor="middle"':'';
+      const nodes=currentPage==="cover"
+        ? '<text class="cover-title" x="'+x+'" y="260"'+anchor+'>'+title+'</text><text class="cover-subtitle" x="'+x+'" y="292"'+anchor+'>'+subtitle+'</text><text class="cover-author" x="'+x+'" y="390"'+anchor+'>'+author+'</text>'
+        : '<text class="cover-title presentation-title" x="'+x+'" y="230"'+anchor+'>'+title+'</text><text class="cover-author presentation-author" x="'+x+'" y="270"'+anchor+'>'+author+'</text><text class="cover-subtitle presentation-subtitle" x="'+x+'" y="315"'+anchor+'>'+subtitle+'</text><text class="cover-organization" x="'+x+'" y="520"'+anchor+'>'+organization+'</text>';
+      stage.querySelector("#fieldLayer").innerHTML=nodes;
+      stage.querySelectorAll(".cover-title").forEach(el=>{el.style.fontFamily=fontFamily(typography.value_font);el.style.fontSize=currentPage==="cover"?"25px":"20px";});
+      stage.querySelectorAll(".cover-subtitle,.cover-author,.cover-organization").forEach(el=>{el.style.fontFamily=fontFamily(typography.value_font);});
+      return;
+    }
     const top = 82, gap = 42;
     let y = top;
     const chunks = fields.map(([key,label]) => {
