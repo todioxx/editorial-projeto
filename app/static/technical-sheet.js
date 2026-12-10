@@ -104,6 +104,7 @@
     if(selected)templateName.value=templateList.selectedOptions[0].textContent;
   }
   async function saveTemplate(updateSelected=false){
+    capturePage();
     const name=templateName.value.trim();
     if(!name){alert("Digite um nome para o modelo.");templateName.focus();return;}
     const id=updateSelected?templateList.value:"";
