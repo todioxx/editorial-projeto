@@ -27,3 +27,10 @@
 .sheet-stage .presentation-credit{font-family:"EB Garamond",Georgia,serif;font-size:9px;fill:#24231f}
 .sheet-stage .presentation-publisher{font-family:"EB Garamond",Georgia,serif;font-size:10px;letter-spacing:3px;fill:#9a8756}
 .sheet-stage .presentation-year{font-family:"EB Garamond",Georgia,serif;font-size:10px;fill:#24231f}
+
+.sheet-field-editor{padding:8px;border:1px solid #e7e1d7;border-radius:6px;background:#fcfbf8}
+.sheet-field-editor .sheet-field-name{font-weight:600;color:#514b42}
+.sheet-field-editor .field-format-controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:6px}
+.sheet-field-editor .field-format-controls label{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:#716b60}
+.sheet-field-editor .field-format-controls input[type="number"]{width:48px;padding:3px;border:1px solid #d9d3c8;border-radius:4px;font-size:11px}
+.sheet-field-editor .field-format-controls input[type="checkbox"]{accent-color:#9a8756;margin:0}
