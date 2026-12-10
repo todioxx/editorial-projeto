@@ -34,7 +34,7 @@
       const organization=esc(values.organizacao||""),credit=esc(values.credito_ilustracao||"");
       const publisher=esc(values.editora||""),year=esc(values.ano||"");
       stage.querySelector("#fieldLayer").innerHTML =
-        '<g class="presentation-ornaments" fill="none" stroke="#a58a43" stroke-width="1"><path d="M65 110h75q10 -12 20 0q10 12 20 0q10 -12 20 0q10 12 20 0q10 -12 20 0h75"/><path d="M210 101l5 9 -5 9 -5 -9z M210 270l5 5 -5 5 -5 -5z"/><path d="M145 275h55 M220 275h55 M145 420h130"/></g>'+
+        
         '<text class="presentation-title" x="210" y="168" text-anchor="middle">'+title+'</text>'+
         '<text class="presentation-subtitle" x="210" y="202" text-anchor="middle">'+subtitle+'</text>'+
         '<text class="presentation-author" x="210" y="235" text-anchor="middle">'+author+'</text>'+
@@ -42,6 +42,10 @@
         '<text class="presentation-credit" x="210" y="362" text-anchor="middle">'+credit+'</text>'+
         '<text class="presentation-publisher" x="210" y="465" text-anchor="middle">'+publisher+'</text>'+
         '<text class="presentation-year" x="210" y="486" text-anchor="middle">'+year+'</text>';
+      const titleFont=fontFamily(typography.label_font);
+      const textFont=fontFamily(typography.value_font);
+      stage.querySelectorAll(".presentation-title").forEach(el=>{el.style.fontFamily=titleFont;el.style.fontWeight=["Times-Bold","Helvetica-Bold","Courier-Bold","EBGaramond-SemiBold"].includes(typography.label_font)?"600":"400";el.style.fontStyle=["Times-Italic","Helvetica-Oblique","EBGaramond-Italic"].includes(typography.label_font)?"italic":"normal";});
+      stage.querySelectorAll(".presentation-subtitle,.presentation-author,.presentation-credit,.presentation-publisher,.presentation-year").forEach(el=>{el.style.fontFamily=textFont;el.style.fontWeight=["Times-Bold","Helvetica-Bold","Courier-Bold","EBGaramond-SemiBold"].includes(typography.value_font)?"600":"400";el.style.fontStyle=["Times-Italic","Helvetica-Oblique","EBGaramond-Italic"].includes(typography.value_font)?"italic":"normal";});
       return;
     }
     const top=82,gap=42;let y=top;
