@@ -66,7 +66,7 @@
     Object.keys(typography).forEach(key=>delete typography[key]);Object.assign(typography,{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2},state.typography||{});
     $("#sheetLabelFont").value=typography.label_font;$("#sheetValueFont").value=typography.value_font;
     $("#sheetLetterSpacing").value=typography.label_letter_spacing;
-    $("#sheetLetterSpacingValue").textContent=Number(typography.label_letter_spacing).toFixed(2).replace(/\\.?0+$/,"")+" px";
+    $("#sheetLetterSpacingValue").textContent=Number(typography.label_letter_spacing).toFixed(2).replace(/\.?0+$/,"")+" px";
     $("#toggleSheetCentered").checked=state.centered===true;$("#toggleSheetGuides").checked=state.guides!==false;
     stage.querySelector("#sheetStageTitle").textContent=({cover:"CAPA",presentation:"FOLHA DE APRESENTAÇÃO",technical:"FICHA TÉCNICA"})[id];
     stage.querySelector("#sheetStageTitle").setAttribute("x",state.centered?"210":"50");
