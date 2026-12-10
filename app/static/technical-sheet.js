@@ -88,7 +88,8 @@
     $("#sheetLetterSpacing").value=typography.label_letter_spacing;
     $("#sheetLetterSpacingValue").textContent=Number(typography.label_letter_spacing).toFixed(2).replace(/\.?0+$/,"")+" px";
     $("#toggleSheetCentered").checked=state.centered===true;$("#toggleSheetGuides").checked=state.guides!==false;
-    stage.querySelector("#sheetStageTitle").textContent=({cover:"CAPA",presentation:"FOLHA DE APRESENTAÇÃO",technical:"FICHA TÉCNICA"})[id];stage.querySelector("#sheetStageTitle").style.display=id==="cover"?"none":"";
+    stage.querySelector("#sheetStageTitle").textContent=({cover:"CAPA",presentation:"FOLHA DE APRESENTAÇÃO",technical:"FICHA TÉCNICA"})[id];stage.querySelector("#sheetStageTitle").style.display=(id==="cover"||id==="presentation")?"none":"";
+    stage.querySelector("#sheetStageTitle").style.letterSpacing=typography.label_letter_spacing+"px";
     stage.querySelector("#sheetStageTitle").setAttribute("x",state.centered?"210":"50");
     stage.querySelector("#sheetStageTitle").setAttribute("text-anchor",state.centered?"middle":"start");
     stage.querySelector("#centerGuides").style.display=state.guides===false?"none":"";
@@ -192,7 +193,7 @@
       $("#toggleSheetGuides").checked=composition.guides!==false;
       $("#toggleSheetCentered").checked=composition.centered===true;
       stage.querySelector("#sheetStageTitle")?.setAttribute("x",composition.centered===true?"210":"50");
-      stage.querySelector("#sheetStageTitle")?.setAttribute("text-anchor",composition.centered===true?"middle":"start");
+      stage.querySelector("#sheetStageTitle")?.setAttribute("text-anchor",composition.centered===true?"middle":"start");stage.querySelector("#sheetStageTitle").style.display=(composition.currentPage==="presentation"||composition.currentPage==="cover")?"none":"";
       stage.querySelector("#centerGuides").style.display=$("#toggleSheetGuides").checked?"":"none";
       Object.keys(values).forEach(key=>{values[key]="";const input=$('[data-field="'+key+'"]');if(input)input.value="";});
       if(composition.pages){restorePage(composition.currentPage||"technical");}
@@ -202,7 +203,7 @@
       templateStatus.textContent='Modelo "'+templateName.value+'" carregado. Preencha os campos para esta ficha.';
     }catch(error){alert(error.message);}
   });
-  $("#sheetLetterSpacing").addEventListener("input",e=>{typography.label_letter_spacing=Number(e.target.value);$("#sheetLetterSpacingValue").textContent=typography.label_letter_spacing.toFixed(2).replace(/\.?0+$/,"")+" px";renderFields();});
+  $("#sheetLetterSpacing").addEventListener("input",e=>{typography.label_letter_spacing=Number(e.target.value);$("#sheetLetterSpacingValue").textContent=typography.label_letter_spacing.toFixed(2).replace(/\.?0+$/,"")+" px";stage.querySelector("#sheetStageTitle").style.letterSpacing=typography.label_letter_spacing+"px";renderFields();});
   fontOptions.forEach(([value,label])=>{fontPanel.querySelectorAll("select").forEach(select=>{const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);});});
   $("#sheetLabelFont").addEventListener("change",e=>{typography.label_font=e.target.value;renderFields();});
   $("#sheetValueFont").addEventListener("change",e=>{typography.value_font=e.target.value;renderFields();});
