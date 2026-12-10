@@ -2,12 +2,17 @@
   const dialog = document.querySelector("#technicalSheetDialog");
   if (!dialog) return;
   const $ = (s) => dialog.querySelector(s);
-  const fields = [
-    ["titulo","Título"],["autor","Autor"],["titulo_original","Título original"],
-    ["traducao","Tradução"],["revisao","Revisão"],["capa","Capa"],
-    ["esta_edicao","Esta edição"],["genero_literario","Gênero literário"],["publico","Público"],
-    ["registro","Registro"],["edicao","Edição"]
-  ];
+  const fieldSets = {
+    cover:[["titulo","Título"],["subtitulo","Subtítulo"],["autor","Autor"]],
+    presentation:[["titulo","Título do livro"],["autor","Autor"],["subtitulo","Subtítulo"],["organizacao","Organização feita por"]],
+    technical:[
+      ["titulo","Título"],["autor","Autor"],["titulo_original","Título original"],
+      ["traducao","Tradução"],["revisao","Revisão"],["capa","Capa"],
+      ["esta_edicao","Esta edição"],["genero_literario","Gênero literário"],["publico","Público"],
+      ["registro","Registro"],["edicao","Edição"]
+    ]
+  };
+  let fields=fieldSets.technical;
   const values = {};
   const typography = {label_font:"Times-Roman", value_font:"Times-Roman", label_letter_spacing:2};
   const pageDefinitions = [
@@ -54,7 +59,7 @@
     pageStates[currentPage]={values:{...values},images:images.map(item=>({...item})),typography:{...typography},centered:$("#toggleSheetCentered").checked,guides:$("#toggleSheetGuides").checked,enabled:pageStates[currentPage].enabled};
   }
   function restorePage(id){
-    currentPage=id;
+    currentPage=id;fields=fieldSets[id]||fieldSets.technical;
     const state=pageStates[id];
     Object.keys(values).forEach(key=>delete values[key]);Object.assign(values,state.values||{});
     images=(state.images||[]).map(item=>({...item}));
@@ -67,7 +72,14 @@
     stage.querySelector("#sheetStageTitle").setAttribute("x",state.centered?"210":"50");
     stage.querySelector("#sheetStageTitle").setAttribute("text-anchor",state.centered?"middle":"start");
     stage.querySelector("#centerGuides").style.display=state.guides===false?"none":"";
-    $("#sheetFields").querySelectorAll("[data-field]").forEach(input=>input.value=values[input.dataset.field]||"");
+    $("#sheetFields").innerHTML="";
+    fields.forEach(([key,label])=>{
+      const wrap=document.createElement("label");wrap.className="sheet-input";
+      wrap.innerHTML='<span>'+label+'</span><textarea rows="2" data-field="'+key+'" placeholder="'+label+'"></textarea>';
+      $("#sheetFields").append(wrap);
+      const input=wrap.querySelector("textarea");input.value=values[key]||"";
+      input.addEventListener("input",e=>{values[key]=e.target.value;renderFields();});
+    });
     active=null;render();
     pageNav.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===id));
   }
@@ -174,12 +186,7 @@
   fontOptions.forEach(([value,label])=>{fontPanel.querySelectorAll("select").forEach(select=>{const option=document.createElement("option");option.value=value;option.textContent=label;select.append(option);});});
   $("#sheetLabelFont").addEventListener("change",e=>{typography.label_font=e.target.value;renderFields();});
   $("#sheetValueFont").addEventListener("change",e=>{typography.value_font=e.target.value;renderFields();});
-  fields.forEach(([key,label]) => {
-    const wrap=document.createElement("label"); wrap.className="sheet-input";
-    wrap.innerHTML='<span>'+label+'</span><textarea rows="2" data-field="'+key+'" placeholder="'+label+'"></textarea>';
-    $("#sheetFields").append(wrap);
-    wrap.querySelector("textarea").addEventListener("input",e=>{values[key]=e.target.value;renderFields();});
-  });
+  // Os campos são montados por página em restorePage().
   document.querySelector("#openTechnicalSheet")?.addEventListener("click",async()=>{restorePage(currentPage);dialog.showModal();try{await refreshTemplates();}catch(error){templateStatus.textContent=error.message;}});
   dialog.querySelectorAll("[data-close-sheet], #closeTechnicalSheet").forEach(button=>button.addEventListener("click",()=>dialog.close()));
   $("#addSheetImage").addEventListener("click",()=>$("#sheetImageFile").click());
