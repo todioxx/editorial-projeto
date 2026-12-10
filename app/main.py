@@ -1087,7 +1087,7 @@ def export_technical_sheet(payload: dict = Body(...)):
         }
         font_cache = WORKSPACE / "font-cache"
         font_cache.mkdir(parents=True, exist_ok=True)
-        for font_name in {label_font, value_font}:
+        for font_name in font_sources:
             if not font_name or not font_name.startswith("EBGaramond-") or font_name in pdfmetrics.getRegisteredFontNames():
                 continue
             source_path, weight = font_sources[font_name]
