@@ -1138,7 +1138,7 @@ def export_technical_sheet(payload: dict = Body(...)):
         labels = []
     elif page_type == "presentation":
         title = str(fields.get("titulo", "")).strip()
-        subtitle = str(fields.get("subtitulo", "")).strip()
+        subtitle = str(fields.get("subtitulo", "")).strip() or "Edição anotada, com prefácio e posfácio"
         author = str(fields.get("autor", "")).strip()
         organization = str(fields.get("organizacao", "")).strip()
         pdf.setFillColor(HexColor("#25231f"))
