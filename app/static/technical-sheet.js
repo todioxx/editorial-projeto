@@ -30,7 +30,7 @@
   function renderFields() {
     if(currentPage==="cover"){stage.querySelector("#fieldLayer").innerHTML="";return;}
     if(currentPage==="presentation"){
-      const title=esc(values.titulo||""),subtitle=esc(values.subtitulo||""),author=esc(values.autor||"");
+      const title=esc(values.titulo||""),subtitle=esc(values.subtitulo||"Edição anotada, com prefácio e posfácio"),author=esc(values.autor||"");
       const organization=esc(values.organizacao||""),credit=esc(values.credito_ilustracao||"");
       const publisher=esc(values.editora||""),year=esc(values.ano||"");
       stage.querySelector("#fieldLayer").innerHTML =
@@ -84,7 +84,7 @@
     $("#sheetLetterSpacing").value=typography.label_letter_spacing;
     $("#sheetLetterSpacingValue").textContent=Number(typography.label_letter_spacing).toFixed(2).replace(/\.?0+$/,"")+" px";
     $("#toggleSheetCentered").checked=state.centered===true;$("#toggleSheetGuides").checked=state.guides!==false;
-    stage.querySelector("#sheetStageTitle").textContent=({cover:"CAPA",presentation:"FOLHA DE APRESENTAÇÃO",technical:"FICHA TÉCNICA"})[id];
+    stage.querySelector("#sheetStageTitle").textContent=({cover:"CAPA",presentation:"FOLHA DE APRESENTAÇÃO",technical:"FICHA TÉCNICA"})[id];stage.querySelector("#sheetStageTitle").style.display=id==="cover"?"none":"";
     stage.querySelector("#sheetStageTitle").setAttribute("x",state.centered?"210":"50");
     stage.querySelector("#sheetStageTitle").setAttribute("text-anchor",state.centered?"middle":"start");
     stage.querySelector("#centerGuides").style.display=state.guides===false?"none":"";
