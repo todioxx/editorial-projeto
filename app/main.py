@@ -1008,6 +1008,32 @@ def export_technical_sheet(payload: dict = Body(...)):
 
     if not isinstance(payload, dict):
         raise HTTPException(422, "Dados da ficha técnica inválidos.")
+    # Multi-page export: render each active page with the existing single-page renderer,
+    # then combine the resulting A5 pages in the requested order.
+    pages = payload.get("pages")
+    if pages is not None:
+        if not isinstance(pages, list) or not pages or len(pages) > 3:
+            raise HTTPException(422, "Ative pelo menos uma página válida para exportar.")
+        from pypdf import PdfReader, PdfWriter
+        writer = PdfWriter()
+        for page_data in pages:
+            if not isinstance(page_data, dict):
+                raise HTTPException(422, "A composição de uma das páginas é inválida.")
+            page_payload = {
+                "fields": page_data.get("values", page_data.get("fields", {})),
+                "typography": page_data.get("typography", {}),
+                "centered": bool(page_data.get("centered", False)),
+                "images": page_data.get("images", []),
+            }
+            rendered = export_technical_sheet(page_payload)
+            reader = PdfReader(io.BytesIO(rendered.body))
+            for rendered_page in reader.pages:
+                writer.add_page(rendered_page)
+        combined = io.BytesIO()
+        writer.write(combined)
+        combined.seek(0)
+        return Response(combined.getvalue(), media_type="application/pdf",
+                        headers={"Content-Disposition": 'attachment; filename="documento-editorial-a5.pdf"'})
     fields = payload.get("fields", {})
     centered = bool(payload.get("centered", False))
     images = payload.get("images", [])
