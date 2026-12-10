@@ -1021,6 +1021,7 @@ def export_technical_sheet(payload: dict = Body(...)):
                 raise HTTPException(422, "A composição de uma das páginas é inválida.")
             page_payload = {
                 "fields": page_data.get("values", page_data.get("fields", {})),
+                "page_type": page_data.get("id", "technical"),
                 "typography": page_data.get("typography", {}),
                 "centered": bool(page_data.get("centered", False)),
                 "images": page_data.get("images", []),
@@ -1036,6 +1037,7 @@ def export_technical_sheet(payload: dict = Body(...)):
                         headers={"Content-Disposition": 'attachment; filename="documento-editorial-a5.pdf"'})
     fields = payload.get("fields", {})
     centered = bool(payload.get("centered", False))
+    page_type = payload.get("page_type", "technical")
     images = payload.get("images", [])
     typography = payload.get("typography")
     if not isinstance(typography, dict):
@@ -1094,16 +1096,51 @@ def export_technical_sheet(payload: dict = Body(...)):
     pdf.setTitle("Ficha técnica")
     pdf.setFillColor(HexColor("#9a8756"))
     pdf.setFont("Times-Roman", 8)
-    if centered:
-        pdf.drawCentredString(width / 2, height - 70, "F I C H A   T É C N I C A")
+    if page_type == "cover":
+        title = str(fields.get("titulo", "")).strip()
+        subtitle = str(fields.get("subtitulo", "")).strip()
+        author = str(fields.get("autor", "")).strip()
+        if title:
+            pdf.setFillColor(HexColor("#25231f"))
+            pdf.setFont(value_font, 25)
+            pdf.drawCentredString(width / 2, height * 0.56, title[:100])
+        if subtitle:
+            pdf.setFont(value_font, 11)
+            pdf.drawCentredString(width / 2, height * 0.56 - 34, subtitle[:180])
+        if author:
+            pdf.setFont(value_font, 12)
+            pdf.drawCentredString(width / 2, height * 0.34, author[:120])
+        labels = []
+    elif page_type == "presentation":
+        title = str(fields.get("titulo", "")).strip()
+        subtitle = str(fields.get("subtitulo", "")).strip()
+        author = str(fields.get("autor", "")).strip()
+        organization = str(fields.get("organizacao", "")).strip()
+        pdf.setFillColor(HexColor("#25231f"))
+        if title:
+            pdf.setFont(value_font, 20)
+            pdf.drawCentredString(width / 2, height * 0.60, title[:100])
+        if author:
+            pdf.setFont(value_font, 12)
+            pdf.drawCentredString(width / 2, height * 0.53, author[:120])
+        if subtitle:
+            pdf.setFont(value_font, 10)
+            pdf.drawCentredString(width / 2, height * 0.47, subtitle[:180])
+        if organization:
+            pdf.setFillColor(HexColor("#9a8756"))
+            pdf.setFont(value_font, 8)
+            pdf.drawCentredString(width / 2, 70, organization[:180])
+        labels = []
     else:
-        pdf.drawString(50, height - 70, "F I C H A   T É C N I C A")
-    labels = [
-        ("titulo", "TÍTULO"), ("autor", "AUTOR"), ("titulo_original", "TÍTULO ORIGINAL"),
-        ("traducao", "TRADUÇÃO"), ("revisao", "REVISÃO"), ("capa", "CAPA"),
-        ("esta_edicao", "ESTA EDIÇÃO"), ("genero_literario", "GÊNERO LITERÁRIO"), ("publico", "PÚBLICO"),
-        ("registro", "REGISTRO"), ("edicao", "EDIÇÃO")
-    ]
+        pdf.setFillColor(HexColor("#9a8756"))
+        pdf.setFont("Times-Roman", 8)
+        pdf.drawCentredString(width / 2, height - 70, "F I C H A   T É C N I C A")
+        labels = [
+            ("titulo", "TÍTULO"), ("autor", "AUTOR"), ("titulo_original", "TÍTULO ORIGINAL"),
+            ("traducao", "TRADUÇÃO"), ("revisao", "REVISÃO"), ("capa", "CAPA"),
+            ("esta_edicao", "ESTA EDIÇÃO"), ("genero_literario", "GÊNERO LITERÁRIO"), ("publico", "PÚBLICO"),
+            ("registro", "REGISTRO"), ("edicao", "EDIÇÃO")
+        ]
     y = height - 98
     left = 50
     max_width = width - 100
