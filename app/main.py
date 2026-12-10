@@ -1106,13 +1106,17 @@ def export_technical_sheet(payload: dict = Body(...)):
             raw = base64.b64decode(match.group(2), validate=True)
             if len(raw) > 8 * 1024 * 1024:
                 raise ValueError()
-            from PIL import Image, ImageOps
-            source = Image.open(io.BytesIO(raw)).convert("RGB")
-            fitted = ImageOps.fit(source, (int(width * 3), int(height * 3)), method=Image.Resampling.LANCZOS, centering=(0.5,0.5))
-            cover_buffer = io.BytesIO()
-            fitted.save(cover_buffer, format="JPEG", quality=94)
-            cover_buffer.seek(0)
-            pdf.drawImage(ImageReader(cover_buffer), 0, 0, width=width, height=height, mask="auto")
+            cover_reader = ImageReader(io.BytesIO(raw))
+            image_width, image_height = cover_reader.getSize()
+            scale = max(width / image_width, height / image_height)
+            draw_width, draw_height = image_width * scale, image_height * scale
+            pdf.saveState()
+            clip = pdf.beginPath()
+            clip.rect(0, 0, width, height)
+            pdf.clipPath(clip, stroke=0, fill=0)
+            pdf.drawImage(cover_reader, (width-draw_width)/2, (height-draw_height)/2,
+                          width=draw_width, height=draw_height, mask="auto")
+            pdf.restoreState()
         except Exception:
             raise HTTPException(422, "Não foi possível processar a imagem da capa.")
     pdf.setFillColor(HexColor("#9a8756"))
