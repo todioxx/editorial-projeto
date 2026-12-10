@@ -1104,7 +1104,7 @@ def export_technical_sheet(payload: dict = Body(...)):
     field_styles = typography.get("field_styles", {})
     if not isinstance(field_styles, dict):
         field_styles = {}
-    def field_style(key, default_size):
+    def field_style(key, default_size, base_font=None):
         style = field_styles.get(key, {})
         if not isinstance(style, dict):
             style = {}
@@ -1116,19 +1116,21 @@ def export_technical_sheet(payload: dict = Body(...)):
         bold = bool(style.get("bold", False))
         italic = bool(style.get("italic", False))
         underline = bool(style.get("underline", False))
-        font = value_font
-        if value_font == "Times-Roman":
+        selected_font = base_font or value_font
+        if selected_font == "Times-Roman":
             font = "Times-BoldItalic" if bold and italic else "Times-Bold" if bold else "Times-Italic" if italic else "Times-Roman"
-        elif value_font == "Helvetica":
+        elif selected_font == "Helvetica":
             font = "Helvetica-BoldOblique" if bold and italic else "Helvetica-Bold" if bold else "Helvetica-Oblique" if italic else "Helvetica"
-        elif value_font == "Courier":
+        elif selected_font == "Courier":
             font = "Courier-BoldOblique" if bold and italic else "Courier-Bold" if bold else "Courier-Oblique" if italic else "Courier"
-        elif value_font == "EBGaramond-Regular":
+        elif selected_font == "EBGaramond-Regular":
             font = "EBGaramond-SemiBold" if bold else "EBGaramond-Regular"
-        elif value_font == "EBGaramond-Italic":
+        elif selected_font == "EBGaramond-Italic":
             font = "EBGaramond-Italic"
-        elif value_font == "EBGaramond-SemiBold":
+        elif selected_font == "EBGaramond-SemiBold":
             font = "EBGaramond-SemiBold"
+        else:
+            font = selected_font
         return font, size, underline
     if not isinstance(fields, dict) or not isinstance(images, list) or len(images) > 12:
         raise HTTPException(422, "Confira os campos e as imagens da ficha técnica.")
@@ -1180,10 +1182,10 @@ def export_technical_sheet(payload: dict = Body(...)):
         author = str(fields.get("autor", "")).strip()
         organization = str(fields.get("organizacao", "")).strip()
         pdf.setFillColor(HexColor("#25231f"))
-        def draw_styled_centered(key, text, default_size, y, color="#25231f", uppercase=False):
+        def draw_styled_centered(key, text, default_size, y, color="#25231f", uppercase=False, base_font=None):
             if not text:
                 return
-            font, size, underline = field_style(key, default_size)
+            font, size, underline = field_style(key, default_size, base_font)
             value = text[:180].upper() if uppercase else text[:180]
             pdf.setFillColor(HexColor(color))
             pdf.setFont(font, size)
@@ -1192,16 +1194,18 @@ def export_technical_sheet(payload: dict = Body(...)):
                 line_width = pdf.stringWidth(value, font, size)
                 pdf.setLineWidth(0.5)
                 pdf.line((width-line_width)/2, y-2, (width+line_width)/2, y-2)
-        draw_styled_centered("titulo", title, 20, height * 0.60)
-        draw_styled_centered("autor", author, 12, height * 0.53)
-        draw_styled_centered("subtitulo", subtitle, 10, height * 0.47)
-        draw_styled_centered("organizacao", organization, 9, height - 340)
+        # Na folha de apresentação, o título usa a fonte global de títulos;
+        # os demais campos usam a fonte global dos textos preenchidos.
+        draw_styled_centered("titulo", title, 22, height * 0.60, base_font=label_font)
+        draw_styled_centered("autor", author, 11, height * 0.53, "#9a8756", base_font=value_font)
+        draw_styled_centered("subtitulo", subtitle, 10, height * 0.47, "#68645c", base_font=value_font)
+        draw_styled_centered("organizacao", organization, 9, height - 340, "#24231f", base_font=value_font)
         credit = str(fields.get("credito_ilustracao", "")).strip()
-        draw_styled_centered("credito_ilustracao", credit, 9, height - 362)
+        draw_styled_centered("credito_ilustracao", credit, 9, height - 362, "#24231f", base_font=value_font)
         publisher = str(fields.get("editora", "")).strip()
         year = str(fields.get("ano", "")).strip()
-        draw_styled_centered("editora", publisher, 10, height - 465, "#9a8756", True)
-        draw_styled_centered("ano", year, 10, height - 486)
+        draw_styled_centered("editora", publisher, 10, height - 465, "#9a8756", True, value_font)
+        draw_styled_centered("ano", year, 10, height - 486, "#24231f", base_font=value_font)
         labels = []
     else:
         pdf.setFillColor(HexColor("#9a8756"))
