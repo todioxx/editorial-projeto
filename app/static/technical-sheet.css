@@ -11,3 +11,11 @@
 .sheet-template-actions .template-delete{background:#b83b35;border-color:#b83b35;color:#fff}.sheet-template-actions .template-update{background:#f2cf58;border-color:#d6b33f;color:#332b13}.sheet-template-actions .template-load{background:#438653;border-color:#438653;color:#fff}.sheet-template-actions button:disabled{opacity:.45;cursor:not-allowed}
 /* A área de composição pode ultrapassar a página; a exportação permanece A5. */
 .sheet-stage{overflow:visible}
+
+.sheet-page-navigation{display:grid;grid-template-columns:1fr;gap:5px;margin:0 0 12px}
+.sheet-page-navigation button{border:1px solid #d9d3c8;background:#fff;border-radius:5px;padding:8px;text-align:left;color:#514b42;cursor:pointer;font-size:12px}
+.sheet-page-navigation button.active{background:#292821;color:#fff;border-color:#292821}
+.sheet-page-activation{display:grid;gap:7px;margin:0 0 14px;padding:10px;border:1px solid #e1dbd0;border-radius:7px;background:#fff;font-size:11px;color:#716b60}
+.sheet-page-activation strong{font:14px Georgia,serif;color:#292821;margin-bottom:2px}
+.sheet-page-activation label{display:flex;align-items:center;gap:6px}
+.sheet-page-activation input{accent-color:#9a8756}
