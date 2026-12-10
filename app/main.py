@@ -1021,9 +1021,15 @@ def export_technical_sheet(payload: dict = Body(...)):
         for page_data in pages:
             if not isinstance(page_data, dict):
                 raise HTTPException(422, "A composição de uma das páginas é inválida.")
+            page_id = page_data.get("id")
+            if page_id not in {"cover", "presentation", "technical"}:
+                raise HTTPException(422, "Tipo de página inválido na exportação.")
+            page_values = page_data.get("values", page_data.get("fields", {}))
+            if not isinstance(page_values, dict):
+                raise HTTPException(422, "Os campos de uma página estão em formato inválido.")
             page_payload = {
-                "fields": page_data.get("values", page_data.get("fields", {})),
-                "page_type": page_data.get("id", "technical"),
+                "fields": page_values,
+                "page_type": page_id,
                 "typography": page_data.get("typography", {}),
                 "centered": bool(page_data.get("centered", False)),
                 "images": page_data.get("images", []),
