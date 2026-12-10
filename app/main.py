@@ -1089,13 +1089,12 @@ def export_technical_sheet(payload: dict = Body(...)):
             raise HTTPException(422, "Um dos campos ultrapassa 2.000 caracteres.")
         pdf.setFillColor(HexColor("#9a8756"))
         pdf.setFont(label_font, 7)
-        label_text = pdf.beginText(width / 2 if centered else left, y)
+        label_spacing = label_letter_spacing * 0.75
+        label_width = pdf.stringWidth(label, label_font, 7) + max(0, len(label) - 1) * label_spacing
+        label_x = (width - label_width) / 2 if centered else left
+        label_text = pdf.beginText(label_x, y)
         label_text.setFont(label_font, 7)
-        if centered:
-            label_text.setTextOrigin(width / 2, y)
-            label_text.setCharSpace(label_letter_spacing * 0.75)
-            label_text.setTextRenderMode(0)
-        label_text.setCharSpace(label_letter_spacing * 0.75)
+        label_text.setCharSpace(label_spacing)
         label_text.textLine(label)
         # Reset character spacing before the following field value.
         label_text.setCharSpace(0)
