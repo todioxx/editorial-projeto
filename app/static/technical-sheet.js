@@ -28,7 +28,16 @@
   let drag = null;
   const esc = (s) => String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   function fieldStyle(key){const defaults=currentPage==="presentation"?({titulo:22,subtitulo:10,autor:11,organizacao:9,credito_ilustracao:9,editora:10,ano:10}):{};return {...{size:defaults[key]||10,bold:false,italic:key==="subtitulo",underline:false},...(typography.field_styles?.[key]||{})};}
-  function applyFieldStyle(el,key){const st=fieldStyle(key);el.style.fontSize=(Number(st.size)||10)+"px";el.style.fontWeight=st.bold?"700":"400";el.style.fontStyle=st.italic?"italic":"normal";el.style.textDecoration=st.underline?"underline":"none";}
+  function applyFieldStyle(el,key){
+    const st=fieldStyle(key);
+    const selected=(currentPage==="presentation"&&key==="titulo")?typography.label_font:typography.value_font;
+    const baseBold=/(Bold|SemiBold)/.test(selected);
+    const baseItalic=/(Italic|Oblique)/.test(selected);
+    el.style.fontSize=(Number(st.size)||10)+"px";
+    el.style.fontWeight=(baseBold||st.bold)?"700":"400";
+    el.style.fontStyle=(baseItalic||st.italic)?"italic":"normal";
+    el.style.textDecoration=st.underline?"underline":"none";
+  }
   function renderFields() {
     if(currentPage==="cover"){stage.querySelector("#fieldLayer").innerHTML="";return;}
     if(currentPage==="presentation"){
@@ -46,7 +55,7 @@
         '<text class="presentation-year" data-style-key="ano" x="210" y="486" text-anchor="middle">'+year+'</text>';
       const titleFont=fontFamily(typography.label_font);
       const textFont=fontFamily(typography.value_font);
-      stage.querySelectorAll(".presentation-title").forEach(el=>{el.style.fontFamily=titleFont;el.style.fontWeight=["Times-Bold","Helvetica-Bold","Courier-Bold","EBGaramond-SemiBold"].includes(typography.label_font)?"600":"400";el.style.fontStyle=["Times-Italic","Helvetica-Oblique","EBGaramond-Italic"].includes(typography.label_font)?"italic":"normal";});
+      stage.querySelectorAll(".presentation-title").forEach(el=>{el.style.fontFamily=titleFont;el.style.letterSpacing=typography.label_letter_spacing+"px";});
       stage.querySelectorAll(".presentation-subtitle,.presentation-author,.presentation-credit,.presentation-publisher,.presentation-year").forEach(el=>{el.style.fontFamily=textFont;});stage.querySelectorAll("[data-style-key]").forEach(el=>applyFieldStyle(el,el.dataset.styleKey));
       return;
     }
