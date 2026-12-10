@@ -1143,7 +1143,7 @@ def export_technical_sheet(payload: dict = Body(...)):
         organization = str(fields.get("organizacao", "")).strip()
         pdf.setFillColor(HexColor("#25231f"))
         if title:
-            pdf.setFont(value_font, 20)
+            pdf.setFont(label_font, 20)
             pdf.drawCentredString(width / 2, height * 0.60, title[:100])
         if author:
             pdf.setFont(value_font, 12)
@@ -1170,21 +1170,6 @@ def export_technical_sheet(payload: dict = Body(...)):
             pdf.setFillColor(HexColor("#25231f"))
             pdf.setFont(value_font, 10)
             pdf.drawCentredString(width / 2, height - 486, year[:20])
-        # Ornamentos editoriais finos em dourado, inspirados na referência.
-        pdf.setStrokeColor(HexColor("#a58a43"))
-        pdf.setLineWidth(0.7)
-        y_top=height-110
-        path=pdf.beginPath()
-        path.moveTo(width*0.16,y_top);path.lineTo(width*0.39,y_top)
-        path.curveTo(width*0.42,y_top+9,width*0.44,y_top-9,width*0.47,y_top)
-        path.curveTo(width*0.49,y_top+9,width*0.51,y_top-9,width*0.53,y_top)
-        path.curveTo(width*0.56,y_top+9,width*0.58,y_top-9,width*0.61,y_top)
-        path.lineTo(width*0.84,y_top);pdf.drawPath(path)
-        pdf.saveState();pdf.translate(width/2,y_top);pdf.rotate(45);pdf.rect(-3,-3,6,6,stroke=1,fill=0);pdf.restoreState()
-        y_bottom=height-275
-        pdf.line(width*0.34,y_bottom,width*0.47,y_bottom)
-        pdf.line(width*0.53,y_bottom,width*0.66,y_bottom)
-        pdf.saveState();pdf.translate(width/2,y_bottom);pdf.rotate(45);pdf.rect(-2.5,-2.5,5,5,stroke=1,fill=0);pdf.restoreState()
         labels = []
     else:
         pdf.setFillColor(HexColor("#9a8756"))
