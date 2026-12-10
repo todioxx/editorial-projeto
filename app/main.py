@@ -1114,29 +1114,22 @@ def export_technical_sheet(payload: dict = Body(...)):
         except (TypeError, ValueError):
             size = default_size
         size = max(6, min(30, size))
-        bold = bool(style.get("bold", False))
-        # A prévia aplica itálico por padrão ao subtítulo, mesmo sem estilo salvo.
-        italic = bool(style.get("italic", key == "subtitulo"))
-        underline = bool(style.get("underline", False))
         selected_font = base_font or value_font
-        # No navegador, as opções de fonte escolhem a família; negrito e itálico
-        # são aplicados separadamente pelos controles de cada campo.
-        family_map = {
-            "Times-Roman": "Times-Roman", "Times-Bold": "Times-Roman", "Times-Italic": "Times-Roman",
-            "Helvetica": "Helvetica", "Helvetica-Bold": "Helvetica", "Helvetica-Oblique": "Helvetica",
-            "Courier": "Courier", "Courier-Bold": "Courier",
-            "EBGaramond-Regular": "EBGaramond-Regular", "EBGaramond-Italic": "EBGaramond-Regular",
-            "EBGaramond-SemiBold": "EBGaramond-Regular",
-        }
-        selected_font = family_map.get(selected_font, selected_font)
-        if selected_font == "Times-Roman":
-            font = "Times-BoldItalic" if bold and italic else "Times-Bold" if bold else "Times-Italic" if italic else "Times-Roman"
-        elif selected_font == "Helvetica":
-            font = "Helvetica-BoldOblique" if bold and italic else "Helvetica-Bold" if bold else "Helvetica-Oblique" if italic else "Helvetica"
-        elif selected_font == "Courier":
-            font = "Courier-BoldOblique" if bold and italic else "Courier-Bold" if bold else "Courier-Oblique" if italic else "Courier"
-        elif selected_font == "EBGaramond-Regular":
+        # As opções de fonte podem incluir negrito/itálico; os controles individuais
+        # acrescentam esses estilos sem apagar a variante escolhida.
+        base_bold = selected_font in {"Times-Bold", "Helvetica-Bold", "Courier-Bold", "EBGaramond-SemiBold"}
+        base_italic = selected_font in {"Times-Italic", "Helvetica-Oblique", "EBGaramond-Italic"}
+        bold = base_bold or bool(style.get("bold", False))
+        italic = base_italic or bool(style.get("italic", key == "subtitulo"))
+        underline = bool(style.get("underline", False))
+        if selected_font.startswith("EBGaramond-"):
             font = "EBGaramond-SemiBoldItalic" if bold and italic else "EBGaramond-SemiBold" if bold else "EBGaramond-Italic" if italic else "EBGaramond-Regular"
+        elif selected_font.startswith("Times-"):
+            font = "Times-BoldItalic" if bold and italic else "Times-Bold" if bold else "Times-Italic" if italic else "Times-Roman"
+        elif selected_font.startswith("Helvetica"):
+            font = "Helvetica-BoldOblique" if bold and italic else "Helvetica-Bold" if bold else "Helvetica-Oblique" if italic else "Helvetica"
+        elif selected_font.startswith("Courier"):
+            font = "Courier-BoldOblique" if bold and italic else "Courier-Bold" if bold else "Courier-Oblique" if italic else "Courier"
         else:
             font = selected_font
         return font, size, underline
@@ -1190,29 +1183,34 @@ def export_technical_sheet(payload: dict = Body(...)):
         author = str(fields.get("autor", "")).strip()
         organization = str(fields.get("organizacao", "")).strip()
         pdf.setFillColor(HexColor("#25231f"))
-        def draw_styled_centered(key, text, default_size, y, color="#25231f", uppercase=False, base_font=None):
+        def draw_styled_centered(key, text, default_size, y, color="#25231f", uppercase=False, base_font=None, letter_spacing=0):
             if not text:
                 return
             font, size, underline = field_style(key, default_size, base_font)
             value = text[:180].upper() if uppercase else text[:180]
             pdf.setFillColor(HexColor(color))
             pdf.setFont(font, size)
-            pdf.drawCentredString(width / 2, y, value)
+            text_width = pdf.stringWidth(value, font, size) + max(0, len(value)-1) * letter_spacing
+            text_obj = pdf.beginText((width-text_width)/2, y)
+            text_obj.setFont(font, size)
+            text_obj.setCharSpace(letter_spacing)
+            text_obj.textLine(value)
+            text_obj.setCharSpace(0)
+            pdf.drawText(text_obj)
             if underline:
-                line_width = pdf.stringWidth(value, font, size)
                 pdf.setLineWidth(0.5)
-                pdf.line((width-line_width)/2, y-2, (width+line_width)/2, y-2)
+                pdf.line((width-text_width)/2, y-2, (width+text_width)/2, y-2)
         # Na folha de apresentação, o título usa a fonte global de títulos;
         # os demais campos usam a fonte global dos textos preenchidos.
-        draw_styled_centered("titulo", title, 22, height * 0.60, "#171713", base_font=label_font)
-        draw_styled_centered("autor", author, 11, height * 0.53, "#9a8756", base_font=value_font)
+        draw_styled_centered("titulo", title, 22, height * 0.60, "#171713", base_font=label_font, letter_spacing=label_letter_spacing)
+        draw_styled_centered("autor", author, 11, height * 0.53, "#9a8756", base_font=value_font, letter_spacing=3)
         draw_styled_centered("subtitulo", subtitle, 10, height * 0.47, "#68645c", base_font=value_font)
         draw_styled_centered("organizacao", organization, 9, height - 340, "#24231f", base_font=value_font)
         credit = str(fields.get("credito_ilustracao", "")).strip()
         draw_styled_centered("credito_ilustracao", credit, 9, height - 362, "#24231f", base_font=value_font)
         publisher = str(fields.get("editora", "")).strip()
         year = str(fields.get("ano", "")).strip()
-        draw_styled_centered("editora", publisher, 10, height - 465, "#9a8756", True, value_font)
+        draw_styled_centered("editora", publisher, 10, height - 465, "#9a8756", True, value_font, 3)
         draw_styled_centered("ano", year, 10, height - 486, "#24231f", base_font=value_font)
         labels = []
     else:
