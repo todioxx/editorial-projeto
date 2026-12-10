@@ -20,7 +20,7 @@
     {id:"presentation",name:"Folha de apresentação"},
     {id:"technical",name:"Folha de ficha técnica"}
   ];
-  const pageStates = Object.fromEntries(pageDefinitions.map(page=>[page.id,{values:{},images:[],typography:{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2},centered:false,guides:true,enabled:true,coverImage:""}]));
+  const pageStates = Object.fromEntries(pageDefinitions.map(page=>[page.id,{values:{},images:[],typography:{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2,field_styles:{}},centered:false,guides:true,enabled:true,coverImage:""}]));
   let currentPage="technical";
   const stage = $("#sheetStage");
   let images = [];
@@ -74,7 +74,7 @@
   function fontFamily(font){if(font.startsWith("EBGaramond-"))return "'EB Garamond',Georgia,serif";return ({ "Times-Roman":"Georgia,serif","Helvetica":"Arial,sans-serif","Courier":"monospace","Times-Bold":"Georgia,serif","Times-Italic":"Georgia,serif","Helvetica-Bold":"Arial,sans-serif","Helvetica-Oblique":"Arial,sans-serif","Courier-Bold":"monospace"})[font]||"Georgia,serif";}
   function render(){renderFields();renderImages();}
   function capturePage(){
-    pageStates[currentPage]={values:{...values},images:images.map(item=>({...item})),coverImage:pageStates[currentPage].coverImage||"",typography:{...typography},centered:$("#toggleSheetCentered").checked,guides:$("#toggleSheetGuides").checked,enabled:pageStates[currentPage].enabled};
+    pageStates[currentPage]={values:{...values},images:images.map(item=>({...item})),coverImage:pageStates[currentPage].coverImage||"",typography:{...typography,field_styles:JSON.parse(JSON.stringify(typography.field_styles||{}))},centered:$("#toggleSheetCentered").checked,guides:$("#toggleSheetGuides").checked,enabled:pageStates[currentPage].enabled};
   }
   function restorePage(id){
     currentPage=id;fields=fieldSets[id]||fieldSets.technical;
@@ -86,7 +86,7 @@
     cover.style.display=id==="cover"&&state.coverImage?"":"none";
     $("#addSheetImage").textContent=id==="cover"?"Escolher imagem de capa":"＋ Inserir imagem";
     $("#rotateSheetImage").disabled=id==="cover";$("#removeSheetImage").disabled=id==="cover";
-    Object.keys(typography).forEach(key=>delete typography[key]);Object.assign(typography,{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2,field_styles:{}},state.typography||{});
+    Object.keys(typography).forEach(key=>delete typography[key]);Object.assign(typography,{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2,field_styles:{}},state.typography||{});typography.field_styles=JSON.parse(JSON.stringify(state.typography?.field_styles||{}));
     $("#sheetLabelFont").value=typography.label_font;$("#sheetValueFont").value=typography.value_font;
     $("#sheetLetterSpacing").value=typography.label_letter_spacing;
     $("#sheetLetterSpacingValue").textContent=Number(typography.label_letter_spacing).toFixed(2).replace(/\.?0+$/,"")+" px";
