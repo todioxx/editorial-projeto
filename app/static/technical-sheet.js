@@ -4,7 +4,7 @@
   const $ = (s) => dialog.querySelector(s);
   const fieldSets = {
     cover:[["titulo","Título"],["subtitulo","Subtítulo"],["autor","Autor"]],
-    presentation:[["titulo","Título do livro"],["autor","Autor"],["subtitulo","Subtítulo"],["organizacao","Organização feita por"]],
+    presentation:[["titulo","Título do livro"],["subtitulo","Subtítulo"],["autor","Autor"],["organizacao","Organização feita por"],["credito_ilustracao","Ilustração da capa"],["editora","Editora"],["ano","Ano"]],
     technical:[
       ["titulo","Título"],["autor","Autor"],["titulo_original","Título original"],
       ["traducao","Tradução"],["revisao","Revisão"],["capa","Capa"],
@@ -20,7 +20,7 @@
     {id:"presentation",name:"Folha de apresentação"},
     {id:"technical",name:"Folha de ficha técnica"}
   ];
-  const pageStates = Object.fromEntries(pageDefinitions.map(page=>[page.id,{values:{},images:[],typography:{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2},centered:false,guides:true,enabled:true}]));
+  const pageStates = Object.fromEntries(pageDefinitions.map(page=>[page.id,{values:{},images:[],typography:{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2},centered:false,guides:true,enabled:true,coverImage:""}]));
   let currentPage="technical";
   const stage = $("#sheetStage");
   let images = [];
@@ -28,41 +28,36 @@
   let drag = null;
   const esc = (s) => String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   function renderFields() {
-    if(currentPage==="cover" || currentPage==="presentation"){
-      const title=esc(values.titulo||"");
-      const subtitle=esc(values.subtitulo||"");
-      const author=esc(values.autor||"");
-      const organization=esc(values.organizacao||"");
-      const centered=$("#toggleSheetCentered").checked || true;
-      const x=centered?210:50;
-      const anchor=centered?' text-anchor="middle"':'';
-      const nodes=currentPage==="cover"
-        ? '<text class="cover-title" x="'+x+'" y="260"'+anchor+'>'+title+'</text><text class="cover-subtitle" x="'+x+'" y="292"'+anchor+'>'+subtitle+'</text><text class="cover-author" x="'+x+'" y="390"'+anchor+'>'+author+'</text>'
-        : '<text class="cover-title presentation-title" x="'+x+'" y="230"'+anchor+'>'+title+'</text><text class="cover-author presentation-author" x="'+x+'" y="270"'+anchor+'>'+author+'</text><text class="cover-subtitle presentation-subtitle" x="'+x+'" y="315"'+anchor+'>'+subtitle+'</text><text class="cover-organization" x="'+x+'" y="520"'+anchor+'>'+organization+'</text>';
-      stage.querySelector("#fieldLayer").innerHTML=nodes;
-      stage.querySelectorAll(".cover-title").forEach(el=>{el.style.fontFamily=fontFamily(typography.value_font);el.style.fontSize=currentPage==="cover"?"25px":"20px";});
-      stage.querySelectorAll(".cover-subtitle,.cover-author,.cover-organization").forEach(el=>{el.style.fontFamily=fontFamily(typography.value_font);});
+    if(currentPage==="cover"){stage.querySelector("#fieldLayer").innerHTML="";return;}
+    if(currentPage==="presentation"){
+      const title=esc(values.titulo||""),subtitle=esc(values.subtitulo||""),author=esc(values.autor||"");
+      const organization=esc(values.organizacao||""),credit=esc(values.credito_ilustracao||"");
+      const publisher=esc(values.editora||""),year=esc(values.ano||"");
+      stage.querySelector("#fieldLayer").innerHTML =
+        '<g class="presentation-ornaments" fill="none" stroke="#a58a43" stroke-width="1"><path d="M65 110h75q10 -12 20 0q10 12 20 0q10 -12 20 0q10 12 20 0q10 -12 20 0h75"/><path d="M210 101l5 9 -5 9 -5 -9z M210 270l5 5 -5 5 -5 -5z"/><path d="M145 275h55 M220 275h55 M145 420h130"/></g>'+
+        '<text class="presentation-title" x="210" y="168" text-anchor="middle">'+title+'</text>'+
+        '<text class="presentation-subtitle" x="210" y="202" text-anchor="middle">'+subtitle+'</text>'+
+        '<text class="presentation-author" x="210" y="235" text-anchor="middle">'+author+'</text>'+
+        '<text class="presentation-credit" x="210" y="340" text-anchor="middle">'+organization+'</text>'+
+        '<text class="presentation-credit" x="210" y="362" text-anchor="middle">'+credit+'</text>'+
+        '<text class="presentation-publisher" x="210" y="465" text-anchor="middle">'+publisher+'</text>'+
+        '<text class="presentation-year" x="210" y="486" text-anchor="middle">'+year+'</text>';
       return;
     }
-    const top = 82, gap = 42;
-    let y = top;
-    const chunks = fields.map(([key,label]) => {
-      const value = values[key] || "";
-      if (!value.trim()) return "";
-      const words = value.trim().split(/\s+/);
-      const lines = []; let line = "";
-      words.forEach(word => { const next = (line + " " + word).trim(); if (next.length > 48 && line) { lines.push(line); line = word; } else line = next; });
-      if (line) lines.push(line);
-      const tspans = lines.map((part,i) => '<tspan x="0" dy="'+(i===0?0:13)+'">'+esc(part)+'</tspan>').join("");
-      const x = $("#toggleSheetCentered").checked ? 210 : 50;
-      const anchor = $("#toggleSheetCentered").checked ? ' text-anchor="middle"' : '';
-      const node = '<g class="sheet-field" data-key="'+key+'" transform="translate('+x+' '+y+')"><text class="field-label"'+anchor+' y="0">'+esc(label.toUpperCase())+'</text><text class="field-value"'+anchor+' y="17">'+tspans+'</text></g>';
-      y += gap + Math.max(0, lines.length-1)*13;
-      return node;
+    const top=82,gap=42;let y=top;
+    const chunks=fields.map(([key,label])=>{
+      const value=values[key]||"";if(!value.trim())return "";
+      const words=value.trim().split(/\\s+/);const lines=[];let line="";
+      words.forEach(word=>{const next=(line+" "+word).trim();if(next.length>48&&line){lines.push(line);line=word;}else line=next;});
+      if(line)lines.push(line);
+      const tspans=lines.map((part,i)=>'<tspan x="0" dy="'+(i===0?0:13)+'">'+esc(part)+'</tspan>').join("");
+      const x=$("#toggleSheetCentered").checked?210:50,anchor=$("#toggleSheetCentered").checked?' text-anchor="middle"':"";
+      const node='<g class="sheet-field" data-key="'+key+'" transform="translate('+x+" "+y+')"><text class="field-label"'+anchor+' y="0">'+esc(label.toUpperCase())+'</text><text class="field-value"'+anchor+' y="17">'+tspans+'</text></g>';
+      y+=gap+Math.max(0,lines.length-1)*13;return node;
     }).join("");
-    stage.querySelector("#fieldLayer").innerHTML = chunks;
+    stage.querySelector("#fieldLayer").innerHTML=chunks;
     stage.querySelectorAll(".field-label").forEach(el=>{el.style.fontFamily=fontFamily(typography.label_font);el.style.fontWeight=typography.label_font==="EBGaramond-SemiBold"?"600":"400";el.style.fontStyle=typography.label_font==="EBGaramond-Italic"?"italic":"normal";el.style.letterSpacing=typography.label_letter_spacing+"px";});
-    stage.querySelectorAll(".field-value").forEach(el=>{el.style.fontFamily=fontFamily(typography.value_font);el.style.fontWeight=typography.value_font==="EBGaramond-SemiBold"?"600":"400";el.style.fontStyle=typography.value_font==="EBGaramond-Italic"?"italic":"normal";});
+    stage.querySelectorAll(".field-value").forEach(el=>{el.style.fontFamily=fontFamily(typography.value_font);});
   }
   function renderImages() {
     stage.querySelector("#imageLayer").innerHTML = images.map((im,i) =>
@@ -72,13 +67,18 @@
   function fontFamily(font){if(font.startsWith("EBGaramond-"))return "'EB Garamond',Georgia,serif";return ({ "Times-Roman":"Georgia,serif","Helvetica":"Arial,sans-serif","Courier":"monospace","Times-Bold":"Georgia,serif","Times-Italic":"Georgia,serif","Helvetica-Bold":"Arial,sans-serif","Helvetica-Oblique":"Arial,sans-serif","Courier-Bold":"monospace"})[font]||"Georgia,serif";}
   function render(){renderFields();renderImages();}
   function capturePage(){
-    pageStates[currentPage]={values:{...values},images:images.map(item=>({...item})),typography:{...typography},centered:$("#toggleSheetCentered").checked,guides:$("#toggleSheetGuides").checked,enabled:pageStates[currentPage].enabled};
+    pageStates[currentPage]={values:{...values},images:images.map(item=>({...item})),coverImage:pageStates[currentPage].coverImage||"",typography:{...typography},centered:$("#toggleSheetCentered").checked,guides:$("#toggleSheetGuides").checked,enabled:pageStates[currentPage].enabled};
   }
   function restorePage(id){
     currentPage=id;fields=fieldSets[id]||fieldSets.technical;
     const state=pageStates[id];
     Object.keys(values).forEach(key=>delete values[key]);Object.assign(values,state.values||{});
     images=(state.images||[]).map(item=>({...item}));
+    const cover=stage.querySelector("#coverBackground");
+    cover.setAttribute("href",state.coverImage||"");
+    cover.style.display=id==="cover"&&state.coverImage?"":"none";
+    $("#addSheetImage").textContent=id==="cover"?"Escolher imagem de capa":"＋ Inserir imagem";
+    $("#rotateSheetImage").disabled=id==="cover";$("#removeSheetImage").disabled=id==="cover";
     Object.keys(typography).forEach(key=>delete typography[key]);Object.assign(typography,{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2},state.typography||{});
     $("#sheetLabelFont").value=typography.label_font;$("#sheetValueFont").value=typography.value_font;
     $("#sheetLetterSpacing").value=typography.label_letter_spacing;
@@ -210,7 +210,10 @@
     const file=e.target.files?.[0]; if(!file)return;
     if(!file.type.startsWith("image/")){alert("Escolha um arquivo de imagem.");return;}
     if(file.size>8*1024*1024){alert("A imagem deve ter até 8 MB.");return;}
-    const reader=new FileReader(); reader.onload=()=>{images.push({src:reader.result,x:235,y:450,w:125,h:105,rotation:0});active=images.length-1;renderImages();}; reader.readAsDataURL(file); e.target.value="";
+    const reader=new FileReader(); reader.onload=()=>{
+      if(currentPage==="cover"){pageStates.cover.coverImage=reader.result;stage.querySelector("#coverBackground").setAttribute("href",reader.result);stage.querySelector("#coverBackground").style.display="";}
+      else{images.push({src:reader.result,x:235,y:450,w:125,h:105,rotation:0});active=images.length-1;renderImages();}
+    }; reader.readAsDataURL(file); e.target.value="";
   });
   const centeredToggle=document.createElement("label");
   centeredToggle.className="sheet-guide-toggle";
