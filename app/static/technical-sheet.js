@@ -263,7 +263,7 @@
     capturePage();
     const payload={pages:pageDefinitions.filter(page=>pageStates[page.id].enabled).map(page=>{
       const state=pageStates[page.id];
-      return {id:page.id,name:page.name,values:{...(state.values||{})},images:(state.images||[]).map(item=>({...item})),typography:{...(state.typography||{}),field_styles:{...(state.typography?.field_styles||{})}},centered:state.centered===true,enabled:true,coverImage:state.coverImage||""};
+      return {id:page.id,name:page.name,values:{...(state.values||{})},fields:{...(state.values||{})},images:(state.images||[]).map(item=>({...item})),typography:{...(state.typography||{}),field_styles:{...(state.typography?.field_styles||{})}},centered:state.centered===true,enabled:true,coverImage:state.coverImage||""};
     })};
     if(!payload.pages.length){alert("Ative pelo menos uma página para exportar o PDF.");return;}
     const button=$("#downloadSheetPdf");button.disabled=true;button.textContent="Gerando PDF…";
