@@ -10,6 +10,13 @@
   ];
   const values = {};
   const typography = {label_font:"Times-Roman", value_font:"Times-Roman", label_letter_spacing:2};
+  const pageDefinitions = [
+    {id:"cover",name:"Capa"},
+    {id:"presentation",name:"Folha de apresentação"},
+    {id:"technical",name:"Folha de ficha técnica"}
+  ];
+  const pageStates = Object.fromEntries(pageDefinitions.map(page=>[page.id,{values:{},images:[],typography:{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2},centered:false,guides:true,enabled:true}]));
+  let currentPage="technical";
   const stage = $("#sheetStage");
   let images = [];
   let active = null;
@@ -43,6 +50,36 @@
   }
   function fontFamily(font){if(font.startsWith("EBGaramond-"))return "'EB Garamond',Georgia,serif";return ({ "Times-Roman":"Georgia,serif","Helvetica":"Arial,sans-serif","Courier":"monospace","Times-Bold":"Georgia,serif","Times-Italic":"Georgia,serif","Helvetica-Bold":"Arial,sans-serif","Helvetica-Oblique":"Arial,sans-serif","Courier-Bold":"monospace"})[font]||"Georgia,serif";}
   function render(){renderFields();renderImages();}
+  function capturePage(){
+    pageStates[currentPage]={values:{...values},images:images.map(item=>({...item})),typography:{...typography},centered:$("#toggleSheetCentered").checked,guides:$("#toggleSheetGuides").checked,enabled:pageStates[currentPage].enabled};
+  }
+  function restorePage(id){
+    currentPage=id;
+    const state=pageStates[id];
+    Object.keys(values).forEach(key=>delete values[key]);Object.assign(values,state.values||{});
+    images=(state.images||[]).map(item=>({...item}));
+    Object.keys(typography).forEach(key=>delete typography[key]);Object.assign(typography,{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2},state.typography||{});
+    $("#sheetLabelFont").value=typography.label_font;$("#sheetValueFont").value=typography.value_font;
+    $("#sheetLetterSpacing").value=typography.label_letter_spacing;
+    $("#sheetLetterSpacingValue").textContent=Number(typography.label_letter_spacing).toFixed(2).replace(/\\.?0+$/,"")+" px";
+    $("#toggleSheetCentered").checked=state.centered===true;$("#toggleSheetGuides").checked=state.guides!==false;
+    stage.querySelector("#sheetStageTitle").textContent=({cover:"CAPA",presentation:"FOLHA DE APRESENTAÇÃO",technical:"FICHA TÉCNICA"})[id];
+    stage.querySelector("#sheetStageTitle").setAttribute("x",state.centered?"210":"50");
+    stage.querySelector("#sheetStageTitle").setAttribute("text-anchor",state.centered?"middle":"start");
+    stage.querySelector("#centerGuides").style.display=state.guides===false?"none":"";
+    $("#sheetFields").querySelectorAll("[data-field]").forEach(input=>input.value=values[input.dataset.field]||"");
+    active=null;render();
+    pageNav.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===id));
+  }
+  function switchPage(id){if(id===currentPage)return;capturePage();restorePage(id);}
+  const pageNav=document.createElement("div");pageNav.className="sheet-page-navigation";
+  pageNav.innerHTML=pageDefinitions.map(page=>'<button type="button" data-page="'+page.id+'">'+page.name+'</button>').join("");
+  $("#sheetSettings").prepend(pageNav);
+  const pageActivation=document.createElement("div");pageActivation.className="sheet-page-activation";
+  pageActivation.innerHTML='<strong>Páginas no PDF</strong>'+pageDefinitions.map(page=>'<label><input type="checkbox" data-page-enabled="'+page.id+'" checked> '+page.name+'</label>').join("");
+  $("#sheetSettings").prepend(pageActivation);
+  pageNav.addEventListener("click",e=>{const button=e.target.closest("[data-page]");if(button)switchPage(button.dataset.page);});
+  pageActivation.addEventListener("change",e=>{const id=e.target.dataset.pageEnabled;if(!id)return;pageStates[id].enabled=e.target.checked;});
   const fontOptions=[["Times-Roman","Serifada"],["Helvetica","Sem serifa"],["Courier","Monoespaçada"],["Times-Bold","Serifada negrito"],["Times-Italic","Serifada itálica"],["Helvetica-Bold","Sem serifa negrito"],["Helvetica-Oblique","Sem serifa itálica"],["Courier-Bold","Monoespaçada negrito"],["EBGaramond-Regular","EB Garamond Regular"],["EBGaramond-Italic","EB Garamond Italic"],["EBGaramond-SemiBold","EB Garamond SemiBold"]];
   const fontPanel=document.createElement("div");fontPanel.className="sheet-font-controls";fontPanel.innerHTML='<label>Fonte dos títulos dos campos<select id="sheetLabelFont"></select></label><label>Fonte dos textos preenchidos<select id="sheetValueFont"></select></label><label class="sheet-spacing-control">Espaçamento entre letras dos títulos <output id="sheetLetterSpacingValue">2 px</output><input id="sheetLetterSpacing" type="range" min="0" max="8" step="0.25" value="2"></label>';
   $("#sheetSettings").prepend(fontPanel);
@@ -74,7 +111,7 @@
     const button=updateSelected?$("#updateSheetTemplate"):$("#saveSheetTemplate");
     button.disabled=true;
     try{
-      const response=await fetch("/api/technical-sheet/templates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:id||undefined,name,composition:{images,typography,guides:$("#toggleSheetGuides").checked,centered:$("#toggleSheetCentered").checked}})});
+      const response=await fetch("/api/technical-sheet/templates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:id||undefined,name,composition:{images,typography,guides:$("#toggleSheetGuides").checked,centered:$("#toggleSheetCentered").checked,pages:pageStates,currentPage}})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.detail||"Não foi possível salvar o modelo.");
       await refreshTemplates(data.id);
@@ -111,6 +148,7 @@
       const data=await response.json();
       if(!response.ok)throw new Error(data.detail||"Não foi possível abrir o modelo.");
       const composition=data.composition||{};
+      if(composition.pages){Object.keys(pageStates).forEach(key=>delete pageStates[key]);Object.assign(pageStates,composition.pages);}
       images=Array.isArray(composition.images)?composition.images.map(item=>({...item})): [];
       Object.keys(typography).forEach(key=>delete typography[key]);
       Object.assign(typography,{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2},composition.typography||{});
@@ -124,7 +162,9 @@
       stage.querySelector("#sheetStageTitle")?.setAttribute("text-anchor",composition.centered===true?"middle":"start");
       stage.querySelector("#centerGuides").style.display=$("#toggleSheetGuides").checked?"":"none";
       Object.keys(values).forEach(key=>{values[key]="";const input=$('[data-field="'+key+'"]');if(input)input.value="";});
-      active=null;render();
+      if(composition.pages){restorePage(composition.currentPage||"technical");}
+      else {active=null;render();}
+      pageActivation.querySelectorAll("[data-page-enabled]").forEach(input=>input.checked=pageStates[input.dataset.pageEnabled]?.enabled!==false);
       templateName.value=data.name||"";
       templateStatus.textContent='Modelo "'+templateName.value+'" carregado. Preencha os campos para esta ficha.';
     }catch(error){alert(error.message);}
@@ -139,7 +179,7 @@
     $("#sheetFields").append(wrap);
     wrap.querySelector("textarea").addEventListener("input",e=>{values[key]=e.target.value;renderFields();});
   });
-  document.querySelector("#openTechnicalSheet")?.addEventListener("click",async()=>{render();dialog.showModal();try{await refreshTemplates();}catch(error){templateStatus.textContent=error.message;}});
+  document.querySelector("#openTechnicalSheet")?.addEventListener("click",async()=>{restorePage(currentPage);dialog.showModal();try{await refreshTemplates();}catch(error){templateStatus.textContent=error.message;}});
   dialog.querySelectorAll("[data-close-sheet], #closeTechnicalSheet").forEach(button=>button.addEventListener("click",()=>dialog.close()));
   $("#addSheetImage").addEventListener("click",()=>$("#sheetImageFile").click());
   $("#sheetImageFile").addEventListener("change",e=>{
@@ -172,7 +212,9 @@
   });
   stage.addEventListener("pointerup",()=>drag=null);stage.addEventListener("pointercancel",()=>drag=null);
   $("#downloadSheetPdf").addEventListener("click",async()=>{
-    const payload={fields:values,typography,centered:$("#toggleSheetCentered").checked,images:images.map(({src,x,y,w,h,rotation})=>({src,x,y,w,h,rotation}))};
+    capturePage();
+    const payload={pages:pageDefinitions.filter(page=>pageStates[page.id].enabled).map(page=>({id:page.id,name:page.name,...pageStates[page.id]}))};
+    if(!payload.pages.length){alert("Ative pelo menos uma página para exportar o PDF.");return;}
     const button=$("#downloadSheetPdf");button.disabled=true;button.textContent="Gerando PDF…";
     try{
       const r=await fetch("/api/technical-sheet/export",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
@@ -182,8 +224,8 @@
         try{const data=JSON.parse(body);if(data.detail)message=data.detail;}catch{}
         throw new Error(message);
       }
-      const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="ficha-tecnica-a5.pdf";a.click();URL.revokeObjectURL(url);
-    }catch(err){alert(err.message);}finally{button.disabled=false;button.textContent="Exportar ficha técnica em PDF";}
+      const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="documento-editorial-a5.pdf";a.click();URL.revokeObjectURL(url);
+    }catch(err){alert(err.message);}finally{button.disabled=false;button.textContent="Exportar páginas ativas em PDF";}
   });
-  render();
+  restorePage(currentPage);
 })();
