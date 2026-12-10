@@ -1044,7 +1044,10 @@ def export_technical_sheet(payload: dict = Body(...)):
         combined.seek(0)
         return Response(combined.getvalue(), media_type="application/pdf",
                         headers={"Content-Disposition": 'attachment; filename="documento-editorial-a5.pdf"'})
-    fields = payload.get("fields", {})
+    # Accept both current and legacy browser payloads.
+    fields = payload.get("fields", payload.get("values", {}))
+    if not isinstance(fields, dict):
+        raise HTTPException(422, "Os campos enviados para exportação estão inválidos.")
     centered = bool(payload.get("centered", False))
     page_type = payload.get("page_type", "technical")
     images = payload.get("images", [])
