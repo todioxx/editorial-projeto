@@ -14,7 +14,7 @@
   };
   let fields=fieldSets.technical;
   const values = {};
-  const typography = {label_font:"Times-Roman", value_font:"Times-Roman", label_letter_spacing:2};
+  const typography = {label_font:"Times-Roman", value_font:"Times-Roman", label_letter_spacing:2, field_styles:{}};
   const pageDefinitions = [
     {id:"cover",name:"Capa"},
     {id:"presentation",name:"Folha de apresentação"},
@@ -27,6 +27,8 @@
   let active = null;
   let drag = null;
   const esc = (s) => String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function fieldStyle(key){return typography.field_styles?.[key]||{size:10,bold:false,italic:false,underline:false};}
+  function applyFieldStyle(el,key){const st=fieldStyle(key);el.style.fontSize=(Number(st.size)||10)+"px";el.style.fontWeight=st.bold?"700":"400";el.style.fontStyle=st.italic?"italic":"normal";el.style.textDecoration=st.underline?"underline":"none";}
   function renderFields() {
     if(currentPage==="cover"){stage.querySelector("#fieldLayer").innerHTML="";return;}
     if(currentPage==="presentation"){
@@ -35,17 +37,17 @@
       const publisher=esc(values.editora||""),year=esc(values.ano||"");
       stage.querySelector("#fieldLayer").innerHTML =
         
-        '<text class="presentation-title" x="210" y="168" text-anchor="middle">'+title+'</text>'+
-        '<text class="presentation-subtitle" x="210" y="202" text-anchor="middle">'+subtitle+'</text>'+
-        '<text class="presentation-author" x="210" y="235" text-anchor="middle">'+author+'</text>'+
-        '<text class="presentation-credit" x="210" y="340" text-anchor="middle">'+organization+'</text>'+
-        '<text class="presentation-credit" x="210" y="362" text-anchor="middle">'+credit+'</text>'+
-        '<text class="presentation-publisher" x="210" y="465" text-anchor="middle">'+publisher+'</text>'+
-        '<text class="presentation-year" x="210" y="486" text-anchor="middle">'+year+'</text>';
+        '<text class="presentation-title" data-style-key="titulo" x="210" y="168" text-anchor="middle">'+title+'</text>'+
+        '<text class="presentation-subtitle" data-style-key="subtitulo" x="210" y="202" text-anchor="middle">'+subtitle+'</text>'+
+        '<text class="presentation-author" data-style-key="autor" x="210" y="235" text-anchor="middle">'+author+'</text>'+
+        '<text class="presentation-credit" data-style-key="organizacao" x="210" y="340" text-anchor="middle">'+organization+'</text>'+
+        '<text class="presentation-credit" data-style-key="credito_ilustracao" x="210" y="362" text-anchor="middle">'+credit+'</text>'+
+        '<text class="presentation-publisher" data-style-key="editora" x="210" y="465" text-anchor="middle">'+publisher+'</text>'+
+        '<text class="presentation-year" data-style-key="ano" x="210" y="486" text-anchor="middle">'+year+'</text>';
       const titleFont=fontFamily(typography.label_font);
       const textFont=fontFamily(typography.value_font);
       stage.querySelectorAll(".presentation-title").forEach(el=>{el.style.fontFamily=titleFont;el.style.fontWeight=["Times-Bold","Helvetica-Bold","Courier-Bold","EBGaramond-SemiBold"].includes(typography.label_font)?"600":"400";el.style.fontStyle=["Times-Italic","Helvetica-Oblique","EBGaramond-Italic"].includes(typography.label_font)?"italic":"normal";});
-      stage.querySelectorAll(".presentation-subtitle,.presentation-author,.presentation-credit,.presentation-publisher,.presentation-year").forEach(el=>{el.style.fontFamily=textFont;el.style.fontWeight=["Times-Bold","Helvetica-Bold","Courier-Bold","EBGaramond-SemiBold"].includes(typography.value_font)?"600":"400";el.style.fontStyle=["Times-Italic","Helvetica-Oblique","EBGaramond-Italic"].includes(typography.value_font)?"italic":"normal";});
+      stage.querySelectorAll(".presentation-subtitle,.presentation-author,.presentation-credit,.presentation-publisher,.presentation-year").forEach(el=>{el.style.fontFamily=textFont;});stage.querySelectorAll("[data-style-key]").forEach(el=>applyFieldStyle(el,el.dataset.styleKey));
       return;
     }
     const top=82,gap=42;let y=top;
@@ -54,14 +56,15 @@
       const words=value.trim().split(/\\s+/);const lines=[];let line="";
       words.forEach(word=>{const next=(line+" "+word).trim();if(next.length>48&&line){lines.push(line);line=word;}else line=next;});
       if(line)lines.push(line);
-      const tspans=lines.map((part,i)=>'<tspan x="0" dy="'+(i===0?0:13)+'">'+esc(part)+'</tspan>').join("");
+      const st=fieldStyle(key),fontSize=Math.max(6,Math.min(30,Number(st.size)||10)),lineHeight=fontSize*1.25;
+      const tspans=lines.map((part,i)=>'<tspan x="0" dy="'+(i===0?0:lineHeight)+'">'+esc(part)+'</tspan>').join("");
       const x=$("#toggleSheetCentered").checked?210:50,anchor=$("#toggleSheetCentered").checked?' text-anchor="middle"':"";
-      const node='<g class="sheet-field" data-key="'+key+'" transform="translate('+x+" "+y+')"><text class="field-label"'+anchor+' y="0">'+esc(label.toUpperCase())+'</text><text class="field-value"'+anchor+' y="17">'+tspans+'</text></g>';
-      y+=gap+Math.max(0,lines.length-1)*13;return node;
+      const node='<g class="sheet-field" data-key="'+key+'" transform="translate('+x+" "+y+')"><text class="field-label"'+anchor+' y="0">'+esc(label.toUpperCase())+'</text><text class="field-value" data-style-key="'+key+'"'+anchor+' y="17">'+tspans+'</text></g>';
+      y+=gap+Math.max(0,lines.length-1)*lineHeight;return node;
     }).join("");
     stage.querySelector("#fieldLayer").innerHTML=chunks;
     stage.querySelectorAll(".field-label").forEach(el=>{el.style.fontFamily=fontFamily(typography.label_font);el.style.fontWeight=typography.label_font==="EBGaramond-SemiBold"?"600":"400";el.style.fontStyle=typography.label_font==="EBGaramond-Italic"?"italic":"normal";el.style.letterSpacing=typography.label_letter_spacing+"px";});
-    stage.querySelectorAll(".field-value").forEach(el=>{el.style.fontFamily=fontFamily(typography.value_font);});
+    stage.querySelectorAll(".field-value").forEach(el=>{el.style.fontFamily=fontFamily(typography.value_font);applyFieldStyle(el,el.dataset.styleKey);});
   }
   function renderImages() {
     stage.querySelector("#imageLayer").innerHTML = images.map((im,i) =>
@@ -95,11 +98,24 @@
     stage.querySelector("#centerGuides").style.display=state.guides===false?"none":"";
     $("#sheetFields").innerHTML="";
     fields.forEach(([key,label])=>{
-      const wrap=document.createElement("label");wrap.className="sheet-input";
-      wrap.innerHTML='<span>'+label+'</span><textarea rows="2" data-field="'+key+'" placeholder="'+label+'"></textarea>';
+      const wrap=document.createElement("div");wrap.className="sheet-input sheet-field-editor";
+      wrap.innerHTML='<span class="sheet-field-name">'+label+'</span><textarea rows="2" data-field="'+key+'" placeholder="'+label+'"></textarea><div class="field-format-controls"><label>Tamanho <input type="number" min="6" max="30" step="1" data-style-size="'+key+'"></label><label><input type="checkbox" data-style-bold="'+key+'"> Negrito</label><label><input type="checkbox" data-style-italic="'+key+'"> Itálico</label><label><input type="checkbox" data-style-underline="'+key+'"> Sublinhado</label></div>';
       $("#sheetFields").append(wrap);
       const input=wrap.querySelector("textarea");input.value=values[key]||"";
       input.addEventListener("input",e=>{values[key]=e.target.value;renderFields();});
+      if(!typography.field_styles)typography.field_styles={};
+      const st=fieldStyle(key);
+      wrap.querySelector('[data-style-size="'+key+'"]').value=st.size||10;
+      wrap.querySelector('[data-style-bold="'+key+'"]').checked=!!st.bold;
+      wrap.querySelector('[data-style-italic="'+key+'"]').checked=!!st.italic;
+      wrap.querySelector('[data-style-underline="'+key+'"]').checked=!!st.underline;
+      wrap.querySelectorAll("[data-style-size],[data-style-bold],[data-style-italic],[data-style-underline]").forEach(control=>{
+        const prop=control.hasAttribute("data-style-size")?"size":control.hasAttribute("data-style-bold")?"bold":control.hasAttribute("data-style-italic")?"italic":"underline";
+        control.addEventListener(prop==="size"?"input":"change",()=>{
+          const current={...fieldStyle(key)};current[prop]=prop==="size"?Number(control.value):control.checked;
+          typography.field_styles[key]=current;renderFields();
+        });
+      });
     });
     active=null;render();
     pageNav.querySelectorAll("[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===id));
