@@ -976,6 +976,8 @@ def save_technical_sheet_template(payload: dict = Body(...)):
             "images": images,
             "typography": composition.get("typography", {}),
             "guides": bool(composition.get("guides", True)),
+            "pages": composition.get("pages", {}),
+            "currentPage": composition.get("currentPage", "technical"),
         },
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -1025,6 +1027,7 @@ def export_technical_sheet(payload: dict = Body(...)):
                 "typography": page_data.get("typography", {}),
                 "centered": bool(page_data.get("centered", False)),
                 "images": page_data.get("images", []),
+                "cover_image": page_data.get("coverImage", ""),
             }
             rendered = export_technical_sheet(page_payload)
             reader = PdfReader(io.BytesIO(rendered.body))
@@ -1039,6 +1042,7 @@ def export_technical_sheet(payload: dict = Body(...)):
     centered = bool(payload.get("centered", False))
     page_type = payload.get("page_type", "technical")
     images = payload.get("images", [])
+    cover_image = payload.get("cover_image", "")
     typography = payload.get("typography")
     if not isinstance(typography, dict):
         typography = {}
@@ -1093,7 +1097,24 @@ def export_technical_sheet(payload: dict = Body(...)):
     width, height = A5
     output = io.BytesIO()
     pdf = canvas.Canvas(output, pagesize=A5)
-    pdf.setTitle("Ficha técnica")
+    pdf.setTitle("Página editorial")
+    if page_type == "cover":
+        match = re.fullmatch(r"data:image/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)", cover_image if isinstance(cover_image, str) else "")
+        if not match:
+            raise HTTPException(422, "Selecione uma imagem para a capa.")
+        try:
+            raw = base64.b64decode(match.group(2), validate=True)
+            if len(raw) > 8 * 1024 * 1024:
+                raise ValueError()
+            from PIL import Image, ImageOps
+            source = Image.open(io.BytesIO(raw)).convert("RGB")
+            fitted = ImageOps.fit(source, (int(width * 3), int(height * 3)), method=Image.Resampling.LANCZOS, centering=(0.5,0.5))
+            cover_buffer = io.BytesIO()
+            fitted.save(cover_buffer, format="JPEG", quality=94)
+            cover_buffer.seek(0)
+            pdf.drawImage(ImageReader(cover_buffer), 0, 0, width=width, height=height, mask="auto")
+        except Exception:
+            raise HTTPException(422, "Não foi possível processar a imagem da capa.")
     pdf.setFillColor(HexColor("#9a8756"))
     pdf.setFont("Times-Roman", 8)
     if page_type == "cover":
@@ -1127,9 +1148,39 @@ def export_technical_sheet(payload: dict = Body(...)):
             pdf.setFont(value_font, 10)
             pdf.drawCentredString(width / 2, height * 0.47, subtitle[:180])
         if organization:
-            pdf.setFillColor(HexColor("#9a8756"))
-            pdf.setFont(value_font, 8)
-            pdf.drawCentredString(width / 2, 70, organization[:180])
+            pdf.setFillColor(HexColor("#25231f"))
+            pdf.setFont(value_font, 9)
+            pdf.drawCentredString(width / 2, height - 340, organization[:180])
+        credit = str(fields.get("credito_ilustracao", "")).strip()
+        if credit:
+            pdf.setFillColor(HexColor("#25231f"))
+            pdf.setFont(value_font, 9)
+            pdf.drawCentredString(width / 2, height - 362, credit[:180])
+        publisher = str(fields.get("editora", "")).strip()
+        year = str(fields.get("ano", "")).strip()
+        pdf.setFillColor(HexColor("#9a8756"))
+        if publisher:
+            pdf.setFont(value_font, 10)
+            pdf.drawCentredString(width / 2, height - 465, publisher[:100].upper())
+        if year:
+            pdf.setFillColor(HexColor("#25231f"))
+            pdf.setFont(value_font, 10)
+            pdf.drawCentredString(width / 2, height - 486, year[:20])
+        # Ornamentos editoriais finos em dourado, inspirados na referência.
+        pdf.setStrokeColor(HexColor("#a58a43"))
+        pdf.setLineWidth(0.7)
+        y_top=height-110
+        path=pdf.beginPath()
+        path.moveTo(width*0.16,y_top);path.lineTo(width*0.39,y_top)
+        path.curveTo(width*0.42,y_top+9,width*0.44,y_top-9,width*0.47,y_top)
+        path.curveTo(width*0.49,y_top+9,width*0.51,y_top-9,width*0.53,y_top)
+        path.curveTo(width*0.56,y_top+9,width*0.58,y_top-9,width*0.61,y_top)
+        path.lineTo(width*0.84,y_top);pdf.drawPath(path)
+        pdf.saveState();pdf.translate(width/2,y_top);pdf.rotate(45);pdf.rect(-3,-3,6,6,stroke=1,fill=0);pdf.restoreState()
+        y_bottom=height-275
+        pdf.line(width*0.34,y_bottom,width*0.47,y_bottom)
+        pdf.line(width*0.53,y_bottom,width*0.66,y_bottom)
+        pdf.saveState();pdf.translate(width/2,y_bottom);pdf.rotate(45);pdf.rect(-2.5,-2.5,5,5,stroke=1,fill=0);pdf.restoreState()
         labels = []
     else:
         pdf.setFillColor(HexColor("#9a8756"))
