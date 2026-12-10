@@ -3,7 +3,7 @@
   if (!dialog) return;
   const $ = (s) => dialog.querySelector(s);
   const fieldSets = {
-    cover:[["titulo","Título"],["subtitulo","Subtítulo"],["autor","Autor"]],
+    cover:[],
     presentation:[["titulo","Título do livro"],["subtitulo","Subtítulo"],["autor","Autor"],["organizacao","Organização feita por"],["credito_ilustracao","Ilustração da capa"],["editora","Editora"],["ano","Ano"]],
     technical:[
       ["titulo","Título"],["autor","Autor"],["titulo_original","Título original"],
