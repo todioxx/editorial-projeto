@@ -1092,6 +1092,35 @@ def export_technical_sheet(payload: dict = Body(...)):
         raise HTTPException(422, "O espaçamento entre letras deve ficar entre 0 e 8 pontos.")
     if not label_font or not value_font:
         raise HTTPException(422, "Seleção de fonte inválida.")
+    field_styles = typography.get("field_styles", {})
+    if not isinstance(field_styles, dict):
+        field_styles = {}
+    def field_style(key, default_size):
+        style = field_styles.get(key, {})
+        if not isinstance(style, dict):
+            style = {}
+        try:
+            size = float(style.get("size", default_size))
+        except (TypeError, ValueError):
+            size = default_size
+        size = max(6, min(30, size))
+        bold = bool(style.get("bold", False))
+        italic = bool(style.get("italic", False))
+        underline = bool(style.get("underline", False))
+        font = value_font
+        if value_font == "Times-Roman":
+            font = "Times-BoldItalic" if bold and italic else "Times-Bold" if bold else "Times-Italic" if italic else "Times-Roman"
+        elif value_font == "Helvetica":
+            font = "Helvetica-BoldOblique" if bold and italic else "Helvetica-Bold" if bold else "Helvetica-Oblique" if italic else "Helvetica"
+        elif value_font == "Courier":
+            font = "Courier-BoldOblique" if bold and italic else "Courier-Bold" if bold else "Courier-Oblique" if italic else "Courier"
+        elif value_font == "EBGaramond-Regular":
+            font = "EBGaramond-SemiBold" if bold else "EBGaramond-Regular"
+        elif value_font == "EBGaramond-Italic":
+            font = "EBGaramond-Italic"
+        elif value_font == "EBGaramond-SemiBold":
+            font = "EBGaramond-SemiBold"
+        return font, size, underline
     if not isinstance(fields, dict) or not isinstance(images, list) or len(images) > 12:
         raise HTTPException(422, "Confira os campos e as imagens da ficha técnica.")
     width, height = A5
@@ -1142,34 +1171,28 @@ def export_technical_sheet(payload: dict = Body(...)):
         author = str(fields.get("autor", "")).strip()
         organization = str(fields.get("organizacao", "")).strip()
         pdf.setFillColor(HexColor("#25231f"))
-        if title:
-            pdf.setFont(label_font, 20)
-            pdf.drawCentredString(width / 2, height * 0.60, title[:100])
-        if author:
-            pdf.setFont(value_font, 12)
-            pdf.drawCentredString(width / 2, height * 0.53, author[:120])
-        if subtitle:
-            pdf.setFont(value_font, 10)
-            pdf.drawCentredString(width / 2, height * 0.47, subtitle[:180])
-        if organization:
-            pdf.setFillColor(HexColor("#25231f"))
-            pdf.setFont(value_font, 9)
-            pdf.drawCentredString(width / 2, height - 340, organization[:180])
+        def draw_styled_centered(key, text, default_size, y, color="#25231f", uppercase=False):
+            if not text:
+                return
+            font, size, underline = field_style(key, default_size)
+            value = text[:180].upper() if uppercase else text[:180]
+            pdf.setFillColor(HexColor(color))
+            pdf.setFont(font, size)
+            pdf.drawCentredString(width / 2, y, value)
+            if underline:
+                line_width = pdf.stringWidth(value, font, size)
+                pdf.setLineWidth(0.5)
+                pdf.line((width-line_width)/2, y-2, (width+line_width)/2, y-2)
+        draw_styled_centered("titulo", title, 20, height * 0.60)
+        draw_styled_centered("autor", author, 12, height * 0.53)
+        draw_styled_centered("subtitulo", subtitle, 10, height * 0.47)
+        draw_styled_centered("organizacao", organization, 9, height - 340)
         credit = str(fields.get("credito_ilustracao", "")).strip()
-        if credit:
-            pdf.setFillColor(HexColor("#25231f"))
-            pdf.setFont(value_font, 9)
-            pdf.drawCentredString(width / 2, height - 362, credit[:180])
+        draw_styled_centered("credito_ilustracao", credit, 9, height - 362)
         publisher = str(fields.get("editora", "")).strip()
         year = str(fields.get("ano", "")).strip()
-        pdf.setFillColor(HexColor("#9a8756"))
-        if publisher:
-            pdf.setFont(value_font, 10)
-            pdf.drawCentredString(width / 2, height - 465, publisher[:100].upper())
-        if year:
-            pdf.setFillColor(HexColor("#25231f"))
-            pdf.setFont(value_font, 10)
-            pdf.drawCentredString(width / 2, height - 486, year[:20])
+        draw_styled_centered("editora", publisher, 10, height - 465, "#9a8756", True)
+        draw_styled_centered("ano", year, 10, height - 486)
         labels = []
     else:
         pdf.setFillColor(HexColor("#9a8756"))
@@ -1212,20 +1235,32 @@ def export_technical_sheet(payload: dict = Body(...)):
         pdf.drawText(label_text)
         y -= 14
         pdf.setFillColor(HexColor("#25231f"))
-        pdf.setFont(value_font, 10)
+        field_font, field_size, field_underline = field_style(key, 10)
+        pdf.setFont(field_font, field_size)
         words = value.split()
         line = ""
+        line_step = field_size * 1.3
+        def draw_field_line(text_line, baseline):
+            text_width = pdf.stringWidth(text_line, field_font, field_size)
+            x = (width-text_width)/2 if centered else left
+            if centered:
+                pdf.drawCentredString(width/2, baseline, text_line)
+            else:
+                pdf.drawString(left, baseline, text_line)
+            if field_underline:
+                pdf.setLineWidth(0.5)
+                pdf.line(x, baseline-2, x+text_width, baseline-2)
         for word in words:
             candidate = (line + " " + word).strip()
-            if pdf.stringWidth(candidate, value_font, 10) > max_width and line:
-                (pdf.drawCentredString(width / 2, y, line) if centered else pdf.drawString(left, y, line))
-                y -= 13
+            if pdf.stringWidth(candidate, field_font, field_size) > max_width and line:
+                draw_field_line(line, y)
+                y -= line_step
                 line = word
             else:
                 line = candidate
         if line:
-            (pdf.drawCentredString(width / 2, y, line) if centered else pdf.drawString(left, y, line))
-            y -= 13
+            draw_field_line(line, y)
+            y -= line_step
         y -= 13
         if y < 55:
             raise HTTPException(422, "O conteúdo dos campos ultrapassou o espaço disponível na folha A5. Reduza o texto.")
