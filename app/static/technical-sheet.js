@@ -27,7 +27,7 @@
   let active = null;
   let drag = null;
   const esc = (s) => String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  function fieldStyle(key){return typography.field_styles?.[key]||{size:10,bold:false,italic:false,underline:false};}
+  function fieldStyle(key){const defaults=currentPage==="presentation"?({titulo:22,subtitulo:10,autor:11,organizacao:9,credito_ilustracao:9,editora:10,ano:10}):{};return {...{size:defaults[key]||10,bold:false,italic:key==="subtitulo",underline:false},...(typography.field_styles?.[key]||{})};}
   function applyFieldStyle(el,key){const st=fieldStyle(key);el.style.fontSize=(Number(st.size)||10)+"px";el.style.fontWeight=st.bold?"700":"400";el.style.fontStyle=st.italic?"italic":"normal";el.style.textDecoration=st.underline?"underline":"none";}
   function renderFields() {
     if(currentPage==="cover"){stage.querySelector("#fieldLayer").innerHTML="";return;}
@@ -86,7 +86,7 @@
     cover.style.display=id==="cover"&&state.coverImage?"":"none";
     $("#addSheetImage").textContent=id==="cover"?"Escolher imagem de capa":"＋ Inserir imagem";
     $("#rotateSheetImage").disabled=id==="cover";$("#removeSheetImage").disabled=id==="cover";
-    Object.keys(typography).forEach(key=>delete typography[key]);Object.assign(typography,{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2},state.typography||{});
+    Object.keys(typography).forEach(key=>delete typography[key]);Object.assign(typography,{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2,field_styles:{}},state.typography||{});
     $("#sheetLabelFont").value=typography.label_font;$("#sheetValueFont").value=typography.value_font;
     $("#sheetLetterSpacing").value=typography.label_letter_spacing;
     $("#sheetLetterSpacingValue").textContent=Number(typography.label_letter_spacing).toFixed(2).replace(/\.?0+$/,"")+" px";
