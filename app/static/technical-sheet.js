@@ -26,7 +26,9 @@
       words.forEach(word => { const next = (line + " " + word).trim(); if (next.length > 48 && line) { lines.push(line); line = word; } else line = next; });
       if (line) lines.push(line);
       const tspans = lines.map((part,i) => '<tspan x="0" dy="'+(i===0?0:13)+'">'+esc(part)+'</tspan>').join("");
-      const node = '<g class="sheet-field" data-key="'+key+'" transform="translate(50 '+y+')"><text class="field-label" y="0">'+esc(label.toUpperCase())+'</text><text class="field-value" y="17">'+tspans+'</text></g>';
+      const x = $("#toggleSheetCentered").checked ? 210 : 50;
+      const anchor = $("#toggleSheetCentered").checked ? ' text-anchor="middle"' : '';
+      const node = '<g class="sheet-field" data-key="'+key+'" transform="translate('+x+' '+y+')"><text class="field-label"'+anchor+' y="0">'+esc(label.toUpperCase())+'</text><text class="field-value"'+anchor+' y="17">'+tspans+'</text></g>';
       y += gap + Math.max(0, lines.length-1)*13;
       return node;
     }).join("");
@@ -72,7 +74,7 @@
     const button=updateSelected?$("#updateSheetTemplate"):$("#saveSheetTemplate");
     button.disabled=true;
     try{
-      const response=await fetch("/api/technical-sheet/templates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:id||undefined,name,composition:{images,typography,guides:$("#toggleSheetGuides").checked}})});
+      const response=await fetch("/api/technical-sheet/templates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:id||undefined,name,composition:{images,typography,guides:$("#toggleSheetGuides").checked,centered:$("#toggleSheetCentered").checked}})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.detail||"Não foi possível salvar o modelo.");
       await refreshTemplates(data.id);
@@ -117,6 +119,9 @@
       $("#sheetLetterSpacing").value=typography.label_letter_spacing;
       $("#sheetLetterSpacingValue").textContent=Number(typography.label_letter_spacing).toFixed(2).replace(/\.?0+$/,"")+" px";
       $("#toggleSheetGuides").checked=composition.guides!==false;
+      $("#toggleSheetCentered").checked=composition.centered===true;
+      stage.querySelector("#sheetStageTitle")?.setAttribute("x",composition.centered===true?"210":"50");
+      stage.querySelector("#sheetStageTitle")?.setAttribute("text-anchor",composition.centered===true?"middle":"start");
       stage.querySelector("#centerGuides").style.display=$("#toggleSheetGuides").checked?"":"none";
       Object.keys(values).forEach(key=>{values[key]="";const input=$('[data-field="'+key+'"]');if(input)input.value="";});
       active=null;render();
@@ -143,6 +148,11 @@
     if(file.size>8*1024*1024){alert("A imagem deve ter até 8 MB.");return;}
     const reader=new FileReader(); reader.onload=()=>{images.push({src:reader.result,x:235,y:450,w:125,h:105,rotation:0});active=images.length-1;renderImages();}; reader.readAsDataURL(file); e.target.value="";
   });
+  const centeredToggle=document.createElement("label");
+  centeredToggle.className="sheet-guide-toggle";
+  centeredToggle.innerHTML='<input id="toggleSheetCentered" type="checkbox"> Centralizar títulos e campos';
+  $("#sheetSettings .sheet-toolbar").append(centeredToggle);
+  $("#toggleSheetCentered").addEventListener("change",()=>{stage.querySelector("#sheetStageTitle")?.setAttribute("x",$("#toggleSheetCentered").checked?"210":"50");stage.querySelector("#sheetStageTitle")?.setAttribute("text-anchor",$("#toggleSheetCentered").checked?"middle":"start");renderFields();});
   $("#toggleSheetGuides").addEventListener("change",e=>stage.querySelector("#centerGuides").style.display=e.target.checked?"":"none");
   $("#removeSheetImage").addEventListener("click",()=>{if(active===null)return;images.splice(active,1);active=null;renderImages();});
   $("#rotateSheetImage").addEventListener("click",()=>{if(active===null)return;images[active].rotation=(images[active].rotation+90)%360;renderImages();});
@@ -162,7 +172,7 @@
   });
   stage.addEventListener("pointerup",()=>drag=null);stage.addEventListener("pointercancel",()=>drag=null);
   $("#downloadSheetPdf").addEventListener("click",async()=>{
-    const payload={fields:values,typography,images:images.map(({src,x,y,w,h,rotation})=>({src,x,y,w,h,rotation}))};
+    const payload={fields:values,typography,centered:$("#toggleSheetCentered").checked,images:images.map(({src,x,y,w,h,rotation})=>({src,x,y,w,h,rotation}))};
     const button=$("#downloadSheetPdf");button.disabled=true;button.textContent="Gerando PDF…";
     try{
       const r=await fetch("/api/technical-sheet/export",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
