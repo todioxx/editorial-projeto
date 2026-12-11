@@ -1069,6 +1069,10 @@ def export_technical_sheet(payload: dict = Body(...)):
             page_id = page_data.get("id")
             if page_id not in {"cover", "presentation", "technical"}:
                 raise HTTPException(422, "Tipo de página inválido na exportação.")
+            # A capa é opcional: sem imagem selecionada, não gera uma folha
+            # vazia nem interrompe a exportação das demais páginas.
+            if page_id == "cover" and not str(page_data.get("coverImage", "") or "").strip():
+                continue
             page_values = page_data.get("values", page_data.get("fields", {}))
             if not isinstance(page_values, dict):
                 raise HTTPException(422, "Os campos de uma página estão em formato inválido.")
@@ -1084,6 +1088,8 @@ def export_technical_sheet(payload: dict = Body(...)):
             reader = PdfReader(io.BytesIO(rendered.body))
             for rendered_page in reader.pages:
                 writer.add_page(rendered_page)
+        if len(writer.pages) == 0:
+            raise HTTPException(422, "Não há páginas com conteúdo para exportar. Adicione uma imagem à capa ou ative outra página.")
         combined = io.BytesIO()
         writer.write(combined)
         combined.seek(0)
