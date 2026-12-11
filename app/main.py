@@ -22,6 +22,8 @@ from app.services.pdf_engine import make_pdf
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Editorial Engine", version="1.4.0")
+from app.services.library_locator import router as library_router
+app.include_router(library_router)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
 
