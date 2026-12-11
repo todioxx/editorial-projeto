@@ -4,6 +4,7 @@
   const $ = (selector) => dialog.querySelector(selector);
   const openButton = document.querySelector("#openPdfPageEditor");
   const fileInput = $("#pdfPageEditorFile");
+  const mergeInput = $("#pdfPageMergeFiles");
   const grid = $("#pdfPageThumbnailGrid");
   const status = $("#pdfPageEditorStatus");
   const selectAllButton = $("#selectAllPdfPages");
@@ -39,6 +40,7 @@
     undoButton.disabled = busy || !sessionToken || !undoAvailable;
     exportButton.disabled = busy || !sessionToken || pageCount === 0;
     if (addBlankButton) addBlankButton.disabled = busy || !sessionToken || pageCount >= 500;
+    if (mergeInput) mergeInput.disabled = busy || !sessionToken || pageCount >= 500;
   }
 
   function renderPages() {
@@ -104,6 +106,7 @@
     selectedPages.clear();
     originalFilename = "documento.pdf";
     fileInput.value = "";
+    if (mergeInput) mergeInput.value = "";
     grid.replaceChildren();
     selectedCount.textContent = "0 páginas selecionadas";
     remainingCount.textContent = "";
@@ -162,6 +165,50 @@
       resetEditor();
     } finally {
       busy = false;
+      updateSelectionSummary();
+    }
+  });
+
+  mergeInput?.addEventListener("change", async () => {
+    const files = Array.from(mergeInput.files || []);
+    if (!files.length) return;
+    if (!sessionToken) {
+      message("Importe primeiro o PDF principal antes de juntar outros arquivos.", true);
+      mergeInput.value = "";
+      return;
+    }
+    if (files.some(file => file.size > 50 * 1024 * 1024)) {
+      message("Cada PDF adicionado deve ter no máximo 50 MB.", true);
+      mergeInput.value = "";
+      return;
+    }
+    busy = true;
+    updateSelectionSummary();
+    let mergedCount = 0;
+    try {
+      for (const file of files) {
+        message("Juntando " + file.name + " antes das páginas atuais...");
+        const form = new FormData();
+        form.append("file", file);
+        const response = await fetch("/api/pdf-tools/" + sessionToken + "/merge", {
+          method:"POST", body:form
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "Não foi possível juntar " + file.name + ".");
+        pageCount = data.page_count;
+        previewRevision += 1;
+        selectedPages.clear();
+        undoAvailable = true;
+        mergedCount += 1;
+        renderPages();
+      }
+      message(mergedCount + (mergedCount === 1 ? " PDF foi juntado. " : " PDFs foram juntados. ") +
+        "O último arquivo da seleção aparece primeiro na prévia.");
+    } catch (error) {
+      message(error.message + (mergedCount ? " Os arquivos já processados foram mantidos." : ""), true);
+    } finally {
+      busy = false;
+      mergeInput.value = "";
       updateSelectionSummary();
     }
   });
