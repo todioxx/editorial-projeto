@@ -1194,7 +1194,7 @@ def export_technical_sheet(payload: dict = Body(...)):
                 raise ValueError()
             cover_reader = ImageReader(io.BytesIO(raw))
             image_width, image_height = cover_reader.getSize()
-            scale = max(width / image_width, height / image_height)
+            scale = min(width / image_width, height / image_height)
             draw_width, draw_height = image_width * scale, image_height * scale
             pdf.saveState()
             clip = pdf.beginPath()
