@@ -1368,3 +1368,16 @@ def export_technical_sheet(payload: dict = Body(...)):
     output.seek(0)
     return Response(output.getvalue(), media_type="application/pdf",
                     headers={"Content-Disposition": 'attachment; filename="ficha-tecnica-a5.pdf"'})
+
+
+@app.post("/api/pdf/compress")
+def compress_pdf_upload(file: UploadFile = File(...), quality: int = Query(84, ge=10, le=100)):
+    from app.services.pdf_compression import compress_pdf
+    data = file.file.read(100 * 1024 * 1024 + 1)
+    if len(data) > 100 * 1024 * 1024:
+        raise HTTPException(413, "Limite de 100 MB.")
+    try:
+        result = compress_pdf(data, quality)
+    except Exception as error:
+        raise HTTPException(422, "Não foi possível comprimir o PDF.") from error
+    return Response(result, media_type="application/pdf", headers={"Cache-Control": "no-store"})
