@@ -1192,17 +1192,25 @@ def export_technical_sheet(payload: dict = Body(...)):
             raw = base64.b64decode(match.group(2), validate=True)
             if len(raw) > 8 * 1024 * 1024:
                 raise ValueError()
-            cover_reader = ImageReader(io.BytesIO(raw))
+            # Normalize EXIF orientation before measuring so the PDF uses the
+            # same effective dimensions as the image shown by the browser.
+            from PIL import Image, ImageOps
+            normalized = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGBA")
+            normalized_buffer = io.BytesIO()
+            normalized.save(normalized_buffer, format="PNG")
+            normalized_buffer.seek(0)
+            cover_reader = ImageReader(normalized_buffer)
             image_width, image_height = cover_reader.getSize()
+
+            # Contain: fit the complete image inside the A5 page. Never crop
+            # to fill the page; any unused area remains white.
             scale = min(width / image_width, height / image_height)
-            draw_width, draw_height = image_width * scale, image_height * scale
-            pdf.saveState()
-            clip = pdf.beginPath()
-            clip.rect(0, 0, width, height)
-            pdf.clipPath(clip, stroke=0, fill=0)
-            pdf.drawImage(cover_reader, (width-draw_width)/2, (height-draw_height)/2,
-                          width=draw_width, height=draw_height, mask="auto")
-            pdf.restoreState()
+            draw_width = image_width * scale
+            draw_height = image_height * scale
+            x = (width - draw_width) / 2
+            y = (height - draw_height) / 2
+            pdf.drawImage(cover_reader, x, y, width=draw_width,
+                          height=draw_height, mask="auto", preserveAspectRatio=False)
         except Exception:
             raise HTTPException(422, "Não foi possível processar a imagem da capa.")
     pdf.setFillColor(HexColor("#9a8756"))
