@@ -249,6 +249,51 @@ async def upload_pdf_for_page_editing(file: UploadFile = File(...)):
     }
 
 
+
+
+@app.post("/api/pdf-tools/{token}/merge")
+async def merge_pdf_into_session(token: str, file: UploadFile = File(...)):
+    """Prepend a newly uploaded PDF to the current working document."""
+    path = _pdf_tool_working_path(token)
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(400, "Selecione um arquivo PDF.")
+    raw = await file.read(PDF_TOOL_MAX_BYTES + 1)
+    if len(raw) > PDF_TOOL_MAX_BYTES:
+        raise HTTPException(413, "O PDF ultrapassa o limite de 50 MB.")
+    try:
+        with fitz.open(stream=raw, filetype="pdf") as incoming:
+            if incoming.needs_pass:
+                raise HTTPException(422, "Este PDF está protegido por senha. Remova a proteção antes de juntar.")
+            added_pages = len(incoming)
+            if added_pages < 1:
+                raise HTTPException(422, "O PDF não contém páginas.")
+            with fitz.open(path) as current:
+                current_pages = len(current)
+                if current_pages + added_pages > PDF_TOOL_MAX_PAGES:
+                    raise HTTPException(422, "A junção ultrapassaria o limite de 500 páginas.")
+                output = fitz.open()
+                output.insert_pdf(incoming)
+                output.insert_pdf(current)
+                result = output.tobytes(garbage=4, deflate=True)
+                output.close()
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(422, "Não foi possível abrir este arquivo. Verifique se é um PDF válido.")
+    undo_paths = _pdf_tool_undo_paths(token)
+    undo_path = PDF_TOOL_DIR / f"{Path(token).name}.undo.{len(undo_paths) + 1}.pdf"
+    undo_path.write_bytes(path.read_bytes())
+    working_path = PDF_TOOL_DIR / f"{Path(token).name}.working.pdf"
+    working_path.write_bytes(result)
+    with fitz.open(stream=result, filetype="pdf") as updated:
+        return {
+            "page_count": len(updated),
+            "added_pages": added_pages,
+            "filename": Path(file.filename).name,
+            "undo_available": True,
+        }
+
+
 @app.get("/api/pdf-tools/{token}/pages/{page_index}/thumbnail")
 def pdf_page_thumbnail(token: str, page_index: int):
     path = _pdf_tool_working_path(token)
