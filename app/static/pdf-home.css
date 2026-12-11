@@ -10,3 +10,16 @@
 .pdf-page-thumb{cursor:grab;transition:border-color .15s,transform .15s,opacity .15s}.pdf-page-thumb:active{cursor:grabbing}.pdf-page-thumb.dragging{opacity:.4;transform:scale(.97)}.pdf-page-thumb.drop-target{border:2px dashed #a74726;background:#f8eee9;padding:8px}.pdf-page-actions{display:flex;gap:5px;flex-wrap:wrap}.pdf-page-actions button{border:1px solid #e1dcd2;border-radius:5px;background:#f8f7f3;color:#625d52;padding:5px 6px;font-size:10px;cursor:pointer}.pdf-page-actions button:hover{border-color:#a74726;color:#963f24}.pdf-page-thumb-footer{min-height:22px}.pdf-page-toolbar .secondary-button{white-space:nowrap}
 
 .pdf-merge-file-control{position:relative}.pdf-merge-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+
+/* Tool navigation */
+.sidebar{position:sticky;top:0;height:100vh;min-height:0;overflow-y:auto;width:250px;flex-basis:250px}
+.sidebar nav{margin-top:32px;gap:5px}
+.sidebar nav .nav-heading{font-size:9px;letter-spacing:1.4px;color:#a9a99e;font-weight:700;margin:19px 12px 5px}
+.sidebar nav button{display:flex;align-items:center;gap:8px;width:100%;padding:12px;border:0;border-radius:6px;background:transparent;color:#deded5;text-align:left;font-size:12px;line-height:1.4}
+.sidebar nav button span{width:17px;flex:0 0 17px;text-align:center;color:#d0b38b;font-size:16px}
+.sidebar nav button:not(:disabled):hover,.sidebar nav button:not(:disabled):focus-visible{background:#343630;color:white}
+.sidebar nav button:disabled{opacity:.45;cursor:not-allowed}
+.sidebar-note{padding-top:24px}
+.main{min-width:0;flex:1}
+@media(max-width:850px){.sidebar{width:215px;flex-basis:215px;padding:24px 14px}}
+@media(max-width:620px){body{display:flex}.sidebar{width:150px;flex-basis:150px;height:100vh;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:14px 8px}.sidebar nav{display:grid;margin-top:20px}.sidebar nav button,.sidebar nav a{padding:8px;font-size:11px}.sidebar nav .nav-heading{margin:12px 8px 3px;font-size:8px;letter-spacing:.7px}.sidebar .brand{gap:6px}.sidebar .brand-copy{letter-spacing:.5px}.sidebar .brand-copy small{letter-spacing:.3px}.main{padding:18px 10px}.topbar{flex-wrap:wrap;gap:8px}.hero{padding:18px 12px}.hero h2{font-size:30px}.hero p{font-size:12px}.workflow-strip{gap:8px}footer{flex-wrap:wrap;gap:8px}}
