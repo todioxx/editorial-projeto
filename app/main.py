@@ -1257,8 +1257,8 @@ def export_technical_sheet(payload: dict = Body(...)):
         # Na folha de apresentação, o título usa a fonte global de títulos;
         # os demais campos usam a fonte global dos textos preenchidos.
         draw_styled_centered("titulo", title, 22, height * 0.60, "#171713", base_font=label_font, letter_spacing=label_letter_spacing)
-        draw_styled_centered("autor", author, 11, height * 0.53, "#9a8756", base_font=value_font, letter_spacing=3)
-        draw_styled_centered("subtitulo", subtitle, 10, height * 0.47, "#68645c", base_font=value_font)
+        draw_styled_centered("subtitulo", subtitle, 10, height * 0.53, "#68645c", base_font=value_font)
+        draw_styled_centered("autor", author, 11, height * 0.47, "#9a8756", base_font=value_font, letter_spacing=3)
         draw_styled_centered("organizacao", organization, 9, height - 340, "#24231f", base_font=value_font)
         credit = str(fields.get("credito_ilustracao", "")).strip()
         draw_styled_centered("credito_ilustracao", credit, 9, height - 362, "#24231f", base_font=value_font)
