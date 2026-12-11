@@ -1202,15 +1202,10 @@ def export_technical_sheet(payload: dict = Body(...)):
             cover_reader = ImageReader(normalized_buffer)
             image_width, image_height = cover_reader.getSize()
 
-            # Contain: fit the complete image inside the A5 page. Never crop
-            # to fill the page; any unused area remains white.
-            scale = min(width / image_width, height / image_height)
-            draw_width = image_width * scale
-            draw_height = image_height * scale
-            x = (width - draw_width) / 2
-            y = (height - draw_height) / 2
-            pdf.drawImage(cover_reader, x, y, width=draw_width,
-                          height=draw_height, mask="auto", preserveAspectRatio=False)
+            # Fill the complete A5 sheet edge-to-edge. Scale each axis to
+            # the page dimensions so no side or edge is left outside/cropped.
+            pdf.drawImage(cover_reader, 0, 0, width=width, height=height,
+                          mask="auto", preserveAspectRatio=False)
         except Exception:
             raise HTTPException(422, "Não foi possível processar a imagem da capa.")
     pdf.setFillColor(HexColor("#9a8756"))
