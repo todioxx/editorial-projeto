@@ -1281,8 +1281,8 @@ def export_technical_sheet(payload: dict = Body(...)):
         pdf.drawText(heading_text)
         labels = [
             ("titulo", "TÍTULO"), ("autor", "AUTOR"), ("titulo_original", "TÍTULO ORIGINAL"),
-            ("traducao", "TRADUÇÃO"), ("revisao", "REVISÃO"), ("capa", "CAPA"),
-            ("esta_edicao", "ESTA EDIÇÃO"), ("genero_literario", "GÊNERO LITERÁRIO"), ("publico", "PÚBLICO"),
+            ("traducao", "PUBLICAÇÃO ORIGINAL"), ("revisao", "PAÍS DE ORIGEM"), ("capa", "GÊNERO LITERÁRIO"),
+            ("esta_edicao", "SUBGÊNERO LITERÁRIO"), ("genero_literario", "ESTA EDIÇÃO"), ("publico", "PÚBLICO"),
             ("registro", "REGISTRO"), ("edicao", "EDIÇÃO")
         ]
     y = height - 98
