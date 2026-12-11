@@ -62,3 +62,7 @@ Acesse: http://127.0.0.1:8000
 - `workspace/`: dados locais.
 
 Componentes internos da antiga composição editorial ainda permanecem temporariamente no repositório para não quebrar projetos existentes. Eles não fazem mais parte da interface principal e serão retirados quando o novo fluxo de edição de PDFs os substituir.
+
+## Conversão de eBooks
+
+Instale o Calibre em https://calibre-ebook.com/download (não é uma dependência pip). O programa procura ebook-convert no PATH e nos locais padrão do Windows/macOS. Em Ferramentas PDF, abra Converter eBooks. Aceita EPUB, MOBI, AZW3 e FB2 sem DRM, até 100 MB por arquivo, em fila sequencial. O modo editorial aplica tipografia e margens; o modo fiel tenta preservar estilos. A conversão é local, com limite de cinco minutos por arquivo. PDFs acima de 50 MB ou 500 páginas podem ser baixados, mas não abertos no organizador. Fontes precisam estar instaladas no sistema.
