@@ -5,6 +5,7 @@
   const openButton = document.querySelector("#openPdfPageEditor");
   const fileInput = $("#pdfPageEditorFile");
   const mergeInput = $("#pdfPageMergeFiles");
+  const chooseMergeButton = $("#choosePdfMergeFiles");
   const grid = $("#pdfPageThumbnailGrid");
   const status = $("#pdfPageEditorStatus");
   const selectAllButton = $("#selectAllPdfPages");
@@ -41,6 +42,7 @@
     exportButton.disabled = busy || !sessionToken || pageCount === 0;
     if (addBlankButton) addBlankButton.disabled = busy || !sessionToken || pageCount >= 500;
     if (mergeInput) mergeInput.disabled = busy || !sessionToken || pageCount >= 500;
+    if (chooseMergeButton) chooseMergeButton.disabled = busy || !sessionToken || pageCount >= 500;
   }
 
   function renderPages() {
@@ -168,6 +170,8 @@
       updateSelectionSummary();
     }
   });
+
+  chooseMergeButton?.addEventListener("click", () => mergeInput?.click());
 
   mergeInput?.addEventListener("change", async () => {
     const files = Array.from(mergeInput.files || []);
