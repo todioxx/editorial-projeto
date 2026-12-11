@@ -7,8 +7,8 @@
     presentation:[["titulo","Título do livro"],["subtitulo","Subtítulo"],["autor","Autor"],["organizacao","Organização feita por"],["credito_ilustracao","Ilustração da capa"],["editora","Editora"],["ano","Ano"]],
     technical:[
       ["titulo","Título"],["autor","Autor"],["titulo_original","Título original"],
-      ["traducao","Tradução"],["revisao","Revisão"],["capa","Capa"],
-      ["esta_edicao","Esta edição"],["genero_literario","Gênero literário"],["publico","Público"],
+      ["traducao","Publicação original"],["revisao","País de origem"],["capa","Gênero literário"],
+      ["esta_edicao","Subgênero literário"],["genero_literario","Esta edição"],["publico","Público"],
       ["registro","Registro"],["edicao","Edição"]
     ]
   };
