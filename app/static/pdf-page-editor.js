@@ -23,6 +23,7 @@
   let busy = false;
   let undoAvailable = false;
   let previewRevision = 0;
+  let pendingMergeFiles = [];
 
   function message(text, isError = false) {
     status.textContent = text;
@@ -41,8 +42,8 @@
     undoButton.disabled = busy || !sessionToken || !undoAvailable;
     exportButton.disabled = busy || !sessionToken || pageCount === 0;
     if (addBlankButton) addBlankButton.disabled = busy || !sessionToken || pageCount >= 500;
-    if (mergeInput) mergeInput.disabled = busy || !sessionToken || pageCount >= 500;
-    if (chooseMergeButton) chooseMergeButton.disabled = busy || !sessionToken || pageCount >= 500;
+    if (mergeInput) mergeInput.disabled = busy || (!!sessionToken && pageCount >= 500);
+    if (chooseMergeButton) chooseMergeButton.disabled = busy || (!!sessionToken && pageCount >= 500);
   }
 
   function renderPages() {
@@ -122,6 +123,7 @@
   }
 
   openButton?.addEventListener("click", () => {
+    pendingMergeFiles = [];
     resetEditor();
     message("Selecione um PDF para visualizar suas páginas.");
     dialog.showModal();
@@ -131,6 +133,7 @@
   $("#cancelPdfPageEditor")?.addEventListener("click", () => dialog.close());
 
   dialog.addEventListener("close", async () => {
+    pendingMergeFiles = [];
     await discardSession();
     resetEditor();
     message("Selecione um PDF para visualizar suas páginas.");
@@ -162,6 +165,11 @@
       pageCount = data.page_count;
       message(data.filename + " · " + pageCount + (pageCount === 1 ? " página encontrada." : " páginas encontradas."));
       renderPages();
+      if (pendingMergeFiles.length) {
+        const queuedFiles = pendingMergeFiles.slice();
+        pendingMergeFiles = [];
+        await mergeSelectedFiles(queuedFiles);
+      }
     } catch (error) {
       message(error.message, true);
       resetEditor();
@@ -171,19 +179,22 @@
     }
   });
 
-  chooseMergeButton?.addEventListener("click", () => mergeInput?.click());
+  chooseMergeButton?.addEventListener("click", () => {
+    if (busy) return;
+    mergeInput?.click();
+  });
 
-  mergeInput?.addEventListener("change", async () => {
-    const files = Array.from(mergeInput.files || []);
+  async function mergeSelectedFiles(files) {
     if (!files.length) return;
     if (!sessionToken) {
-      message("Importe primeiro o PDF principal antes de juntar outros arquivos.", true);
-      mergeInput.value = "";
+      pendingMergeFiles = files.slice();
+      message(files.length + (files.length === 1
+        ? " PDF adicional selecionado. Agora escolha o PDF principal para iniciar a junção."
+        : " PDFs adicionais selecionados. Agora escolha o PDF principal para iniciar a junção."));
       return;
     }
     if (files.some(file => file.size > 50 * 1024 * 1024)) {
       message("Cada PDF adicionado deve ter no máximo 50 MB.", true);
-      mergeInput.value = "";
       return;
     }
     busy = true;
@@ -212,9 +223,15 @@
       message(error.message + (mergedCount ? " Os arquivos já processados foram mantidos." : ""), true);
     } finally {
       busy = false;
-      mergeInput.value = "";
+      if (mergeInput) mergeInput.value = "";
       updateSelectionSummary();
     }
+  }
+
+  mergeInput?.addEventListener("change", async () => {
+    const files = Array.from(mergeInput.files || []);
+    if (!files.length) return;
+    await mergeSelectedFiles(files);
   });
 
   grid?.addEventListener("change", event => {
