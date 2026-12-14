@@ -27,7 +27,8 @@
     .then(response => response.ok ? response.json() : Promise.reject())
     .then(data => {
       if (data.defaults && typeof data.defaults === 'object') manualDefaults = data.defaults;
-      Object.assign(pageStates.technical.values, manualDefaults);
+      for (const key of manualKeys) if (Object.hasOwn(manualDefaults, key)) pageStates.technical.values[key] = manualDefaults[key];
+      if (Object.hasOwn(manualDefaults, 'presentation_editora')) pageStates.presentation.values.editora = manualDefaults.presentation_editora;
     })
     .catch(() => {});
 
@@ -122,7 +123,8 @@
       $("#sheetFields").append(wrap);
       const input=wrap.querySelector("textarea");input.value=values[key]||"";
       input.addEventListener("input",e=>{values[key]=e.target.value;renderFields();});
-      if (currentPage === 'technical' && manualKeys.includes(key)) {
+      if ((currentPage === 'technical' && manualKeys.includes(key)) || (currentPage === 'presentation' && key === 'editora')) {
+        const defaultKey = currentPage === 'presentation' ? 'presentation_editora' : key;
         const actions = document.createElement('div');
         const status = document.createElement('small');
         status.setAttribute('role', 'status');
@@ -132,7 +134,7 @@
         save.className = clear.className = 'secondary-button';
         save.textContent = 'Salvar como padrão';
         clear.textContent = 'Limpar padrão';
-        clear.disabled = !Object.hasOwn(manualDefaults, key);
+        clear.disabled = !Object.hasOwn(manualDefaults, defaultKey);
         status.textContent = clear.disabled ? '' : 'Padrão salvo no banco local do programa.';
         const persist = async (next, successMessage) => {
           save.disabled = clear.disabled = true;
@@ -144,7 +146,7 @@
             const data = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(data.detail || 'Não foi possível salvar os padrões.');
             manualDefaults = data.defaults || next;
-            clear.disabled = !Object.hasOwn(manualDefaults, key);
+            clear.disabled = !Object.hasOwn(manualDefaults, defaultKey);
             status.textContent = successMessage;
           } catch (error) {
             status.textContent = error.message || 'Não foi possível salvar no banco local.';
@@ -152,10 +154,10 @@
             save.disabled = false;
           }
         };
-        save.onclick = () => persist({...manualDefaults, [key]: input.value}, 'Padrão salvo no banco local do programa.');
+        save.onclick = () => persist({...manualDefaults, [defaultKey]: input.value}, 'Padrão salvo no banco local do programa.');
         clear.onclick = () => {
           const next = {...manualDefaults};
-          delete next[key];
+          delete next[defaultKey];
           persist(next, 'Padrão removido do banco local. O texto atual foi mantido.');
         };
         actions.append(save, clear, status);
@@ -368,7 +370,7 @@
     const labels={titulo:'Título',autor:'Autor',titulo_original:'Título original',traducao:'Publicação original',ano:'Publicação brasileira',revisao:'País de origem',capa:'Gênero literário',esta_edicao:'Subgênero literário',publico:'Público-alvo',editora:'Editora',registro:'ISBN / Registro',edicao:'Edição'};
     for(const key of keys){const line=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=true;selected.set(key,check);line.append(check,' '+(labels[key]||key)+': '+parsed[key]);card.append(line);}
     const apply=document.createElement('button');apply.type='button';apply.className='secondary-button';apply.textContent='Preencher campos vazios';
-    apply.onclick=()=>{capturePage();let count=0;for(const [key,value] of Object.entries(parsed)){if(!selected.get(key)?.checked)continue;for(const id of ['technical','presentation']){if(!(fieldSets[id]||[]).some(([field])=>field===key))continue;const target=pageStates[id].values;if(!String(target[key]||'').trim()){target[key]=value;count++;break;}}}restorePage(currentPage==='cover'?'technical':currentPage);message.textContent=count?count+' campos preenchidos. Confira a ficha.':'Campos já preenchidos. Apague o valor antes de substituir.';};
+    apply.onclick=()=>{capturePage();let count=0;for(const [key,value] of Object.entries(parsed)){if(!selected.get(key)?.checked)continue;for(const id of ['technical','presentation']){if((id==='presentation' && key==='editora') || !(fieldSets[id]||[]).some(([field])=>field===key))continue;const target=pageStates[id].values;if(!String(target[key]||'').trim()){target[key]=value;count++;break;}}}restorePage(currentPage==='cover'?'technical':currentPage);message.textContent=count?count+' campos preenchidos. Confira a ficha.':'Campos já preenchidos. Apague o valor antes de substituir.';};
     card.append(apply);matches.replaceChildren(card);message.textContent=keys.length+' campos reconhecidos. Revise e selecione o que deseja inserir.';
   };
   query.oninput=()=>{matches.replaceChildren();message.textContent='';};
