@@ -84,6 +84,24 @@ def relevant(q, row):
     ) for w in terms)
 
 
+def apple_books(q):
+    data = get_json('https://itunes.apple.com/search', term=q, country='br',
+                    media='ebook', entity='ebook', limit=15)
+    for item in data.get('results', []):
+        # A data da edição digital não identifica a edição impressa.
+        yield record(item.get('trackName'), item.get('artistName'), '', '', '',
+                     genre=first(item.get('genres')))
+
+
+# Referências editoriais conferidas para complementar catálogos incompletos.
+# https://educadark.com.br/livro/20
+REFERENCES = (
+    dict(titulo='Em Algum Lugar das Estrelas', autor='Clare Vanderpool',
+         titulo_original='Navigating Early', editora='DarkSide Books',
+         ano='2016', registro='9788566636833', subtitulo=''),
+)
+
+
 def library(q):
     fields = 'key,title,author_name,first_publish_year,editions,editions.title,editions.publisher,editions.publish_date,editions.isbn,editions.edition_name,editions.subtitle'
     url = 'https://openlibrary.org/search.json'
@@ -120,7 +138,9 @@ def lookup(provider, query, interval):
 
 @router.get('/api/technical-sheet/search')
 def search_books(q: str = Query(min_length=2, max_length=150)):
-    q = ' '.join(q.split())
+    q = ' '.join(q.split()).strip('"“” ').strip()
+    if len(q) < 2:
+        return dict(results=[], failed=[], sources=0)
     code = re.sub(r'[\s-]', '', re.sub(r'^isbn(?:-1[03])?\s*:?\s*', '', q, flags=re.I)).upper()
     if re.fullmatch(r'(?:\d{9}[\dX]|\d{13})', code):
         q = 'isbn:' + code
@@ -128,6 +148,11 @@ def search_books(q: str = Query(min_length=2, max_length=150)):
     providers = [('Google Books', google), ('Open Library', library)]
     if q.startswith('isbn:'):
         providers.append(('BrasilAPI', brasil))
+    else:
+        providers.append(('Apple Books Brasil', apple_books))
+    for ref in REFERENCES:
+        if (q == 'isbn:' + ref['registro'] if q.startswith('isbn:') else relevant(q, ref)):
+            rows.append(dict(source='EducaDark · referência local', **ref))
     with ThreadPoolExecutor(max_workers=3) as pool:
         jobs = {name: pool.submit(lookup, provider, q, int(time.monotonic() // 900))
                 for name, provider in providers}
@@ -144,4 +169,4 @@ def search_books(q: str = Query(min_length=2, max_length=150)):
             except Exception:
                 failed.append(f'{name} (resposta inválida)')
     rows.sort(key=lambda row: words(row['titulo']) != words(q))
-    return dict(results=rows, failed=failed, sources=len(providers))
+    return dict(results=rows, failed=failed, sources=len(providers) + int(any(row['source'].startswith('EducaDark') for row in rows)))
