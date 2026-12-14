@@ -299,7 +299,8 @@
   const message = panel.querySelector('p');
   const matches = panel.querySelector('.matches');
   const labels = new Map([...fieldSets.presentation, ...fieldSets.technical]);
-  labels.set('registro', 'Registro (ISBN)');
+  // A chave histórica genero_literario corresponde ao campo "Esta edição".
+  for (const key of ['genero_literario', 'registro', 'edicao']) labels.delete(key);
   function showEdition(row) {
     const card = document.createElement('details');
     const title = document.createElement('summary');
@@ -311,7 +312,7 @@
       const line = document.createElement('label');
       const check = document.createElement('input');
       check.type = 'checkbox';
-      check.checked = key !== 'registro';
+      check.checked = true;
       selected.set(key, check);
       line.append(check, ' ' + label + ': ' + row[key]);
       card.append(line);
