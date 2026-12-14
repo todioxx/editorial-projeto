@@ -5,6 +5,7 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -42,6 +43,9 @@ def google(q):
     if q.startswith('isbn:'):
         params.pop('langRestrict')
     data = get_json('https://www.googleapis.com/books/v1/volumes', **params)
+    if not data.get('items') and 'langRestrict' in params:
+        params.pop('langRestrict')
+        data = get_json('https://www.googleapis.com/books/v1/volumes', **params)
     for item in data.get('items', []):
         v = item['volumeInfo']
         ids = {i['type']: i['identifier'] for i in v.get('industryIdentifiers', [])}
@@ -50,11 +54,33 @@ def google(q):
                      first(v.get('categories')), subtitle=v.get('subtitle'))
 
 
+def brasil(q):
+    code = q.split(':', 1)[1]
+    try:
+        book = get_json('https://brasilapi.com.br/api/isbn/v1/' + code)
+    except HTTPError as exc:
+        if exc.code == 404:
+            return
+        raise
+    yield record(book.get('title'), ', '.join(book.get('authors') or []),
+                 book.get('publisher'), book.get('year'), book.get('isbn') or code,
+                 subtitle=book.get('subtitle'))
+
+
 def library(q):
-    fields = 'title,author_name,first_publish_year,editions,editions.title,editions.publisher,editions.publish_date,editions.isbn,editions.edition_name,editions.subtitle'
+    fields = 'key,title,author_name,first_publish_year,editions,editions.title,editions.publisher,editions.publish_date,editions.isbn,editions.edition_name,editions.subtitle'
     data = get_json('https://openlibrary.org/search.json', q=q, lang='pt', limit=10, fields=fields)
-    for work in data.get('docs', []):
-        for ed in work.get('editions', {}).get('docs', [])[:3]:
+    works = data.get('docs') or []
+    if not works and not q.startswith('isbn:'):
+        title = re.split(r'[:—]| - ', q)[0].strip()
+        if title:
+            time.sleep(1)
+            works = get_json('https://openlibrary.org/search.json', title=title,
+                             limit=10, fields='key,title,author_name,first_publish_year').get('docs') or []
+    for work in works:
+        editions = (work.get('editions') or {}).get('docs') or []
+        # A obra pode existir sem dados de uma edição específica.
+        for ed in editions[:3] or [{}]:
             yield record(ed.get('title') or work.get('title'), ', '.join(work.get('author_name', [])),
                          first(ed.get('publisher')), ed.get('publish_date'), first(ed.get('isbn')),
                          original=work.get('first_publish_year'), subtitle=ed.get('subtitle'),
@@ -69,16 +95,26 @@ def lookup(provider, query, interval):
 @router.get('/api/technical-sheet/search')
 def search_books(q: str = Query(min_length=2, max_length=150)):
     q = ' '.join(q.split())
-    code = re.sub(r'[\s-]', '', q).upper()
+    code = re.sub(r'[\s-]', '', re.sub(r'^isbn(?:-1[03])?\s*:?\s*', '', q, flags=re.I)).upper()
     if re.fullmatch(r'(?:\d{9}[\dX]|\d{13})', code):
         q = 'isbn:' + code
     rows, failed = [], []
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    providers = [('Google Books', google), ('Open Library', library)]
+    if q.startswith('isbn:'):
+        providers.append(('BrasilAPI', brasil))
+    with ThreadPoolExecutor(max_workers=3) as pool:
         jobs = {name: pool.submit(lookup, provider, q, int(time.monotonic() // 900))
-                for name, provider in [('Google Books', google), ('Open Library', library)]}
+                for name, provider in providers}
         for name, job in jobs.items():
             try:
                 rows.extend(dict(source=name, **row) for row in job.result())
+            except HTTPError as exc:
+                reason = {429: 'limite de consultas', 403: 'acesso recusado'}.get(exc.code, 'HTTP ' + str(exc.code))
+                failed.append(f'{name} ({reason})')
+            except TimeoutError:
+                failed.append(f'{name} (tempo esgotado)')
+            except URLError:
+                failed.append(f'{name} (erro de conexão)')
             except Exception:
-                failed.append(name)
-    return dict(results=rows, failed=failed)
+                failed.append(f'{name} (resposta inválida)')
+    return dict(results=rows, failed=failed, sources=len(providers))

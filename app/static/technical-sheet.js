@@ -348,9 +348,9 @@
     try {
       const response = await fetch('/api/technical-sheet/search?q=' + encodeURIComponent(q));
       if (!response.ok) throw new Error();
-      const {results, failed} = await response.json();
-      message.textContent = failed.length === 2 ? 'Busca indisponível. Tente novamente.' :
-        (results.length ? 'Escolha uma edição e confira os campos.' : 'Nenhum resultado. Tente o ISBN.') +
+      const {results, failed, sources} = await response.json();
+      message.textContent = failed.length === sources ? 'Busca indisponível. ' + failed.join(' · ') :
+        (results.length ? 'Escolha uma obra ou edição e confira os campos.' : 'Nenhum resultado nas fontes consultadas. Tente apenas o título ou o ISBN.') +
         (failed.length ? ' Fonte indisponível: ' + failed.join(', ') : '');
       results.forEach(showEdition);
     } catch {
