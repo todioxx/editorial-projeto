@@ -41,9 +41,9 @@
     clearButton.disabled = busy || !sessionToken || count === 0;
     undoButton.disabled = busy || !sessionToken || !undoAvailable;
     exportButton.disabled = busy || !sessionToken || pageCount === 0;
-    if (addBlankButton) addBlankButton.disabled = busy || !sessionToken || pageCount >= 500;
-    if (mergeInput) mergeInput.disabled = busy || (!!sessionToken && pageCount >= 500);
-    if (chooseMergeButton) chooseMergeButton.disabled = busy || (!!sessionToken && pageCount >= 500);
+    if (addBlankButton) addBlankButton.disabled = busy || !sessionToken || pageCount >= 1300;
+    if (mergeInput) mergeInput.disabled = busy || (!!sessionToken && pageCount >= 1300);
+    if (chooseMergeButton) chooseMergeButton.disabled = busy || (!!sessionToken && pageCount >= 1300);
   }
 
   function renderPages() {

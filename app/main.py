@@ -197,7 +197,7 @@ def delete_project_endpoint(project_id: int):
 
 
 PDF_TOOL_MAX_BYTES = 50 * 1024 * 1024
-PDF_TOOL_MAX_PAGES = 500
+PDF_TOOL_MAX_PAGES = 1300
 PDF_TOOL_DIR = WORKSPACE / "pdf_tools"
 
 
@@ -239,7 +239,7 @@ async def upload_pdf_for_page_editing(file: UploadFile = File(...)):
             if page_count < 1:
                 raise HTTPException(422, "O PDF não contém páginas.")
             if page_count > PDF_TOOL_MAX_PAGES:
-                raise HTTPException(422, "O limite desta ferramenta é de 500 páginas por arquivo.")
+                raise HTTPException(422, "O limite desta ferramenta é de 1.300 páginas por arquivo.")
     except HTTPException:
         raise
     except Exception:
@@ -276,7 +276,7 @@ async def merge_pdf_into_session(token: str, file: UploadFile = File(...)):
             with fitz.open(path) as current:
                 current_pages = len(current)
                 if current_pages + added_pages > PDF_TOOL_MAX_PAGES:
-                    raise HTTPException(422, "A junção ultrapassaria o limite de 500 páginas.")
+                    raise HTTPException(422, "A junção ultrapassaria o limite de 1.300 páginas.")
                 output = fitz.open()
                 output.insert_pdf(incoming)
                 output.insert_pdf(current)
@@ -407,7 +407,7 @@ def organize_pdf_pages(token: str, payload: dict = Body(...)):
                 raise HTTPException(422, "Operação de página desconhecida.")
             if len(output) < 1 or len(output) > PDF_TOOL_MAX_PAGES:
                 output.close()
-                raise HTTPException(422, "O documento precisa ter entre 1 e 500 páginas.")
+                raise HTTPException(422, "O documento precisa ter entre 1 e 1.300 páginas.")
             result = output.tobytes(garbage=4, deflate=True)
             output.close()
         undo_paths = _pdf_tool_undo_paths(token)
@@ -803,7 +803,7 @@ def update_pdf_pages(project_id: int, payload: dict):
     try:
         reader = PdfReader(str(base_path))
         pages = payload.get("pages")
-        if not isinstance(pages, list) or not pages or len(pages) > 500:
+        if not isinstance(pages, list) or not pages or len(pages) > 1300:
             raise HTTPException(422, "O documento precisa ter entre 1 e 500 páginas.")
         for item in pages:
             if not isinstance(item, dict):
