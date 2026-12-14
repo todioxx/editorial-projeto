@@ -21,6 +21,16 @@
     {id:"technical",name:"Folha de ficha técnica"}
   ];
   const pageStates = Object.fromEntries(pageDefinitions.map(page=>[page.id,{values:{},images:[],typography:{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2,field_styles:{}},centered:page.id==="technical",guides:true,enabled:true,coverImage:""}]));
+  const manualKeys = ['genero_literario', 'registro', 'edicao'];
+  const defaultsKey = 'editorial.technical.manualDefaults.v1';
+  let manualDefaults = {};
+  try {
+    const saved = JSON.parse(localStorage.getItem(defaultsKey) || '{}');
+    for (const key of manualKeys) {
+      if (typeof saved?.[key] === 'string') manualDefaults[key] = saved[key];
+    }
+  } catch {}
+  Object.assign(pageStates.technical.values, manualDefaults);
   let currentPage="technical";
   const stage = $("#sheetStage");
   let images = [];
@@ -112,6 +122,38 @@
       $("#sheetFields").append(wrap);
       const input=wrap.querySelector("textarea");input.value=values[key]||"";
       input.addEventListener("input",e=>{values[key]=e.target.value;renderFields();});
+      if (currentPage === 'technical' && manualKeys.includes(key)) {
+        const actions = document.createElement('div');
+        const status = document.createElement('small');
+        status.setAttribute('role', 'status');
+        const save = document.createElement('button');
+        const clear = document.createElement('button');
+        save.type = clear.type = 'button';
+        save.className = clear.className = 'secondary-button';
+        save.textContent = 'Salvar como padrão';
+        clear.textContent = 'Limpar padrão';
+        clear.disabled = !Object.hasOwn(manualDefaults, key);
+        status.textContent = clear.disabled ? '' : 'Padrão salvo neste navegador.';
+        const persist = (next, message) => {
+          try {
+            localStorage.setItem(defaultsKey, JSON.stringify(next));
+            manualDefaults = next;
+            clear.disabled = !Object.hasOwn(manualDefaults, key);
+            status.textContent = message;
+          } catch {
+            status.textContent = 'Não foi possível salvar neste navegador. Verifique as permissões de armazenamento.';
+          }
+        };
+        save.onclick = () => persist({...manualDefaults, [key]: input.value},
+          'Padrão salvo para as próximas sessões neste navegador.');
+        clear.onclick = () => {
+          const next = {...manualDefaults};
+          delete next[key];
+          persist(next, 'Padrão removido. O texto da ficha atual foi mantido.');
+        };
+        actions.append(save, clear, status);
+        wrap.append(actions);
+      }
       if(!typography.field_styles)typography.field_styles={};
       const st=fieldStyle(key);
       wrap.querySelector('[data-style-size="'+key+'"]').value=st.size||10;
