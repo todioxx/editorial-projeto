@@ -31,10 +31,22 @@ def year(value):
     return match.group() if match else ''
 
 
-def record(title, author, publisher, date, isbn, genre='', original='', subtitle='', edition=''):
+def record(title, author, publisher, date, isbn, genre='', original='', subtitle='', edition='', audience='', subgenre='', original_title=''):
     return dict(titulo=title, autor=author, editora=publisher, ano=year(date),
                 registro=isbn, capa=genre, traducao=str(original or ''),
-                subtitulo=subtitle, edicao=edition)
+                subtitulo=subtitle, edicao=edition, publico=audience,
+                esta_edicao=subgenre, titulo_original=original_title)
+
+
+def audience_from(subjects):
+    text = ' '.join(words(' '.join(subjects or [])))
+    if any(term in text for term in ('young adult', 'juvenil', 'teen')):
+        return 'Jovens e adolescentes'
+    if any(term in text for term in ('juvenile', 'children', 'infantil')):
+        return 'Infantil'
+    if 'adult' in text.split():
+        return 'Adultos'
+    return ''
 
 
 def google(q):
@@ -55,7 +67,9 @@ def google(q):
         ids = {i['type']: i['identifier'] for i in v.get('industryIdentifiers', [])}
         yield record(v.get('title'), ', '.join(v.get('authors', [])), v.get('publisher'),
                      v.get('publishedDate'), ids.get('ISBN_13') or ids.get('ISBN_10'),
-                     first(v.get('categories')), subtitle=v.get('subtitle'))
+                     first(v.get('categories')), subtitle=v.get('subtitle'),
+                     audience=audience_from(v.get('categories')),
+                     subgenre=' / '.join((v.get('categories') or [])[1:]))
 
 
 def brasil(q):
@@ -93,7 +107,8 @@ def apple_books(q):
     for item in data.get('results', []):
         # A data da edição digital não identifica a edição impressa.
         yield record(item.get('trackName'), item.get('artistName'), '', '', '',
-                     genre=first(item.get('genres')))
+                     genre=first(item.get('genres')), audience=audience_from(item.get('genres')),
+                     subgenre=' / '.join((item.get('genres') or [])[1:]))
 
 
 def martins_fontes(q):
@@ -114,11 +129,16 @@ def martins_fontes(q):
                      specs.get('editora') or product.get('brand'),
                      specs.get('ano de publicacao') or specs.get('ano de edicao')
                      or specs.get('data de lancamento'), isbn,
-                     subtitle=specs.get('subtitulo'))
+                     subtitle=specs.get('subtitulo'),
+                     genre=specs.get('genero literario') or '',
+                     audience=specs.get('publico alvo') or specs.get('publico') or '',
+                     subgenre=specs.get('subgenero literario') or specs.get('subgenero') or '',
+                     original_title=specs.get('titulo original') or '',
+                     original=specs.get('ano de publicacao original') or '')
 
 
 def library(q):
-    fields = 'key,title,author_name,first_publish_year,editions,editions.title,editions.publisher,editions.publish_date,editions.isbn,editions.edition_name,editions.subtitle'
+    fields = 'key,title,author_name,first_publish_year,subject,editions,editions.title,editions.publisher,editions.publish_date,editions.isbn,editions.edition_name,editions.subtitle'
     url = 'https://openlibrary.org/search.json'
     if q.startswith('isbn:'):
         yield from library_rows(get_json(url, q=q, limit=10, fields=fields))
@@ -143,7 +163,7 @@ def library_rows(data):
             yield record(ed.get('title') or work.get('title'), ', '.join(work.get('author_name', [])),
                          first(ed.get('publisher')), ed.get('publish_date'), first(ed.get('isbn')),
                          original=work.get('first_publish_year'), subtitle=ed.get('subtitle'),
-                         edition=ed.get('edition_name'))
+                         edition=ed.get('edition_name'), audience=audience_from(work.get('subject')))
 
 
 @lru_cache(maxsize=128)
