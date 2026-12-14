@@ -15,7 +15,7 @@ from app.database import (
     get_project_content, save_project_content,
     get_project_page_layout, save_project_page_layout,
     get_project_page_element_edits, save_project_page_element_edits,
-    clear_project_page_element_edits,
+    clear_project_page_element_edits, get_technical_sheet_defaults, save_technical_sheet_defaults,
 )
 from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorContentUpdate
 from app.services.book_search import router as book_search_router
@@ -1046,6 +1046,23 @@ def delete_technical_sheet_template(template_id: str):
         raise HTTPException(404, "Modelo não encontrado.")
     path.unlink()
     return {"message": "Modelo excluído."}
+
+
+@app.get("/api/technical-sheet/defaults")
+def read_technical_sheet_defaults():
+    return {"defaults": get_technical_sheet_defaults()}
+
+
+@app.put("/api/technical-sheet/defaults")
+def update_technical_sheet_defaults(payload: dict = Body(...)):
+    if not isinstance(payload, dict) or not isinstance(payload.get("defaults"), dict):
+        raise HTTPException(422, "Padrões inválidos.")
+    allowed = {"genero_literario", "registro", "edicao"}
+    values = payload["defaults"]
+    if set(values) - allowed or any(not isinstance(value, str) or len(value) > 2000 for value in values.values()):
+        raise HTTPException(422, "Confira os campos manuais.")
+    save_technical_sheet_defaults(values)
+    return {"defaults": values, "message": "Padrões salvos no banco local."}
 
 
 @app.post("/api/technical-sheet/export")
