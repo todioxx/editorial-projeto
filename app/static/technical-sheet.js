@@ -347,36 +347,15 @@
   const query=panel.querySelector('textarea'),submit=panel.querySelector('button'),message=panel.querySelector('p'),matches=panel.querySelector('.matches');
   const parseText=text=>{
     const normalize=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g,' ').trim();
-    const aliases={
-      titulo:['titulo','titulo do livro','obra','book title'],
-      autor:['autor','autora','escritor','escritora','author'],
-      titulo_original:['titulo original','original title'],
-      traducao:['publicacao original','data de publicacao original','primeira publicacao','data da publicacao original'],
-      ano:['publicacao brasileira','edicao brasileira','ano da edicao brasileira','publicacao no brasil'],
-      revisao:['pais de origem','pais','country of origin'],
-      capa:['genero literario','genero','genre'],
-      esta_edicao:['subgenero literario','subgenero','sub genero literario'],
-      publico:['publico alvo','publico','faixa etaria','target audience'],
-      editora:['editora brasileira','editora','publisher'],
-      registro:['isbn registro','isbn','registro'],
-      edicao:['edicao','numero da edicao']
-    };
-    const result={};
-    const lines=String(text||'').replace(/\\\\n/g,'\n').split(/\r?\n/);
-    for(let i=0;i<lines.length;i++){
-      let line=lines[i].trim();
-      if(!line)continue;
-      line=line.replace(/^\\s*(?:[-*•]+\\s*)?/,'').replace(/\\*\\*/g,'').replace(/__+/g,'').replace(/^#+\\s*/,'').trim();
-      const match=line.match(/^([^:：]{2,80})\\s*[:：]\\s*(.*)$/);
+    const aliases={titulo:['titulo','titulo do livro','obra'],autor:['autor','autora'],titulo_original:['titulo original'],traducao:['publicacao original','primeira publicacao'],ano:['publicacao brasileira','edicao brasileira'],revisao:['pais de origem','pais'],capa:['genero literario','genero'],esta_edicao:['subgenero literario','subgenero'],publico:['publico alvo','faixa etaria'],editora:['editora brasileira','editora'],registro:['isbn registro','isbn','registro'],edicao:['edicao']};
+    const result={},parts=String(text||'').replace(/\\\\n/g,'\n').split(/\r?\n/);
+    for(let i=0;i<parts.length;i++){
+      const line=parts[i].replace(/^\s*[*#•-]+\s*/,'').replace(/\*\*/g,'').trim();
+      const match=line.match(/^([^:：]{2,80})\s*[:：]\s*(.*)$/);
       if(!match)continue;
-      const label=normalize(match[1]);
-      let value=match[2].trim();
-      while(!value&&i+1<lines.length&&/^(?:\\s|[-*•])/.test(lines[i+1]))value=lines[++i].trim().replace(/^[-*•]+\\s*/,'');
-      value=value.replace(/^\\*+|\\*+$/g,'').trim();
-      if(!value||/^nao encontrado$/i.test(normalize(value)))continue;
-      for(const [key,names] of Object.entries(aliases)){
-        if(names.some(name=>normalize(name)===label)){result[key]=value;break;}
-      }
+      const label=normalize(match[1]),value=match[2].trim().replace(/^\*+|\*+$/g,'');
+      if(!value||normalize(value)==='nao encontrado')continue;
+      for(const [key,names] of Object.entries(aliases))if(names.includes(label)){result[key]=value;break;}
     }
     return result;
   };
