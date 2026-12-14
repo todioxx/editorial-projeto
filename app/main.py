@@ -18,11 +18,13 @@ from app.database import (
     clear_project_page_element_edits,
 )
 from app.schemas import ProjectCreate, BookMetadata, StructureUpdate, EditorContentUpdate
+from app.services.book_search import router as book_search_router
 from app.services.pdf_engine import make_pdf
 
 ROOT = Path(__file__).resolve().parent
 app = FastAPI(title="Editorial Engine", version="1.4.0")
 from app.services.library_locator import router as library_router
+app.include_router(book_search_router)
 app.include_router(library_router)
 from app.services.ebook_conversion import router as ebook_router
 app.include_router(ebook_router)

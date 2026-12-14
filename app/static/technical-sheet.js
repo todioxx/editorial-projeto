@@ -20,7 +20,7 @@
     {id:"presentation",name:"Folha de apresentação"},
     {id:"technical",name:"Folha de ficha técnica"}
   ];
-  const pageStates = Object.fromEntries(pageDefinitions.map(page=>[page.id,{values:{},images:[],typography:{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2,field_styles:{}},centered:false,guides:true,enabled:true,coverImage:""}]));
+  const pageStates = Object.fromEntries(pageDefinitions.map(page=>[page.id,{values:{},images:[],typography:{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2,field_styles:{}},centered:page.id==="technical",guides:true,enabled:true,coverImage:""}]));
   let currentPage="technical";
   const stage = $("#sheetStage");
   let images = [];
@@ -287,5 +287,81 @@
       const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="documento-editorial-a5.pdf";a.click();URL.revokeObjectURL(url);
     }catch(err){alert(err.message);}finally{button.disabled=false;button.textContent="Exportar páginas ativas em PDF";}
   });
+  const panel = document.createElement('details');
+  panel.className = 'sheet-search';
+  panel.innerHTML = '<summary>Buscar livro e preencher</summary>' +
+    '<input type="search" maxlength="150" placeholder="Título, autor ou ISBN" aria-label="Título, autor ou ISBN">' +
+    '<button type="button" class="secondary-button">Pesquisar</button>' +
+    '<p role="status"></p><div class="matches"></div>';
+  pageNav.after(panel);
+  const query = panel.querySelector('input');
+  const submit = panel.querySelector('button');
+  const message = panel.querySelector('p');
+  const matches = panel.querySelector('.matches');
+  const labels = new Map([...fieldSets.presentation, ...fieldSets.technical]);
+  labels.set('registro', 'Registro (ISBN)');
+  function showEdition(row) {
+    const card = document.createElement('details');
+    const title = document.createElement('summary');
+    title.textContent = [row.titulo, row.autor, row.editora, row.ano, row.source].filter(Boolean).join(' · ');
+    card.append(title);
+    const selected = new Map();
+    for (const [key, label] of labels) {
+      if (!row[key]) continue;
+      const line = document.createElement('label');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = key !== 'registro';
+      selected.set(key, check);
+      line.append(check, ' ' + label + ': ' + row[key]);
+      card.append(line);
+    }
+    const apply = document.createElement('button');
+    apply.type = 'button';
+    apply.className = 'secondary-button';
+    apply.textContent = 'Preencher campos vazios nas duas folhas';
+    apply.onclick = () => {
+      capturePage();
+      let count = 0;
+      for (const id of ['technical', 'presentation']) {
+        const target = pageStates[id].values;
+        for (const [key] of fieldSets[id]) {
+          if (selected.get(key)?.checked && !String(target[key] || '').trim()) {
+            target[key] = row[key];
+            count++;
+          }
+        }
+      }
+      restorePage(currentPage === 'cover' ? 'technical' : currentPage);
+      message.textContent = count ? count + ' campos preenchidos. Confira as duas folhas.' : 'Nenhum campo vazio selecionado.';
+      matches.replaceChildren();
+    };
+    card.append(apply);
+    matches.append(card);
+  }
+  submit.onclick = async () => {
+    const q = query.value.trim();
+    matches.replaceChildren();
+    if (q.length < 2) { message.textContent = 'Informe pelo menos dois caracteres.'; return; }
+    submit.disabled = query.disabled = true;
+    message.textContent = 'Buscando edições…';
+    try {
+      const response = await fetch('/api/technical-sheet/search?q=' + encodeURIComponent(q));
+      if (!response.ok) throw new Error();
+      const {results, failed} = await response.json();
+      message.textContent = failed.length === 2 ? 'Busca indisponível. Tente novamente.' :
+        (results.length ? 'Escolha uma edição e confira os campos.' : 'Nenhum resultado. Tente o ISBN.') +
+        (failed.length ? ' Fonte indisponível: ' + failed.join(', ') : '');
+      results.forEach(showEdition);
+    } catch {
+      message.textContent = 'Não foi possível buscar. Confira a conexão e tente novamente.';
+    } finally {
+      query.disabled = submit.disabled = false;
+    }
+  };
+  query.onkeydown = event => {
+    if (event.key === 'Enter') { event.preventDefault(); submit.click(); }
+  };
+  query.oninput = () => { matches.replaceChildren(); message.textContent = ''; };
   restorePage(currentPage);
 })();

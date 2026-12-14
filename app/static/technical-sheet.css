@@ -34,3 +34,11 @@
 .sheet-field-editor .field-format-controls label{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:#716b60}
 .sheet-field-editor .field-format-controls input[type="number"]{width:48px;padding:3px;border:1px solid #d9d3c8;border-radius:4px;font-size:11px}
 .sheet-field-editor .field-format-controls input[type="checkbox"]{accent-color:#9a8756;margin:0}
+
+.sheet-search{margin:12px 0;padding:12px;background:#f8f7f3;border-radius:8px;font:13px/1.5 system-ui;color:#292821;overflow-wrap:anywhere}
+.sheet-search summary{cursor:pointer;font-weight:650}
+.sheet-search input[type=search],.sheet-search button{width:100%;margin-top:8px;padding:9px;border:1px solid #d8d2c7;border-radius:6px;white-space:normal;height:auto}
+.sheet-search .matches{max-height:38vh;overflow:auto}
+.sheet-search details{border-top:1px solid #ddd6ca;padding:10px 0}
+.sheet-search details label{display:block;margin:6px 0}
+.sheet-search input[type=checkbox]{width:auto;accent-color:#735432}
