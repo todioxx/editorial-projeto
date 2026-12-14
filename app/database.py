@@ -342,3 +342,30 @@ def clear_project_page_element_edits(project_id: int):
             (project_id,),
         )
         con.commit()
+
+
+def get_technical_sheet_defaults():
+    with sqlite3.connect(DB_PATH) as con:
+        row = con.execute(
+            "SELECT values_json FROM technical_sheet_defaults WHERE id = 1"
+        ).fetchone()
+    return json.loads(row[0]) if row else {}
+
+
+def save_technical_sheet_defaults(values):
+    with sqlite3.connect(DB_PATH) as con:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS technical_sheet_defaults (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                values_json TEXT NOT NULL DEFAULT '{}',
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        con.execute("""
+            INSERT INTO technical_sheet_defaults (id, values_json, updated_at)
+            VALUES (1, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(id) DO UPDATE SET
+                values_json = excluded.values_json,
+                updated_at = CURRENT_TIMESTAMP
+        """, (json.dumps(values, ensure_ascii=False),))
+        con.commit()
