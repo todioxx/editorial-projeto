@@ -22,15 +22,15 @@
   ];
   const pageStates = Object.fromEntries(pageDefinitions.map(page=>[page.id,{values:{},images:[],typography:{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2,field_styles:{}},centered:page.id==="technical",guides:true,enabled:true,coverImage:""}]));
   const manualKeys = ['genero_literario', 'registro', 'edicao'];
-  const defaultsKey = 'editorial.technical.manualDefaults.v1';
   let manualDefaults = {};
-  try {
-    const saved = JSON.parse(localStorage.getItem(defaultsKey) || '{}');
-    for (const key of manualKeys) {
-      if (typeof saved?.[key] === 'string') manualDefaults[key] = saved[key];
-    }
-  } catch {}
-  Object.assign(pageStates.technical.values, manualDefaults);
+  let defaultsReady = fetch('/api/technical-sheet/defaults')
+    .then(response => response.ok ? response.json() : Promise.reject())
+    .then(data => {
+      if (data.defaults && typeof data.defaults === 'object') manualDefaults = data.defaults;
+      Object.assign(pageStates.technical.values, manualDefaults);
+    })
+    .catch(() => {});
+
   let currentPage="technical";
   const stage = $("#sheetStage");
   let images = [];
@@ -133,23 +133,30 @@
         save.textContent = 'Salvar como padrão';
         clear.textContent = 'Limpar padrão';
         clear.disabled = !Object.hasOwn(manualDefaults, key);
-        status.textContent = clear.disabled ? '' : 'Padrão salvo neste navegador.';
-        const persist = (next, message) => {
+        status.textContent = clear.disabled ? '' : 'Padrão salvo no banco local do programa.';
+        const persist = async (next, successMessage) => {
+          save.disabled = clear.disabled = true;
           try {
-            localStorage.setItem(defaultsKey, JSON.stringify(next));
-            manualDefaults = next;
+            const response = await fetch('/api/technical-sheet/defaults', {
+              method: 'PUT', headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({defaults: next})
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.detail || 'Não foi possível salvar os padrões.');
+            manualDefaults = data.defaults || next;
             clear.disabled = !Object.hasOwn(manualDefaults, key);
-            status.textContent = message;
-          } catch {
-            status.textContent = 'Não foi possível salvar neste navegador. Verifique as permissões de armazenamento.';
+            status.textContent = successMessage;
+          } catch (error) {
+            status.textContent = error.message || 'Não foi possível salvar no banco local.';
+          } finally {
+            save.disabled = false;
           }
         };
-        save.onclick = () => persist({...manualDefaults, [key]: input.value},
-          'Padrão salvo para as próximas sessões neste navegador.');
+        save.onclick = () => persist({...manualDefaults, [key]: input.value}, 'Padrão salvo no banco local do programa.');
         clear.onclick = () => {
           const next = {...manualDefaults};
           delete next[key];
-          persist(next, 'Padrão removido. O texto da ficha atual foi mantido.');
+          persist(next, 'Padrão removido do banco local. O texto atual foi mantido.');
         };
         actions.append(save, clear, status);
         wrap.append(actions);
@@ -275,7 +282,7 @@
   $("#sheetLabelFont").addEventListener("change",e=>{typography.label_font=e.target.value;renderFields();});
   $("#sheetValueFont").addEventListener("change",e=>{typography.value_font=e.target.value;renderFields();});
   // Os campos são montados por página em restorePage().
-  document.querySelector("#openTechnicalSheet")?.addEventListener("click",async()=>{restorePage(currentPage);dialog.showModal();try{await refreshTemplates();}catch(error){templateStatus.textContent=error.message;}});
+  document.querySelector("#openTechnicalSheet")?.addEventListener("click",async()=>{await defaultsReady;restorePage(currentPage);dialog.showModal();try{await refreshTemplates();}catch(error){templateStatus.textContent=error.message;}});
   dialog.querySelectorAll("[data-close-sheet], #closeTechnicalSheet").forEach(button=>button.addEventListener("click",()=>dialog.close()));
   $("#addSheetImage").addEventListener("click",()=>$("#sheetImageFile").click());
   $("#sheetImageFile").addEventListener("change",e=>{
