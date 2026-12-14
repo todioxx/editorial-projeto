@@ -1057,7 +1057,7 @@ def read_technical_sheet_defaults():
 def update_technical_sheet_defaults(payload: dict = Body(...)):
     if not isinstance(payload, dict) or not isinstance(payload.get("defaults"), dict):
         raise HTTPException(422, "Padrões inválidos.")
-    allowed = {"genero_literario", "registro", "edicao", "presentation_editora"}
+    allowed = {"genero_literario", "registro", "edicao", "presentation_editora", "presentation_subtitulo", "presentation_organizacao", "presentation_ano"}
     values = payload["defaults"]
     if set(values) - allowed or any(not isinstance(value, str) or len(value) > 2000 for value in values.values()):
         raise HTTPException(422, "Confira os campos manuais.")
