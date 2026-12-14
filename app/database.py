@@ -346,6 +346,9 @@ def clear_project_page_element_edits(project_id: int):
 
 def get_technical_sheet_defaults():
     with sqlite3.connect(DB_PATH) as con:
+        con.execute("""CREATE TABLE IF NOT EXISTS technical_sheet_defaults (
+            id INTEGER PRIMARY KEY CHECK (id = 1), values_json TEXT NOT NULL DEFAULT '{}',
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
         row = con.execute(
             "SELECT values_json FROM technical_sheet_defaults WHERE id = 1"
         ).fetchone()
