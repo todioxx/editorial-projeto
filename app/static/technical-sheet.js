@@ -338,76 +338,54 @@
   });
   const panel = document.createElement('details');
   panel.className = 'sheet-search';
-  panel.innerHTML = '<summary>Buscar livro e preencher</summary>' +
-    '<input type="search" maxlength="150" placeholder="Título, autor ou ISBN" aria-label="Título, autor ou ISBN">' +
-    '<button type="button" class="secondary-button">Pesquisar</button>' +
+  panel.open = true;
+  panel.innerHTML = '<summary>Colar informações do livro</summary>' +
+    '<textarea rows="10" maxlength="12000" placeholder="Cole aqui a ficha gerada pelo ChatGPT, por exemplo:\nTítulo: ...\nAutor: ...\nTítulo original: ...\nPublicação original: ...\nPublicação brasileira: ...\nPaís de origem: ...\nGênero literário: ...\nSubgênero literário: ...\nPúblico-alvo: ..."></textarea>' +
+    '<button type="button" class="secondary-button">Interpretar e preencher</button>' +
     '<p role="status"></p><div class="matches"></div>';
   pageNav.after(panel);
-  const query = panel.querySelector('input');
-  const submit = panel.querySelector('button');
-  const message = panel.querySelector('p');
-  const matches = panel.querySelector('.matches');
-  const labels = new Map([...fieldSets.presentation, ...fieldSets.technical]);
-  for (const key of ['genero_literario', 'registro', 'edicao']) labels.delete(key);
-  const bookFields = [
-    ['titulo','Título'],['autor','Autor'],['editora','Editora'],['ano','Ano da edição'],
-    ['titulo_original','Título original'],['traducao','Publicação original'],
-    ['capa','Gênero literário'],['esta_edicao','Subgênero literário'],
-    ['publico','Público-alvo'],['revisao','País de origem']
-  ];
-  function renderBook(row) {
-    const card=document.createElement('details');
-    const summary=document.createElement('summary');
-    summary.textContent=[row.titulo,row.autor,row.editora,row.ano,row.source].filter(Boolean).join(' · ');
-    card.append(summary);
-    const fields=[['titulo','Título'],['autor','Autor'],['editora','Editora'],['ano','Ano'],['titulo_original','Título original'],['traducao','Publicação original'],['capa','Gênero'],['esta_edicao','Subgênero'],['publico','Público-alvo'],['revisao','País']];
-    for(const [key,label] of fields){
-      const values=row.sources?.[key]||[];
-      if(!values.length&&row[key])values.push({value:row[key],source:row.source||'Catálogo'});
-      if(!values.length)continue;
-      const group=document.createElement('p');
-      const strong=document.createElement('strong');strong.textContent=label+': ';group.append(strong);
-      const unique=new Set();
-      for(const item of values){
-        const value=String(item.value||'').trim();
-        if(!value||unique.has(value.toLowerCase()))continue;unique.add(value.toLowerCase());
-        const line=document.createElement('label'),check=document.createElement('input');
-        check.type='checkbox';check.checked=false;check.dataset.field=key;check.dataset.value=value;
-        line.append(check,' '+value+' · '+item.source);group.append(line);
-      }card.append(group);
+  const query=panel.querySelector('textarea'),submit=panel.querySelector('button'),message=panel.querySelector('p'),matches=panel.querySelector('.matches');
+  const parseText=text=>{
+    const aliases={
+      titulo:['título','titulo','título do livro','obra'],
+      autor:['autor','autora','escritor','escritora'],
+      titulo_original:['título original','titulo original'],
+      traducao:['publicação original','publicacao original','data de publicação original','data de publicacao original','primeira publicação','primeira publicacao'],
+      ano:['publicação brasileira','publicacao brasileira','edição brasileira','edicao brasileira','ano da edição brasileira'],
+      revisao:['país de origem','pais de origem','país','pais'],
+      capa:['gênero literário','genero literario','gênero','genero'],
+      esta_edicao:['subgênero literário','subgenero literario','subgênero','subgenero'],
+      publico:['público-alvo','publico-alvo','público alvo','publico alvo','público','publico'],
+      editora:['editora brasileira','editora'],
+      registro:['isbn','registro','isbn/registro'],
+      edicao:['edição','edicao']
+    };
+    const result={};
+    for(const line of String(text||'').split(/\r?\n/)){
+      const match=line.match(/^\s*[*_#\s-]*([^:：]{2,70})\s*[:：]\s*(.*?)\s*[*_]*\s*$/);
+      if(!match)continue;
+      const label=match[1].replace(/[ *_#]/g,'').trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+      const value=match[2].replace(/^\*+|\*+$/g,'').trim();
+      if(!value)continue;
+      for(const [key,names] of Object.entries(aliases)){
+        if(names.some(name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'')===label)){result[key]=value;break;}
+      }
     }
-    const apply=document.createElement('button');apply.type='button';apply.className='secondary-button';apply.textContent='Aplicar selecionados';
-    apply.onclick=()=>{capturePage();let count=0;for(const check of card.querySelectorAll('input[data-field]:checked')){const key=check.dataset.field,value=check.dataset.value;for(const id of ['technical','presentation']){if(!(fieldSets[id]||[]).some(([field])=>field===key))continue;const target=pageStates[id].values;if(!String(target[key]||'').trim()){target[key]=value;count++;break;}}}restorePage(currentPage==='cover'?'technical':currentPage);message.textContent=count?count+' campos preenchidos. Confira.':'Nenhum campo selecionado.';matches.replaceChildren();};
-    card.append(apply);
-    const more=document.createElement('button');more.type='button';more.className='secondary-button';more.textContent='Buscar dados complementares';
-    more.onclick=async()=>{more.disabled=true;message.textContent='Consultando fontes…';try{const p=new URLSearchParams({title:row.titulo||'',author:row.autor||'',isbn:row.registro||''});const r=await fetch('/api/technical-sheet/enrich?'+p);if(!r.ok)throw new Error('Consulta complementar falhou.');const d=await r.json();for(const [key,items] of Object.entries(d.sources||{})){row.sources||={};row.sources[key]=[...(row.sources[key]||[]),...items];}card.replaceWith(renderBook(row));message.textContent='Dados adicionais carregados. Confira as fontes.';}catch(e){message.textContent=e.message;more.disabled=false;}};
-    card.append(more);matches.append(card);
-  }
-  submit.onclick = async () => {
-    const q = query.value.trim();
-    matches.replaceChildren();
-    if (q.length < 2) { message.textContent = 'Informe pelo menos dois caracteres.'; return; }
-    submit.disabled = query.disabled = true;
-    message.textContent = 'Buscando edições…';
-    try {
-      const response = await fetch('/api/technical-sheet/search?q=' + encodeURIComponent(q));
-      if (!response.ok) throw new Error();
-      const {results, failed, sources} = await response.json();
-      results.forEach(row=>{row.sources={};for(const item of row.alternatives||[row])for(const [key,label] of [['titulo','Título'],['autor','Autor'],['editora','Editora'],['ano','Ano'],['titulo_original','Título original'],['traducao','Publicação original'],['capa','Gênero'],['esta_edicao','Subgênero'],['publico','Público-alvo'],['revisao','País']])if(item[key]){const list=row.sources[key]||=[];if(!list.some(x=>x.value===item[key]))list.push({value:item[key],source:item.source||'Catálogo'});}});
-
-      message.textContent = failed.length === sources ? 'Busca indisponível. ' + failed.join(' · ') :
-        (results.length ? 'Escolha a edição e confira os dados por fonte.' : 'Nenhum resultado nas fontes consultadas. Tente o ISBN ou apenas o título.') +
-        (failed.length ? ' Fontes indisponíveis: ' + failed.join(', ') : '');
-      results.forEach(renderBook);
-    } catch {
-      message.textContent = 'Não foi possível buscar. Confira a conexão e tente novamente.';
-    } finally {
-      query.disabled = submit.disabled = false;
-    }
+    return result;
   };
-  query.onkeydown = event => {
-    if (event.key === 'Enter') { event.preventDefault(); submit.click(); }
+  submit.onclick=()=>{
+    const parsed=parseText(query.value),keys=Object.keys(parsed);
+    if(!keys.length){message.textContent='Não encontrei campos reconhecidos. Use rótulos como Título:, Autor: e Gênero literário:.';return;}
+    const card=document.createElement('div');
+    const heading=document.createElement('p');heading.textContent='Confira os campos antes de aplicar.';card.append(heading);
+    const selected=new Map();
+    const labels={titulo:'Título',autor:'Autor',titulo_original:'Título original',traducao:'Publicação original',ano:'Publicação brasileira',revisao:'País de origem',capa:'Gênero literário',esta_edicao:'Subgênero literário',publico:'Público-alvo',editora:'Editora',registro:'ISBN / Registro',edicao:'Edição'};
+    for(const key of keys){const line=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=true;selected.set(key,check);line.append(check,' '+(labels[key]||key)+': '+parsed[key]);card.append(line);}
+    const apply=document.createElement('button');apply.type='button';apply.className='secondary-button';apply.textContent='Preencher campos vazios';
+    apply.onclick=()=>{capturePage();let count=0;for(const [key,value] of Object.entries(parsed)){if(!selected.get(key)?.checked)continue;for(const id of ['technical','presentation']){if(!(fieldSets[id]||[]).some(([field])=>field===key))continue;const target=pageStates[id].values;if(!String(target[key]||'').trim()){target[key]=value;count++;break;}}}restorePage(currentPage==='cover'?'technical':currentPage);message.textContent=count?count+' campos preenchidos. Confira a ficha.':'Campos já preenchidos. Apague o valor antes de substituir.';};
+    card.append(apply);matches.replaceChildren(card);message.textContent=keys.length+' campos reconhecidos. Revise e selecione o que deseja inserir.';
   };
-  query.oninput = () => { matches.replaceChildren(); message.textContent = ''; };
+  query.oninput=()=>{matches.replaceChildren();message.textContent='';};
+  query.onkeydown=event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();submit.click();}};
   restorePage(currentPage);
 })();
