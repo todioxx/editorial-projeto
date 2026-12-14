@@ -44,7 +44,10 @@ def google(q):
     if q.startswith('isbn:'):
         params.pop('langRestrict')
     data = get_json('https://www.googleapis.com/books/v1/volumes', **params)
-    if not data.get('items') and 'langRestrict' in params:
+    if 'langRestrict' in params and not any(
+            relevant(q, record(v.get('title'), ', '.join(v.get('authors') or []),
+                               '', '', '', subtitle=v.get('subtitle')))
+            for v in (item.get('volumeInfo', {}) for item in data.get('items') or [])):
         params.pop('langRestrict')
         data = get_json('https://www.googleapis.com/books/v1/volumes', **params)
     for item in data.get('items', []):
@@ -93,13 +96,25 @@ def apple_books(q):
                      genre=first(item.get('genres')))
 
 
-# Referências editoriais conferidas para complementar catálogos incompletos.
-# https://educadark.com.br/livro/20
-REFERENCES = (
-    dict(titulo='Em Algum Lugar das Estrelas', autor='Clare Vanderpool',
-         titulo_original='Navigating Early', editora='DarkSide Books',
-         ano='2016', registro='9788566636833', subtitulo=''),
-)
+def martins_fontes(q):
+    products = get_json(
+        'https://www.martinsfontespaulista.com.br/api/catalog_system/pub/products/search',
+        ft=q, _from=0, _to=9)
+    if not isinstance(products, list):
+        raise ValueError('Catálogo inválido')
+    for product in products:
+        specs = {' '.join(words(k)): first(v) for k, v in product.items()
+                 if isinstance(v, (list, str))}
+        isbn = next((item['ean'] for item in product.get('items') or []
+                     if re.fullmatch(r'97[89][0-9]{10}', str(item.get('ean')))), '')
+        author = specs.get('autor') or specs.get('autores') or specs.get('autor es')
+        if not (isbn or author):
+            continue
+        yield record(product.get('productName'), author or '',
+                     specs.get('editora') or product.get('brand'),
+                     specs.get('ano de publicacao') or specs.get('ano de edicao')
+                     or specs.get('data de lancamento'), isbn,
+                     subtitle=specs.get('subtitulo'))
 
 
 def library(q):
@@ -150,10 +165,8 @@ def search_books(q: str = Query(min_length=2, max_length=150)):
         providers.append(('BrasilAPI', brasil))
     else:
         providers.append(('Apple Books Brasil', apple_books))
-    for ref in REFERENCES:
-        if (q == 'isbn:' + ref['registro'] if q.startswith('isbn:') else relevant(q, ref)):
-            rows.append(dict(source='EducaDark · referência local', **ref))
-    with ThreadPoolExecutor(max_workers=3) as pool:
+        providers.append(('Martins Fontes Paulista', martins_fontes))
+    with ThreadPoolExecutor(max_workers=len(providers)) as pool:
         jobs = {name: pool.submit(lookup, provider, q, int(time.monotonic() // 900))
                 for name, provider in providers}
         for name, job in jobs.items():
@@ -169,4 +182,4 @@ def search_books(q: str = Query(min_length=2, max_length=150)):
             except Exception:
                 failed.append(f'{name} (resposta inválida)')
     rows.sort(key=lambda row: words(row['titulo']) != words(q))
-    return dict(results=rows, failed=failed, sources=len(providers) + int(any(row['source'].startswith('EducaDark') for row in rows)))
+    return dict(results=rows, failed=failed, sources=len(providers))
