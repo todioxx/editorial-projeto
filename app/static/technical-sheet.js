@@ -320,14 +320,17 @@
     renderImages();
   });
   stage.addEventListener("pointerup",()=>drag=null);stage.addEventListener("pointercancel",()=>drag=null);
-  $("#downloadSheetPdf").addEventListener("click",async()=>{
+  const downloadButton = $("#downloadSheetPdf"), compressButton = $("#compressSheetPdf");
+  async function exportSheet(compress){
+    const button = compress ? compressButton : downloadButton;
+    const originalLabel = button.textContent;
     capturePage();
     const payload={pages:pageDefinitions.filter(page=>pageStates[page.id].enabled).map(page=>{
       const state=pageStates[page.id];
       return {id:page.id,name:page.name,values:{...(state.values||{})},fields:{...(state.values||{})},images:(state.images||[]).map(item=>({...item})),typography:{...(state.typography||{}),field_styles:{...(state.typography?.field_styles||{})}},centered:state.centered===true,enabled:true,coverImage:state.coverImage||""};
     })};
     if(!payload.pages.length){alert("Ative pelo menos uma página para exportar o PDF.");return;}
-    const button=$("#downloadSheetPdf");button.disabled=true;button.textContent="Gerando PDF…";
+    downloadButton.disabled=compressButton.disabled=true;button.textContent="Gerando PDF…";
     try{
       const r=await fetch("/api/technical-sheet/export",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
       if(!r.ok){
@@ -336,9 +339,19 @@
         try{const data=JSON.parse(body);if(data.detail)message=data.detail;}catch{}
         throw new Error(message);
       }
-      const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="documento-editorial-a5.pdf";a.click();URL.revokeObjectURL(url);
-    }catch(err){alert(err.message);}finally{button.disabled=false;button.textContent="Exportar páginas ativas em PDF";}
-  });
+      const blob=await r.blob();
+      if(compress){
+        document.dispatchEvent(new CustomEvent('editorial:compress-pdf',{detail:{blob,name:"documento-editorial-a5.pdf"}}));
+        dialog.close();
+      }else{
+        const url=URL.createObjectURL(blob),a=document.createElement("a");
+        a.href=url;a.download="documento-editorial-a5.pdf";a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+      }
+    }catch(err){alert(err.message);}finally{downloadButton.disabled=compressButton.disabled=false;button.textContent=originalLabel;}
+  }
+  downloadButton.addEventListener("click",()=>exportSheet(false));
+  compressButton.addEventListener("click",()=>exportSheet(true));
   const panel = document.createElement('details');
   panel.className = 'sheet-search';
   panel.open = true;

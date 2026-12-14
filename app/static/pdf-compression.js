@@ -24,6 +24,14 @@ async function calculate(token,q){
  $("compressSave").disabled=false;
  }catch(e){if(token===generation&&e.name!=="AbortError"){$("compressStatus").textContent=e.message;$("compressFinal").textContent="—";}}
 }
+document.addEventListener('editorial:compress-pdf',event=>{
+ const data=event.detail;
+ if(!data?.blob)return;
+ input.value="";
+ file=new File([data.blob],data.name||"documento-editorial.pdf",{type:"application/pdf"});
+ if(!dialog.open)dialog.showModal();
+ refresh();
+});
 $("openCompress").onclick=()=>dialog.showModal();
 $("closeCompress").onclick=()=>dialog.close();
 dialog.addEventListener("close",invalidate);
