@@ -1,5 +1,6 @@
 """Busca bibliográfica por edição. Sem acesso aos arquivos do usuário."""
 import json
+import unicodedata
 import os
 import re
 import time
@@ -67,17 +68,42 @@ def brasil(q):
                  subtitle=book.get('subtitle'))
 
 
+def words(value):
+    plain = unicodedata.normalize('NFKD', str(value or '').casefold())
+    return re.findall(r'[a-z0-9]+', ''.join(c for c in plain if not unicodedata.combining(c)))
+
+
+def relevant(q, row):
+    if q.startswith('isbn:'):
+        return True
+    query = words(q)
+    terms = [w for w in query if w not in {'a','o','as','os','e','de','da','do','das','dos','em'}] or query
+    tokens = set(words(row['titulo']) + words(row['autor']) + words(row['subtitulo']))
+    return bool(terms) and all(w in tokens or (
+        len(w) >= 4 and any(t in {w + 's', w.rstrip('s')} for t in tokens)
+    ) for w in terms)
+
+
 def library(q):
     fields = 'key,title,author_name,first_publish_year,editions,editions.title,editions.publisher,editions.publish_date,editions.isbn,editions.edition_name,editions.subtitle'
-    data = get_json('https://openlibrary.org/search.json', q=q, lang='pt', limit=10, fields=fields)
-    works = data.get('docs') or []
-    if not works and not q.startswith('isbn:'):
-        title = re.split(r'[:—]| - ', q)[0].strip()
-        if title:
-            time.sleep(1)
-            works = get_json('https://openlibrary.org/search.json', title=title,
-                             limit=10, fields='key,title,author_name,first_publish_year').get('docs') or []
-    for work in works:
+    url = 'https://openlibrary.org/search.json'
+    if q.startswith('isbn:'):
+        yield from library_rows(get_json(url, q=q, limit=10, fields=fields))
+        return
+    title = ' '.join(words(q))
+    if not title:
+        return
+    data = get_json(url, title=title, lang='pt', limit=15, fields=fields)
+    hits = [row for row in library_rows(data) if relevant(q, row)]
+    if hits:
+        yield from hits
+        return
+    time.sleep(1)
+    yield from library_rows(get_json(url, q=q, lang='pt', limit=15, fields=fields))
+
+
+def library_rows(data):
+    for work in data.get('docs') or []:
         editions = (work.get('editions') or {}).get('docs') or []
         # A obra pode existir sem dados de uma edição específica.
         for ed in editions[:3] or [{}]:
@@ -89,7 +115,7 @@ def library(q):
 
 @lru_cache(maxsize=128)
 def lookup(provider, query, interval):
-    return [row for row in provider(query) if row['titulo']]
+    return [row for row in provider(query) if row['titulo'] and relevant(query, row)]
 
 
 @router.get('/api/technical-sheet/search')
@@ -117,4 +143,5 @@ def search_books(q: str = Query(min_length=2, max_length=150)):
                 failed.append(f'{name} (erro de conexão)')
             except Exception:
                 failed.append(f'{name} (resposta inválida)')
+    rows.sort(key=lambda row: words(row['titulo']) != words(q))
     return dict(results=rows, failed=failed, sources=len(providers))
