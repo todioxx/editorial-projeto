@@ -346,14 +346,14 @@
   pageNav.after(panel);
   const query=panel.querySelector('textarea'),submit=panel.querySelector('button'),message=panel.querySelector('p'),matches=panel.querySelector('.matches');
   const parseText=text=>{
-    const normalize=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g,' ').trim();
-    const aliases={titulo:['titulo','titulo do livro','obra'],autor:['autor','autora'],titulo_original:['titulo original'],traducao:['publicacao original','primeira publicacao'],ano:['publicacao brasileira','edicao brasileira'],revisao:['pais de origem','pais'],capa:['genero literario','genero'],esta_edicao:['subgenero literario','subgenero'],publico:['publico alvo','faixa etaria'],editora:['editora brasileira','editora'],registro:['isbn registro','isbn','registro'],edicao:['edicao']};
-    const result={},parts=String(text||'').replace(/\\\\n/g,'\n').split(/\r?\n/);
-    for(let i=0;i<parts.length;i++){
-      const line=parts[i].replace(/^\s*[*#•-]+\s*/,'').replace(/\*\*/g,'').trim();
+    const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g,' ').trim();
+    const aliases={titulo:['titulo','titulo do livro','obra'],autor:['autor','autora'],titulo_original:['titulo original'],traducao:['publicacao original','primeira publicacao'],ano:['publicacao brasileira','edicao brasileira'],revisao:['pais de origem','pais'],capa:['genero literario','genero'],esta_edicao:['subgenero literario','subgenero'],publico:['publico alvo','publico','faixa etaria'],editora:['editora brasileira','editora'],registro:['isbn registro','isbn','registro'],edicao:['edicao']};
+    const result={},parts=String(text||'').replace(/\\n/g,'\n').split(/\r?\n/);
+    for(const raw of parts){
+      const line=raw.replace(/^\s*[*#•-]+\s*/,'').replace(/\*\*/g,'').trim();
       const match=line.match(/^([^:：]{2,80})\s*[:：]\s*(.*)$/);
       if(!match)continue;
-      const label=normalize(match[1]),value=match[2].trim().replace(/^\*+|\*+$/g,'');
+      const label=normalize(match[1]),value=match[2].trim().replace(/^\*+|\*+$/g,'').trim();
       if(!value||normalize(value)==='nao encontrado')continue;
       for(const [key,names] of Object.entries(aliases))if(names.includes(label)){result[key]=value;break;}
     }
