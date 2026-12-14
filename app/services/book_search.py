@@ -49,6 +49,53 @@ def audience_from(subjects):
     return ''
 
 
+def wikidata(q):
+    if q.startswith('isbn:'):
+        return
+    search = get_json('https://www.wikidata.org/w/api.php', action='wbsearchentities',
+                      search=q, language='pt', uselang='pt', type='item', limit=6, format='json')
+    entities = search.get('search') or []
+    if not entities:
+        return
+    data = get_json('https://www.wikidata.org/w/api.php', action='wbgetentities',
+                    ids='|'.join(item['id'] for item in entities),
+                    props='claims|labels', languages='pt|en', languagefallback=1, format='json')
+    all_entities = data.get('entities') or {}
+    def label(value):
+        if not isinstance(value, dict) or not value.get('id'):
+            return ''
+        item = all_entities.get(value['id'], {}).get('labels') or {}
+        return (item.get('pt') or item.get('en') or {}).get('value', '')
+    def claim_values(claims, prop):
+        output = []
+        for claim in claims.get(prop, []):
+            try:
+                output.append(claim['mainsnak']['datavalue']['value'])
+            except (KeyError, TypeError):
+                continue
+        return output
+    for entity in all_entities.values():
+        claims = entity.get('claims', {})
+        title = ((entity.get('labels') or {}).get('pt') or
+                 (entity.get('labels') or {}).get('en') or {}).get('value', '')
+        aliases = ' '.join(a.get('value', '') for lang in ('pt', 'en')
+                           for a in (entity.get('aliases') or {}).get(lang, []))
+        if not title or not relevant(q, {'titulo': title + ' ' + aliases, 'autor': '', 'subtitulo': ''}):
+            continue
+        authors = [label(v) for v in claim_values(claims, 'P50')]
+        original_title = next((v.get('text', '') for v in claim_values(claims, 'P1476')
+                               if isinstance(v, dict)), '')
+        dates = claim_values(claims, 'P577') or claim_values(claims, 'P571')
+        date = str(dates[0].get('time', '')) if dates and isinstance(dates[0], dict) else ''
+        genres = [label(v) for v in claim_values(claims, 'P136')]
+        subjects = [label(v) for v in claim_values(claims, 'P921')]
+        yield record(title, ', '.join(filter(None, authors)), '', date, '',
+                     genre=first(genres), original=year(date),
+                     original_title=original_title,
+                     subgenre=' / '.join(g for g in genres[1:] if g),
+                     audience=audience_from(subjects))
+
+
 def google(q):
     params = dict(q=q, maxResults=10, printType='books', langRestrict='pt')
     if os.getenv('GOOGLE_BOOKS_API_KEY'):
@@ -171,21 +218,19 @@ def lookup(provider, query, interval):
     return [row for row in provider(query) if row['titulo'] and relevant(query, row)]
 
 
-@router.get('/api/technical-sheet/search')
-def search_books(q: str = Query(min_length=2, max_length=150)):
+def _search_query(q):
     q = ' '.join(q.split()).strip('"“” ').strip()
-    if len(q) < 2:
-        return dict(results=[], failed=[], sources=0)
-    code = re.sub(r'[\s-]', '', re.sub(r'^isbn(?:-1[03])?\s*:?\s*', '', q, flags=re.I)).upper()
-    if re.fullmatch(r'(?:\d{9}[\dX]|\d{13})', code):
-        q = 'isbn:' + code
+    code = re.sub(r'[\\s-]', '', re.sub(r'^isbn(?:-1[03])?\\s*:?\\s*', '', q, flags=re.I)).upper()
+    return 'isbn:' + code if re.fullmatch(r'(?:\\d{9}[\\dX]|\\d{13})', code) else q
+
+
+def _fetch_sources(q):
     rows, failed = [], []
-    providers = [('Google Books', google), ('Open Library', library)]
+    providers = [('Google Books', google), ('Open Library', library), ('Wikidata', wikidata)]
     if q.startswith('isbn:'):
         providers.append(('BrasilAPI', brasil))
     else:
-        providers.append(('Apple Books Brasil', apple_books))
-        providers.append(('Martins Fontes Paulista', martins_fontes))
+        providers.extend([('Apple Books Brasil', apple_books), ('Martins Fontes Paulista', martins_fontes)])
     with ThreadPoolExecutor(max_workers=len(providers)) as pool:
         jobs = {name: pool.submit(lookup, provider, q, int(time.monotonic() // 900))
                 for name, provider in providers}
@@ -201,5 +246,50 @@ def search_books(q: str = Query(min_length=2, max_length=150)):
                 failed.append(f'{name} (erro de conexão)')
             except Exception:
                 failed.append(f'{name} (resposta inválida)')
-    rows.sort(key=lambda row: words(row['titulo']) != words(q))
-    return dict(results=rows, failed=failed, sources=len(providers))
+    return rows, failed, len(providers)
+
+
+def _field_sources(rows):
+    fields = ('titulo','autor','editora','ano','titulo_original','traducao','capa',
+              'esta_edicao','publico','revisao','subtitulo','registro','edicao')
+    merged = {key: [] for key in fields}
+    for row in rows:
+        for key in fields:
+            value = str(row.get(key) or '').strip()
+            if value and not any(item['value'].casefold() == value.casefold() for item in merged[key]):
+                merged[key].append({'value':value, 'source':row.get('source','Fonte externa')})
+    return merged
+
+
+@router.get('/api/technical-sheet/search')
+def search_books(q: str = Query(min_length=2, max_length=150)):
+    q = _search_query(q)
+    if len(q) < 2:
+        return dict(results=[], failed=[], sources=0)
+    rows, failed, source_count = _fetch_sources(q)
+    groups = {}
+    for row in rows:
+        identity = (re.sub(r'[^a-z0-9]', '', ''.join(words(row['titulo']))),
+                    re.sub(r'[^a-z0-9]', '', ''.join(words(row['autor']))))
+        groups.setdefault(identity, []).append(row)
+    results = []
+    for alternatives in groups.values():
+        preferred = max(alternatives, key=lambda row: sum(bool(row.get(k)) for k in
+                         ('titulo','autor','editora','ano','registro')))
+        results.append({**preferred, 'alternatives':alternatives})
+    results.sort(key=lambda row: words(row['titulo']) != words(q.removeprefix('isbn:')))
+    return dict(results=results, failed=failed, sources=source_count)
+
+
+@router.get('/api/technical-sheet/enrich')
+def enrich_book(title: str = Query(min_length=2, max_length=200),
+                author: str = Query(default='', max_length=150),
+                isbn: str = Query(default='', max_length=20)):
+    query = ('isbn:' + isbn.strip()) if re.fullmatch(r'(?:\\d{9}[\\dX]|97[89]\\d{10})', re.sub(r'[\\s-]', '', isbn), re.I) else (title + (' ' + author if author else ''))
+    q = _search_query(query)
+    rows, failed, count = _fetch_sources(q)
+    rows = [row for row in rows if not author or not row.get('autor') or
+            words(author)[0] in words(row.get('autor'))]
+    return dict(sources=_field_sources(rows), failed=failed, source_count=count)
+
+
