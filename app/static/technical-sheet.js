@@ -356,84 +356,32 @@
     ['publico','Público-alvo'],['revisao','País de origem']
   ];
   function renderBook(row) {
-    const card = document.createElement('details');
-    const summary = document.createElement('summary');
-    summary.textContent = [row.titulo,row.autor,row.editora,row.ano,row.source].filter(Boolean).join(' · ');
+    const card=document.createElement('details');
+    const summary=document.createElement('summary');
+    summary.textContent=[row.titulo,row.autor,row.editora,row.ano,row.source].filter(Boolean).join(' · ');
     card.append(summary);
-    for (const [key,label] of bookFields) {
-      const sources = row.sources?.[key] || (row[key] ? [{source:row.source,value:row[key]}] : []);
-      if (!sources.length) continue;
-      const group = document.createElement('div');
-      const heading = document.createElement('strong');
-      heading.textContent = label;
-      group.append(heading);
-      const seen = new Set();
-      for (const item of sources) {
-        const value = String(item.value || '').trim();
-        if (!value || seen.has(value.toLocaleLowerCase())) continue;
-        seen.add(value.toLocaleLowerCase());
-        const line = document.createElement('label');
-        const check = document.createElement('input');
-        check.type = 'checkbox';
-        check.checked = !row[key];
-        check.dataset.field = key;
-        check.dataset.value = value;
-        line.append(check, ' ' + value + ' · ' + item.source);
-        group.append(line);
-      }
-      card.append(group);
+    const fields=[['titulo','Título'],['autor','Autor'],['editora','Editora'],['ano','Ano'],['titulo_original','Título original'],['traducao','Publicação original'],['capa','Gênero'],['esta_edicao','Subgênero'],['publico','Público-alvo'],['revisao','País']];
+    for(const [key,label] of fields){
+      const values=row.sources?.[key]||[];
+      if(!values.length&&row[key])values.push({value:row[key],source:row.source||'Catálogo'});
+      if(!values.length)continue;
+      const group=document.createElement('p');
+      const strong=document.createElement('strong');strong.textContent=label+': ';group.append(strong);
+      const unique=new Set();
+      for(const item of values){
+        const value=String(item.value||'').trim();
+        if(!value||unique.has(value.toLowerCase()))continue;unique.add(value.toLowerCase());
+        const line=document.createElement('label'),check=document.createElement('input');
+        check.type='checkbox';check.checked=false;check.dataset.field=key;check.dataset.value=value;
+        line.append(check,' '+value+' · '+item.source);group.append(line);
+      }card.append(group);
     }
-    const lookup = document.createElement('button');
-    lookup.type = 'button'; lookup.className = 'secondary-button';
-    lookup.textContent = 'Buscar dados complementares';
-    lookup.onclick = async () => {
-      lookup.disabled = true; lookup.textContent = 'Consultando fontes…';
-      try {
-        const params = new URLSearchParams({title:row.titulo||'',author:row.autor||'',isbn:row.registro||''});
-        const response = await fetch('/api/technical-sheet/enrich?' + params);
-        if (!response.ok) throw new Error('Não foi possível consultar as fontes complementares.');
-        const enriched = await response.json();
-        for (const [key, items] of Object.entries(enriched.sources || {})) {
-          row.sources ||= {};
-          row.sources[key] = [...(row.sources[key] || []), ...items];
-        }
-        card.replaceWith(renderBook(row));
-        message.textContent = 'Dados complementares carregados. Confira as fontes antes de aplicar.';
-      } catch (error) { message.textContent = error.message; lookup.disabled=false; lookup.textContent='Buscar dados complementares'; }
-    };
-    card.append(lookup);
-    const apply = document.createElement('button');
-    apply.type = 'button'; apply.className='secondary-button';
-    apply.textContent='Aplicar campos selecionados';
-    apply.onclick=()=>{
-      capturePage();let count=0;
-      for(const check of card.querySelectorAll('input[data-field]:checked')){
-        const key=check.dataset.field,value=check.dataset.value;
-        for(const id of ['technical','presentation']){
-          if(!(fieldSets[id]||[]).some(([field])=>field===key))continue;
-          const target=pageStates[id].values;
-          if(!String(target[key]||'').trim()){target[key]=value;count++;break;}
-        }
-      }
-      restorePage(currentPage==='cover'?'technical':currentPage);
-      message.textContent=count?count+' campos preenchidos. Confira as folhas.':'Nenhum campo vazio selecionado.';
-      matches.replaceChildren();
-    };
-    card.append(apply); return card;
-  }
-  function renderEdition(row) {
-    const merged={...row,sources:{}};
-    for(const [key] of bookFields){
-      const values=new Map();
-      for(const candidate of row.alternatives||[row]){
-        const value=String(candidate[key]||'').trim();
-        if(!value)continue;
-        const label=(candidate.sources?.[key]||[]).map(item=>item.source).join(', ')||candidate.source||'Fonte bibliográfica';
-        if(!values.has(value))values.set(value,{source:label,value});
-      }
-      merged.sources[key]=[...values.values()];
-    }
-    return renderBook(merged);
+    const apply=document.createElement('button');apply.type='button';apply.className='secondary-button';apply.textContent='Aplicar selecionados';
+    apply.onclick=()=>{capturePage();let count=0;for(const check of card.querySelectorAll('input[data-field]:checked')){const key=check.dataset.field,value=check.dataset.value;for(const id of ['technical','presentation']){if(!(fieldSets[id]||[]).some(([field])=>field===key))continue;const target=pageStates[id].values;if(!String(target[key]||'').trim()){target[key]=value;count++;break;}}}restorePage(currentPage==='cover'?'technical':currentPage);message.textContent=count?count+' campos preenchidos. Confira.':'Nenhum campo selecionado.';matches.replaceChildren();};
+    card.append(apply);
+    const more=document.createElement('button');more.type='button';more.className='secondary-button';more.textContent='Buscar dados complementares';
+    more.onclick=async()=>{more.disabled=true;message.textContent='Consultando fontes…';try{const p=new URLSearchParams({title:row.titulo||'',author:row.autor||'',isbn:row.registro||''});const r=await fetch('/api/technical-sheet/enrich?'+p);if(!r.ok)throw new Error('Consulta complementar falhou.');const d=await r.json();for(const [key,items] of Object.entries(d.sources||{})){row.sources||={};row.sources[key]=[...(row.sources[key]||[]),...items];}card.replaceWith(renderBook(row));message.textContent='Dados adicionais carregados. Confira as fontes.';}catch(e){message.textContent=e.message;more.disabled=false;}};
+    card.append(more);matches.append(card);
   }
   submit.onclick = async () => {
     const q = query.value.trim();
@@ -445,10 +393,12 @@
       const response = await fetch('/api/technical-sheet/search?q=' + encodeURIComponent(q));
       if (!response.ok) throw new Error();
       const {results, failed, sources} = await response.json();
+      results.forEach(row=>{row.sources={};for(const item of row.alternatives||[row])for(const [key,label] of [['titulo','Título'],['autor','Autor'],['editora','Editora'],['ano','Ano'],['titulo_original','Título original'],['traducao','Publicação original'],['capa','Gênero'],['esta_edicao','Subgênero'],['publico','Público-alvo'],['revisao','País']])if(item[key]){const list=row.sources[key]||=[];if(!list.some(x=>x.value===item[key]))list.push({value:item[key],source:item.source||'Catálogo'});}});
+
       message.textContent = failed.length === sources ? 'Busca indisponível. ' + failed.join(' · ') :
         (results.length ? 'Escolha a edição e confira os dados por fonte.' : 'Nenhum resultado nas fontes consultadas. Tente o ISBN ou apenas o título.') +
         (failed.length ? ' Fontes indisponíveis: ' + failed.join(', ') : '');
-      results.forEach(renderEdition);
+      results.forEach(renderBook);
     } catch {
       message.textContent = 'Não foi possível buscar. Confira a conexão e tente novamente.';
     } finally {
