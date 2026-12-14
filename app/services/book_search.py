@@ -159,30 +159,34 @@ def apple_books(q):
 
 
 def martins_fontes(q):
-    products = get_json(
-        'https://www.martinsfontespaulista.com.br/api/catalog_system/pub/products/search',
-        ft=q, _from=0, _to=9)
-    if not isinstance(products, list):
-        raise ValueError('Catálogo inválido')
-    for product in products:
-        specs = {' '.join(words(k)): first(v) for k, v in product.items()
-                 if isinstance(v, (list, str))}
-        isbn = next((item['ean'] for item in product.get('items') or []
-                     if re.fullmatch(r'97[89][0-9]{10}', str(item.get('ean')))), '')
-        author = specs.get('autor') or specs.get('autores') or specs.get('autor es')
-        if not (isbn or author):
+    url = 'https://www.martinsfontespaulista.com.br/sistema'
+    params = {'ft': q.split(':', 1)[1] if q.startswith('isbn:') else q}
+    req = Request(url + '?' + urlencode(params), headers={
+        'User-Agent': 'Mozilla/5.0 (compatible; EditorialProjeto/1.0)',
+        'Accept': 'text/html'})
+    with urlopen(req, timeout=7) as response:
+        html = response.read(2000000).decode('utf-8', 'replace')
+    # The storefront renders catalog cards server-side. Parse only product JSON-LD
+    # and visible product links to avoid depending on its private VTEX endpoint.
+    found = set()
+    for match in re.finditer(r'<script[^>]+type=["\\']application/ld\\+json["\\'][^>]*>(.*?)</script>', html, re.I|re.S):
+        try:
+            data = json.loads(match.group(1))
+        except (ValueError, TypeError):
             continue
-        yield record(product.get('productName'), author or '',
-                     specs.get('editora') or product.get('brand'),
-                     specs.get('ano de publicacao') or specs.get('ano de edicao')
-                     or specs.get('data de lancamento'), isbn,
-                     subtitle=specs.get('subtitulo'),
-                     genre=specs.get('genero literario') or '',
-                     audience=specs.get('publico alvo') or specs.get('publico') or '',
-                     subgenre=specs.get('subgenero literario') or specs.get('subgenero') or '',
-                     original_title=specs.get('titulo original') or '',
-                     original=specs.get('ano de publicacao original') or '')
-
+        entries = data if isinstance(data,list) else data.get('@graph',[data]) if isinstance(data,dict) else []
+        for product in entries:
+            if not isinstance(product,dict) or product.get('@type') not in ('Product',['Product']):
+                continue
+            name = product.get('name','')
+            if not name or (not q.startswith('isbn:') and not relevant(q,{'titulo':name,'autor':'','subtitulo':''})):
+                continue
+            isbn = str(product.get('gtin13') or product.get('gtin') or '')
+            if isbn and not re.fullmatch(r'97[89]\\d{10}',isbn): isbn=''
+            key=(name,isbn)
+            if key in found: continue
+            found.add(key)
+            yield record(name,'',product.get('brand',''),'','',isbn)
 
 def library(q):
     fields = 'key,title,author_name,first_publish_year,subject,editions,editions.title,editions.publisher,editions.publish_date,editions.isbn,editions.edition_name,editions.subtitle'
