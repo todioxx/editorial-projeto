@@ -346,29 +346,36 @@
   pageNav.after(panel);
   const query=panel.querySelector('textarea'),submit=panel.querySelector('button'),message=panel.querySelector('p'),matches=panel.querySelector('.matches');
   const parseText=text=>{
+    const normalize=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g,' ').trim();
     const aliases={
-      titulo:['título','titulo','título do livro','obra'],
-      autor:['autor','autora','escritor','escritora'],
-      titulo_original:['título original','titulo original'],
-      traducao:['publicação original','publicacao original','data de publicação original','data de publicacao original','primeira publicação','primeira publicacao'],
-      ano:['publicação brasileira','publicacao brasileira','edição brasileira','edicao brasileira','ano da edição brasileira'],
-      revisao:['país de origem','pais de origem','país','pais'],
-      capa:['gênero literário','genero literario','gênero','genero'],
-      esta_edicao:['subgênero literário','subgenero literario','subgênero','subgenero'],
-      publico:['público-alvo','publico-alvo','público alvo','publico alvo','público','publico'],
-      editora:['editora brasileira','editora'],
-      registro:['isbn','registro','isbn/registro'],
-      edicao:['edição','edicao']
+      titulo:['titulo','titulo do livro','obra','book title'],
+      autor:['autor','autora','escritor','escritora','author'],
+      titulo_original:['titulo original','original title'],
+      traducao:['publicacao original','data de publicacao original','primeira publicacao','data da publicacao original'],
+      ano:['publicacao brasileira','edicao brasileira','ano da edicao brasileira','publicacao no brasil'],
+      revisao:['pais de origem','pais','country of origin'],
+      capa:['genero literario','genero','genre'],
+      esta_edicao:['subgenero literario','subgenero','sub genero literario'],
+      publico:['publico alvo','publico','faixa etaria','target audience'],
+      editora:['editora brasileira','editora','publisher'],
+      registro:['isbn registro','isbn','registro'],
+      edicao:['edicao','numero da edicao']
     };
     const result={};
-    for(const line of String(text||'').split(/\r?\n/)){
-      const match=line.match(/^\s*[*_#\s-]*([^:：]{2,70})\s*[:：]\s*(.*?)\s*[*_]*\s*$/);
+    const lines=String(text||'').replace(/\\\\n/g,'\\n').replace(/\\n/g,'\\n').split(/\\r?\\n/);
+    for(let i=0;i<lines.length;i++){
+      let line=lines[i].trim();
+      if(!line)continue;
+      line=line.replace(/^\\s*(?:[-*•]+\\s*)?/,'').replace(/\\*\\*/g,'').replace(/__+/g,'').replace(/^#+\\s*/,'').trim();
+      const match=line.match(/^([^:：]{2,80})\\s*[:：]\\s*(.*)$/);
       if(!match)continue;
-      const label=match[1].replace(/[ *_#]/g,'').trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-      const value=match[2].replace(/^\*+|\*+$/g,'').trim();
-      if(!value)continue;
+      const label=normalize(match[1]);
+      let value=match[2].trim();
+      while(!value&&i+1<lines.length&&/^(?:\\s|[-*•])/.test(lines[i+1]))value=lines[++i].trim().replace(/^[-*•]+\\s*/,'');
+      value=value.replace(/^\\*+|\\*+$/g,'').trim();
+      if(!value||/^nao encontrado$/i.test(normalize(value)))continue;
       for(const [key,names] of Object.entries(aliases)){
-        if(names.some(name=>name.normalize('NFD').replace(/[\u0300-\u036f]/g,'')===label)){result[key]=value;break;}
+        if(names.some(name=>normalize(name)===label)){result[key]=value;break;}
       }
     }
     return result;
