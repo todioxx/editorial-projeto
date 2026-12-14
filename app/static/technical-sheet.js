@@ -362,7 +362,7 @@
       edicao:['edicao','numero da edicao']
     };
     const result={};
-    const lines=String(text||'').replace(/\\\\n/g,'\\n').replace(/\\n/g,'\\n').split(/\\r?\\n/);
+    const lines=String(text||'').replace(/\\\\n/g,'\n').split(/\r?\n/);
     for(let i=0;i<lines.length;i++){
       let line=lines[i].trim();
       if(!line)continue;
