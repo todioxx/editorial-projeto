@@ -293,7 +293,7 @@
     if(!file.type.startsWith("image/")){alert("Escolha um arquivo de imagem.");return;}
     if(file.size>8*1024*1024){alert("A imagem deve ter até 8 MB.");return;}
     const reader=new FileReader(); reader.onload=()=>{
-      if(currentPage==="cover"){pageStates.cover.coverImage=reader.result;stage.querySelector("#coverBackground").setAttribute("href",reader.result);stage.querySelector("#coverBackground").style.display="";}
+      if(currentPage==="cover"){window.editorialCoverFile=file;pageStates.cover.coverImage=reader.result;stage.querySelector("#coverBackground").setAttribute("href",reader.result);stage.querySelector("#coverBackground").style.display="";}
       else{images.push({src:reader.result,x:235,y:450,w:125,h:105,rotation:0});active=images.length-1;renderImages();}
     }; reader.readAsDataURL(file); e.target.value="";
   });

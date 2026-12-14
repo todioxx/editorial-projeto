@@ -122,6 +122,15 @@
     if (addBlankButton) addBlankButton.disabled = true;
   }
 
+  document.addEventListener("editorial:organize-pdf",event=>{
+    const file=event.detail?.file;
+    if(!file)return;
+    if(file.size>50*1024*1024){alert("O PDF ultrapassa o limite de 50 MB do organizador.");return;}
+    resetEditor();
+    pendingMergeFiles=[file];
+    message('PDF à frente selecionado: '+file.name+' · '+(file.size/1048576).toFixed(2).replace(".",",")+' MB. Escolha o PDF principal.');
+    if(!dialog.open)dialog.showModal();
+  });
   openButton?.addEventListener("click", () => {
     pendingMergeFiles = [];
     resetEditor();
@@ -394,6 +403,16 @@
     }
   });
 
+  const imageStepButton=document.createElement("button");
+  imageStepButton.type="button";
+  imageStepButton.className="secondary-button";
+  imageStepButton.textContent="Prosseguir para compressão da capa";
+  exportButton?.after(imageStepButton);
+  imageStepButton.addEventListener("click",()=>{
+    if(!window.editorialCoverFile){message("Nenhuma imagem de capa foi carregada nesta sessão.",true);return;}
+    document.dispatchEvent(new CustomEvent("editorial:compress-cover",{detail:{file:window.editorialCoverFile}}));
+    dialog.close();
+  });
   exportButton?.addEventListener("click", async () => {
     if (!sessionToken || pageCount < 1) {
       message("Não é possível exportar sem páginas.", true);
@@ -409,6 +428,7 @@
         throw new Error(error.detail || "Não foi possível exportar o PDF.");
       }
       const blob = await response.blob();
+      message("PDF pronto para baixar · " + (blob.size / 1048576).toFixed(2).replace(".", ",") + " MB.");
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -417,7 +437,7 @@
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
-      message("PDF final baixado com " + pageCount + (pageCount === 1 ? " página. " : " páginas. ") + "O original foi preservado.");
+      message("PDF baixado · " + (blob.size / 1048576).toFixed(2).replace(".", ",") + " MB · " + pageCount + (pageCount === 1 ? " página." : " páginas."));
     } catch (error) {
       message(error.message, true);
     } finally {

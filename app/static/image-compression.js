@@ -31,11 +31,11 @@ function refresh(){
  }catch(e){if(token===generation){$("imageCompressStatus").textContent=e.message;$("imageCompressFinal").textContent="—";}}
  },150);
 }
-input.addEventListener("change",async()=>{
+async function loadImage(selected){
  invalidate();clearPreview();bitmap?.close();bitmap=null;file=null;
  if(originalURL)URL.revokeObjectURL(originalURL);originalURL=null;$("imageOriginalPreview").removeAttribute("src");
  $("imageCompressOriginal").textContent=$("imageCompressFinal").textContent="—";
- const selected=input.files[0],token=generation;if(!selected)return;
+ const token=generation;if(!selected)return;
  try{
  if(!["image/jpeg","image/png","image/webp"].includes(selected.type)||selected.size>50*1048576)throw Error("Escolha JPG, PNG ou WebP de até 50 MB.");
  $("imageCompressStatus").textContent="Abrindo imagem…";
@@ -46,6 +46,12 @@ input.addEventListener("change",async()=>{
  $("imageCompressOriginal").textContent=size(file.size);$("imageCompressDimensions").textContent=bitmap.width+" × "+bitmap.height+" px";
  refresh();
  }catch(e){if(token===generation)$("imageCompressStatus").textContent=e.message;}
+};
+input.addEventListener("change",()=>loadImage(input.files[0]));
+document.addEventListener("editorial:compress-cover",event=>{
+ const selected=event.detail?.file;if(!selected)return;
+ if(!dialog.open)dialog.showModal();
+ loadImage(selected);
 });
 slider.addEventListener("input",()=>{ $("imageCompressPercent").textContent=slider.value+"%";if(bitmap)refresh();});
 format.addEventListener("change",()=>{if(bitmap)refresh();});

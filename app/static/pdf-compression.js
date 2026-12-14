@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), dialog=$("compressDialog"), slider=$("compressQuality"), input=$("compressFile");
 let file=null, result=null, timer, generation=0, controller;
 const mb=n=>(n/1048576).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+" MB";
-function invalidate(){generation++;clearTimeout(timer);controller?.abort();result=null;$("compressSave").disabled=true;}
+function invalidate(){generation++;clearTimeout(timer);controller?.abort();result=null;$("compressSave").disabled=true;if($("compressToOrganizer")) $("compressToOrganizer").disabled=true;}
 function refresh(){
  invalidate();const q=Number(slider.value);$("compressPercent").textContent=q+"%";
  if(!file)return;
@@ -21,7 +21,7 @@ async function calculate(token,q){
  const blob=await response.blob();if(token!==generation)return;
  result=blob;$("compressFinal").textContent=mb(blob.size);
  $("compressStatus").textContent="Tamanho real · redução de "+(100*(1-blob.size/file.size)).toFixed(1)+"%.";
- $("compressSave").disabled=false;
+ $("compressSave").disabled=false; if($("compressToOrganizer")) $("compressToOrganizer").disabled=false;
  }catch(e){if(token===generation&&e.name!=="AbortError"){$("compressStatus").textContent=e.message;$("compressFinal").textContent="—";}}
 }
 document.addEventListener('editorial:compress-pdf',event=>{
@@ -32,6 +32,12 @@ document.addEventListener('editorial:compress-pdf',event=>{
  if(!dialog.open)dialog.showModal();
  refresh();
 });
+$("compressToOrganizer").onclick=()=>{
+ if(!result||!file)return;
+ const next=new File([result],file.name.replace(/\.pdf$/i,"")+"-comprimido.pdf",{type:"application/pdf"});
+ dialog.close();
+ document.dispatchEvent(new CustomEvent("editorial:organize-pdf",{detail:{file:next}}));
+};
 $("openCompress").onclick=()=>dialog.showModal();
 $("closeCompress").onclick=()=>dialog.close();
 dialog.addEventListener("close",invalidate);
