@@ -22,13 +22,14 @@
   ];
   const pageStates = Object.fromEntries(pageDefinitions.map(page=>[page.id,{values:{},images:[],typography:{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2,field_styles:{}},centered:page.id==="technical",guides:true,enabled:true,coverImage:""}]));
   const manualKeys = ['genero_literario', 'registro', 'edicao'];
+  const presentationDefaults = ['subtitulo', 'organizacao', 'editora', 'ano'];
   let manualDefaults = {};
   let defaultsReady = fetch('/api/technical-sheet/defaults')
     .then(response => response.ok ? response.json() : Promise.reject())
     .then(data => {
       if (data.defaults && typeof data.defaults === 'object') manualDefaults = data.defaults;
       for (const key of manualKeys) if (Object.hasOwn(manualDefaults, key)) pageStates.technical.values[key] = manualDefaults[key];
-      if (Object.hasOwn(manualDefaults, 'presentation_editora')) pageStates.presentation.values.editora = manualDefaults.presentation_editora;
+      for (const key of presentationDefaults) if (Object.hasOwn(manualDefaults, 'presentation_' + key)) pageStates.presentation.values[key] = manualDefaults['presentation_' + key];
     })
     .catch(() => {});
 
@@ -123,8 +124,8 @@
       $("#sheetFields").append(wrap);
       const input=wrap.querySelector("textarea");input.value=values[key]||"";
       input.addEventListener("input",e=>{values[key]=e.target.value;renderFields();});
-      if ((currentPage === 'technical' && manualKeys.includes(key)) || (currentPage === 'presentation' && key === 'editora')) {
-        const defaultKey = currentPage === 'presentation' ? 'presentation_editora' : key;
+      if ((currentPage === 'technical' && manualKeys.includes(key)) || (currentPage === 'presentation' && presentationDefaults.includes(key))) {
+        const defaultKey = currentPage === 'presentation' ? 'presentation_' + key : key;
         const actions = document.createElement('div');
         const status = document.createElement('small');
         status.setAttribute('role', 'status');
@@ -370,7 +371,7 @@
     const labels={titulo:'Título',autor:'Autor',titulo_original:'Título original',traducao:'Publicação original',ano:'Publicação brasileira',revisao:'País de origem',capa:'Gênero literário',esta_edicao:'Subgênero literário',publico:'Público-alvo',editora:'Editora',registro:'ISBN / Registro',edicao:'Edição'};
     for(const key of keys){const line=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=key!=='registro';selected.set(key,check);line.append(check,' '+(labels[key]||key)+': '+parsed[key]);card.append(line);}
     const apply=document.createElement('button');apply.type='button';apply.className='secondary-button';apply.textContent='Preencher campos vazios';
-    apply.onclick=()=>{capturePage();let count=0;for(const [key,value] of Object.entries(parsed)){if(!selected.get(key)?.checked)continue;for(const id of ['technical','presentation']){if((id==='presentation' && key==='editora') || !(fieldSets[id]||[]).some(([field])=>field===key))continue;const target=pageStates[id].values;if(!String(target[key]||'').trim()){target[key]=value;count++;break;}}}restorePage(currentPage==='cover'?'technical':currentPage);message.textContent=count?count+' campos preenchidos. Confira a ficha.':'Campos já preenchidos. Apague o valor antes de substituir.';};
+    apply.onclick=()=>{capturePage();let count=0;for(const [key,value] of Object.entries(parsed)){if(!selected.get(key)?.checked)continue;for(const id of ['technical','presentation']){if((id==='presentation' && key==='editora') || !(fieldSets[id]||[]).some(([field])=>field===key))continue;const target=pageStates[id].values;if(!String(target[key]||'').trim()){target[key]=value;count++;}}}restorePage(currentPage==='cover'?'technical':currentPage);message.textContent=count?count+' campos preenchidos. Confira a ficha.':'Campos já preenchidos. Apague o valor antes de substituir.';};
     card.append(apply);matches.replaceChildren(card);message.textContent=keys.length+' campos reconhecidos. Revise e selecione o que deseja inserir.';
   };
   query.oninput=()=>{matches.replaceChildren();message.textContent='';};
