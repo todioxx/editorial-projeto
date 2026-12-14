@@ -1148,6 +1148,25 @@ def export_technical_sheet(payload: dict = Body(...)):
     }
     label_font = font_map.get(typography.get("label_font"), "Times-Roman")
     value_font = font_map.get(typography.get("value_font"), "Times-Roman")
+    # Fontes PDF padrão não cobrem o alfabeto cirílico. Use uma fonte
+    # incorporada que já acompanha o programa para esses textos.
+    contains_cyrillic = any(
+        isinstance(value, str) and any("\u0400" <= char <= "\u052f" for char in value)
+        for value in fields.values()
+    )
+    if contains_cyrillic:
+        def unicode_font(font):
+            if font.startswith("EBGaramond-"):
+                return font
+            if "Bold" in font and ("Italic" in font or "Oblique" in font):
+                return "EBGaramond-SemiBoldItalic"
+            if "Bold" in font:
+                return "EBGaramond-SemiBold"
+            if "Italic" in font or "Oblique" in font:
+                return "EBGaramond-Italic"
+            return "EBGaramond-Regular"
+        label_font = unicode_font(label_font)
+        value_font = unicode_font(value_font)
     if label_font and label_font.startswith("EBGaramond-") or value_font and value_font.startswith("EBGaramond-"):
         from fontTools.ttLib import TTFont as VariableFont
         from fontTools.varLib.instancer import instantiateVariableFont
