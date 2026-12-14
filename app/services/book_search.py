@@ -169,7 +169,7 @@ def martins_fontes(q):
     # The storefront renders catalog cards server-side. Parse only product JSON-LD
     # and visible product links to avoid depending on its private VTEX endpoint.
     found = set()
-    for match in re.finditer(r'<script[^>]+type=["\\']application/ld\\+json["\\'][^>]*>(.*?)</script>', html, re.I|re.S):
+    for match in re.finditer(r"""<script[^>]+type=["']application/ld\\+json["'][^>]*>(.*?)</script>""", html, re.I|re.S):
         try:
             data = json.loads(match.group(1))
         except (ValueError, TypeError):
