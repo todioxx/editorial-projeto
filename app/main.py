@@ -425,13 +425,14 @@ def organize_pdf_pages(token: str, payload: dict = Body(...)):
 
 @app.post("/api/pdf-tools/{token}/image-pages")
 async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)):
-    """Append image-filled pages using the last page's dimensions."""
+    """Prepend image-filled pages, preserving image compression where possible."""
     import io
     from PIL import Image, ImageOps, UnidentifiedImageError
 
     path = _pdf_tool_working_path(token)
     if not files or len(files) > 50:
         raise HTTPException(422, "Selecione entre 1 e 50 imagens por vez.")
+
     images = []
     for file in files:
         if file.content_type not in {"image/jpeg", "image/png", "image/webp"}:
@@ -440,26 +441,48 @@ async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)
         if len(raw) > 20 * 1024 * 1024:
             raise HTTPException(413, "Cada imagem deve ter até 20 MB.")
         try:
-            with Image.open(io.BytesIO(raw)) as image:
-                if image.width * image.height > 40000000:
+            with Image.open(io.BytesIO(raw)) as source:
+                if source.width * source.height > 40000000:
                     raise HTTPException(422, "Cada imagem deve ter até 40 megapixels.")
-                image = ImageOps.exif_transpose(image).convert("RGB")
-                buffer = io.BytesIO()
-                image.save(buffer, format="PNG")
-                images.append(buffer.getvalue())
+                image = ImageOps.exif_transpose(source)
+                # Keep photographic images compact. PNG is retained for
+                # transparency/line art; JPEG avoids expanding photos to huge PNGs.
+                if image.mode in {"RGB", "L"} and image.format in {"JPEG", "JPG"}:
+                    buffer = io.BytesIO()
+                    image.convert("RGB").save(buffer, format="JPEG", quality=88, optimize=False)
+                    image_bytes, image_type = buffer.getvalue(), "jpeg"
+                else:
+                    buffer = io.BytesIO()
+                    image.convert("RGBA" if "A" in image.getbands() else "RGB").save(
+                        buffer, format="PNG", compress_level=1
+                    )
+                    image_bytes, image_type = buffer.getvalue(), "png"
+                images.append((image_bytes, image_type))
+        except HTTPException:
+            raise
         except (UnidentifiedImageError, OSError, ValueError):
             raise HTTPException(422, "Não foi possível abrir uma das imagens.")
+
     try:
         with fitz.open(path) as document:
-            if len(document) + len(images) > PDF_TOOL_MAX_PAGES:
+            current_count = len(document)
+            if current_count + len(images) > PDF_TOOL_MAX_PAGES:
                 raise HTTPException(422, "A operação ultrapassa o limite de 1.300 páginas.")
-            rect = document[-1].rect
-            width, height = rect.width, rect.height
-            for image_bytes in images:
-                page = document.new_page(width=width, height=height)
-                page.insert_image(page.rect, stream=image_bytes, keep_proportion=False)
-            result = document.tobytes(garbage=4, deflate=True)
-            count = len(document)
+            rect = document[0].rect
+            output = fitz.open()
+            try:
+                # Insert in reverse at index zero so the selected file order
+                # is preserved and the newly added pages begin at the front.
+                for image_bytes, image_type in reversed(images):
+                    output.new_page(pno=0, width=rect.width, height=rect.height)
+                    output[0].insert_image(output[0].rect, stream=image_bytes,
+                                           keep_proportion=False, deflate=False)
+                output.insert_pdf(document)
+                result = output.tobytes(garbage=1, deflate=False)
+                count = len(output)
+            finally:
+                output.close()
+
         undo_paths = _pdf_tool_undo_paths(token)
         undo_path = PDF_TOOL_DIR / f"{Path(token).name}.undo.{len(undo_paths) + 1}.pdf"
         undo_path.write_bytes(path.read_bytes())
