@@ -287,87 +287,85 @@
     organizePages(button.dataset.pageAction, {index:Number(button.dataset.pageIndex)});
   });
 
-  let draggedPage = null;
   let dragOrder = null;
   let draggedTile = null;
-  let dragTargetIndex = null;
+  let dragPlaceholder = null;
+  let lastPointer = null;
+  let dragFrame = 0;
 
   function updateTileIndexes() {
-    Array.from(grid.children).forEach((tile, index) => {
+    Array.from(grid.children).filter(tile => tile !== dragPlaceholder).forEach((tile, index) => {
       tile.dataset.pageIndex = String(index);
       const number = tile.querySelector(".pdf-page-thumb-footer > span");
       if (number) number.textContent = "Página " + (index + 1);
       const checkbox = tile.querySelector("input[data-page-index]");
-      if (checkbox) {
-        checkbox.dataset.pageIndex = String(index);
-        checkbox.setAttribute("aria-label", "Excluir página " + (index + 1));
-      }
-      tile.querySelectorAll("button[data-page-index]").forEach(button => {
-        button.dataset.pageIndex = String(index);
-        const action = button.dataset.pageAction === "rotate" ? "Girar 90°" : "Duplicar";
-        button.setAttribute("aria-label", action + " página " + (index + 1));
-      });
+      if (checkbox) checkbox.dataset.pageIndex = String(index);
+      tile.querySelectorAll("button[data-page-index]").forEach(button => button.dataset.pageIndex = String(index));
       const image = tile.querySelector("img");
       if (image) image.alt = "Prévia da página " + (index + 1);
     });
   }
-
-  function resetDragState() {
-    draggedPage = null;
-    dragOrder = null;
-    draggedTile = null;
-    dragTargetIndex = null;
-    grid.querySelectorAll(".dragging,.drop-target,.drag-placeholder").forEach(item =>
-      item.classList.remove("dragging","drop-target","drag-placeholder"));
+  function clearDrag() {
+    if (dragFrame) cancelAnimationFrame(dragFrame);
+    dragFrame = 0; dragOrder = null; draggedTile = null; lastPointer = null;
+    dragPlaceholder?.remove(); dragPlaceholder = null;
+    grid.querySelectorAll(".dragging").forEach(tile => tile.classList.remove("dragging"));
+    updateTileIndexes();
   }
-
   grid?.addEventListener("dragstart", event => {
     const tile = event.target.closest(".pdf-page-thumb");
-    if (!tile || event.target.closest("button, input")) { event.preventDefault(); return; }
-    draggedPage = Number(tile.dataset.pageIndex);
-    dragOrder = Array.from({length:pageCount}, (_, index) => index);
+    if (!tile || event.target.closest("button,input")) { event.preventDefault(); return; }
+    const index = Number(tile.dataset.pageIndex);
+    dragOrder = Array.from({length:pageCount}, (_, i) => i);
     draggedTile = tile;
-    dragTargetIndex = draggedPage;
+    dragPlaceholder = tile.cloneNode(true);
+    dragPlaceholder.classList.add("drag-placeholder");
+    dragPlaceholder.classList.remove("dragging","selected");
+    dragPlaceholder.querySelectorAll("button,input").forEach(el => el.remove());
+    tile.classList.add("dragging");
+    tile.after(dragPlaceholder);
     event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", String(draggedPage));
-    requestAnimationFrame(() => tile.classList.add("dragging"));
+    event.dataTransfer.setData("text/plain", String(index));
   });
   grid?.addEventListener("dragover", event => {
-    if (draggedPage === null || !dragOrder) return;
+    if (!dragOrder || !draggedTile) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
-    const tile = event.target.closest(".pdf-page-thumb");
-    if (!tile || tile === draggedTile) return;
-    const target = Number(tile.dataset.pageIndex);
-    const rect = tile.getBoundingClientRect();
-    const after = event.clientY > rect.top + rect.height / 2;
-    const insertionIndex = target + (after ? 1 : 0);
-    const [moved] = dragOrder.splice(draggedPage, 1);
-    const adjustedIndex = insertionIndex > draggedPage ? insertionIndex - 1 : insertionIndex;
-    dragOrder.splice(adjustedIndex, 0, moved);
-    draggedPage = adjustedIndex;
-    dragTargetIndex = adjustedIndex;
-    // Reinsert the dragged tile in the live grid so neighboring pages
-    // immediately open a gap and the preview follows the pointer.
-    const reference = grid.children[adjustedIndex] || null;
-    grid.insertBefore(draggedTile, reference);
-    updateTileIndexes();
-    draggedTile.classList.add("dragging");
+    lastPointer = {x:event.clientX,y:event.clientY};
+    if (dragFrame) return;
+    dragFrame = requestAnimationFrame(() => {
+      dragFrame = 0;
+      if (!lastPointer || !dragPlaceholder) return;
+      const tiles = Array.from(grid.querySelectorAll(".pdf-page-thumb:not(.dragging)"));
+      const target = tiles.find(tile => {
+        const r=tile.getBoundingClientRect();
+        return lastPointer.y >= r.top && lastPointer.y <= r.bottom && lastPointer.x >= r.left && lastPointer.x <= r.right;
+      });
+      if (!target) return;
+      const r=target.getBoundingClientRect();
+      const after = lastPointer.y > r.top+r.height/2;
+      const reference = after ? target.nextSibling : target;
+      if (reference !== dragPlaceholder) grid.insertBefore(dragPlaceholder, reference);
+      updateTileIndexes();
+    });
   });
   grid?.addEventListener("drop", event => {
-    if (draggedPage === null || !dragOrder) return;
+    if (!dragOrder || !draggedTile || !dragPlaceholder) return;
     event.preventDefault();
-    const order = dragOrder.slice();
-    resetDragState();
-    if (order.some((originalIndex, index) => originalIndex !== index)) organizePages("reorder", {order});
+    const order = Array.from(grid.children)
+      .filter(tile => tile.classList.contains("pdf-page-thumb"))
+      .map(tile => Number(tile.dataset.pageIndex));
+    const original = Array.from({length:pageCount}, (_,i)=>i);
+    // Placeholder's current position determines where the source page moves.
+    const targetIndex = Array.from(grid.children).indexOf(dragPlaceholder);
+    const sourceIndex = Number(draggedTile.dataset.pageIndex);
+    const finalOrder = original.slice();
+    const [moved] = finalOrder.splice(sourceIndex,1);
+    finalOrder.splice(Math.max(0,Math.min(targetIndex,pageCount-1)),0,moved);
+    clearDrag();
+    if (finalOrder.some((value,index)=>value!==index)) organizePages("reorder",{order:finalOrder});
   });
-  grid?.addEventListener("dragend", () => {
-    const changed = dragOrder && dragOrder.some((originalIndex, index) => originalIndex !== index);
-    if (!changed) {
-      resetDragState();
-      renderPages();
-    }
-  });
+  grid?.addEventListener("dragend", clearDrag);
   addBlankButton?.addEventListener("click", () => organizePages("blank", {index:null}));
   const coverInput = document.createElement("input");
   coverInput.type = "file"; coverInput.accept = "image/jpeg,image/png,image/webp"; coverInput.multiple = true; coverInput.hidden = true;
