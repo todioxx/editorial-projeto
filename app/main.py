@@ -376,12 +376,15 @@ def organize_pdf_pages(token: str, payload: dict = Body(...)):
                         or any(type(index) is not int for index in order)
                         or sorted(order) != list(range(count))):
                     raise HTTPException(422, "A nova ordem das páginas é inválida.")
-                # Move pages inside the existing PDF instead of copying every page
-                # into a new document. This keeps large PDFs responsive.
+                # Reorder by moving current pages, tracking their original indexes.
+                # This avoids Document.index_of, which is unavailable in some PyMuPDF versions.
+                current_order = list(range(count))
                 for target_index, original_index in enumerate(order):
-                    current_index = document.index_of(original_index)
+                    current_index = current_order.index(original_index)
                     if current_index != target_index:
                         document.move_page(current_index, target_index)
+                        moved = current_order.pop(current_index)
+                        current_order.insert(target_index, moved)
             elif action in {"rotate", "duplicate", "blank"}:
                 index = payload.get("index")
                 if action != "blank" and (type(index) is not int or index < 0 or index >= count):
