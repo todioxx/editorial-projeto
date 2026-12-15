@@ -321,6 +321,36 @@
     grid.querySelectorAll(".dragging,.drop-target").forEach(item => item.classList.remove("dragging","drop-target"));
   });
   addBlankButton?.addEventListener("click", () => organizePages("blank", {index:null}));
+  const coverInput = document.createElement("input");
+  coverInput.type = "file"; coverInput.accept = "image/jpeg,image/png,image/webp"; coverInput.multiple = true; coverInput.hidden = true;
+  const coverButton = document.createElement("button");
+  coverButton.type = "button"; coverButton.className = "secondary-button"; coverButton.textContent = "Adicionar páginas com imagens";
+  addBlankButton?.after(coverInput, coverButton);
+  coverButton.addEventListener("click", () => {
+    if (!sessionToken) { message("Importe um PDF antes de adicionar imagens.", true); return; }
+    if (busy || pageCount >= 1300) return;
+    coverInput.click();
+  });
+  coverInput.addEventListener("change", async () => {
+    const files = Array.from(coverInput.files || []);
+    coverInput.value = "";
+    if (!files.length || !sessionToken || busy) return;
+    if (pageCount + files.length > 1300) { message("A operação ultrapassa o limite de 1.300 páginas.", true); return; }
+    busy = true; coverButton.disabled = true; updateSelectionSummary();
+    message("Adicionando imagens como páginas...");
+    try {
+      const form = new FormData();
+      files.forEach(file => form.append("files", file));
+      const response = await fetch("/api/pdf-tools/" + sessionToken + "/image-pages", {method:"POST", body:form});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw Error(data.detail || "Não foi possível adicionar as imagens.");
+      pageCount = data.page_count; previewRevision++; selectedPages.clear(); undoAvailable = true;
+      renderPages();
+      message(data.added_pages + " página(s) adicionada(s) ao final. Arraste para mudar a posição.");
+    } catch (error) { message(error.message, true); }
+    finally { busy = false; coverButton.disabled = false; updateSelectionSummary(); }
+  });
+
 
   selectAllButton?.addEventListener("click", () => {
     selectedPages = new Set(Array.from({length:pageCount}, (_, index) => index));

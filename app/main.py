@@ -423,6 +423,54 @@ def organize_pdf_pages(token: str, payload: dict = Body(...)):
         raise HTTPException(422, f"Não foi possível organizar as páginas: {error}")
 
 
+@app.post("/api/pdf-tools/{token}/image-pages")
+async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)):
+    """Append image-filled pages using the last page's dimensions."""
+    import io
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    path = _pdf_tool_working_path(token)
+    if not files or len(files) > 50:
+        raise HTTPException(422, "Selecione entre 1 e 50 imagens por vez.")
+    images = []
+    for file in files:
+        if file.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+            raise HTTPException(422, "Selecione imagens JPG, PNG ou WebP.")
+        raw = await file.read(20 * 1024 * 1024 + 1)
+        if len(raw) > 20 * 1024 * 1024:
+            raise HTTPException(413, "Cada imagem deve ter até 20 MB.")
+        try:
+            with Image.open(io.BytesIO(raw)) as image:
+                if image.width * image.height > 40000000:
+                    raise HTTPException(422, "Cada imagem deve ter até 40 megapixels.")
+                image = ImageOps.exif_transpose(image).convert("RGB")
+                buffer = io.BytesIO()
+                image.save(buffer, format="PNG")
+                images.append(buffer.getvalue())
+        except (UnidentifiedImageError, OSError, ValueError):
+            raise HTTPException(422, "Não foi possível abrir uma das imagens.")
+    try:
+        with fitz.open(path) as document:
+            if len(document) + len(images) > PDF_TOOL_MAX_PAGES:
+                raise HTTPException(422, "A operação ultrapassa o limite de 1.300 páginas.")
+            rect = document[-1].rect
+            width, height = rect.width, rect.height
+            for image_bytes in images:
+                page = document.new_page(width=width, height=height)
+                page.insert_image(page.rect, stream=image_bytes, keep_proportion=False)
+            result = document.tobytes(garbage=4, deflate=True)
+            count = len(document)
+        undo_paths = _pdf_tool_undo_paths(token)
+        undo_path = PDF_TOOL_DIR / f"{Path(token).name}.undo.{len(undo_paths) + 1}.pdf"
+        undo_path.write_bytes(path.read_bytes())
+        (PDF_TOOL_DIR / f"{Path(token).name}.working.pdf").write_bytes(result)
+        return {"page_count": count, "added_pages": len(images), "undo_available": True}
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(422, "Não foi possível adicionar as imagens ao PDF.") from error
+
+
 @app.post("/api/pdf-tools/{token}/undo")
 def undo_pdf_page_deletion(token: str):
     _pdf_tool_path(token)
