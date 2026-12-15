@@ -368,48 +368,44 @@ def organize_pdf_pages(token: str, payload: dict = Body(...)):
     path = _pdf_tool_working_path(token)
     action = payload.get("action") if isinstance(payload, dict) else None
     try:
-        with fitz.open(path) as source:
-            count = len(source)
+        with fitz.open(path) as document:
+            count = len(document)
             if action == "reorder":
                 order = payload.get("order")
                 if (not isinstance(order, list) or len(order) != count
                         or any(type(index) is not int for index in order)
                         or sorted(order) != list(range(count))):
                     raise HTTPException(422, "A nova ordem das páginas é inválida.")
-                output = fitz.open()
-                for index in order:
-                    output.insert_pdf(source, from_page=index, to_page=index)
+                # Move pages inside the existing PDF instead of copying every page
+                # into a new document. This keeps large PDFs responsive.
+                for target_index, original_index in enumerate(order):
+                    current_index = document.index_of(original_index)
+                    if current_index != target_index:
+                        document.move_page(current_index, target_index)
             elif action in {"rotate", "duplicate", "blank"}:
                 index = payload.get("index")
                 if action != "blank" and (type(index) is not int or index < 0 or index >= count):
                     raise HTTPException(422, "A página selecionada não existe.")
-                output = fitz.open()
                 if action == "rotate":
-                    for page_index in range(count):
-                        output.insert_pdf(source, from_page=page_index, to_page=page_index)
-                        if page_index == index:
-                            output[-1].set_rotation((output[-1].rotation + 90) % 360)
+                    page = document[index]
+                    page.set_rotation((page.rotation + 90) % 360)
                 elif action == "duplicate":
-                    for page_index in range(count):
-                        output.insert_pdf(source, from_page=page_index, to_page=page_index)
-                        if page_index == index:
-                            output.insert_pdf(source, from_page=page_index, to_page=page_index)
+                    if count >= PDF_TOOL_MAX_PAGES:
+                        raise HTTPException(422, "A operação ultrapassa o limite de 1.300 páginas.")
+                    document.fullcopy_page(index, to= index + 1)
                 else:
-                    for page_index in range(count):
-                        output.insert_pdf(source, from_page=page_index, to_page=page_index)
-                        if page_index == index:
-                            page = source[index]
-                            output.new_page(width=page.rect.width, height=page.rect.height)
-                    if index is None:
-                        page = source[-1]
-                        output.new_page(width=page.rect.width, height=page.rect.height)
+                    if count >= PDF_TOOL_MAX_PAGES:
+                        raise HTTPException(422, "A operação ultrapassa o limite de 1.300 páginas.")
+                    page = document[-1] if index is None else document[index]
+                    insert_at = len(document) if index is None else index + 1
+                    document.new_page(pno=insert_at, width=page.rect.width, height=page.rect.height)
             else:
                 raise HTTPException(422, "Operação de página desconhecida.")
-            if len(output) < 1 or len(output) > PDF_TOOL_MAX_PAGES:
-                output.close()
+
+            if len(document) < 1 or len(document) > PDF_TOOL_MAX_PAGES:
                 raise HTTPException(422, "O documento precisa ter entre 1 e 1.300 páginas.")
-            result = output.tobytes(garbage=4, deflate=True)
-            output.close()
+            result = document.tobytes(garbage=1, deflate=False)
+
         undo_paths = _pdf_tool_undo_paths(token)
         undo_path = PDF_TOOL_DIR / f"{Path(token).name}.undo.{len(undo_paths) + 1}.pdf"
         undo_path.write_bytes(path.read_bytes())
@@ -421,7 +417,6 @@ def organize_pdf_pages(token: str, payload: dict = Body(...)):
         raise
     except Exception as error:
         raise HTTPException(422, f"Não foi possível organizar as páginas: {error}")
-
 
 @app.post("/api/pdf-tools/{token}/image-pages")
 async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)):
