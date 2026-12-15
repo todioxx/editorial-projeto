@@ -346,7 +346,7 @@
       if (!response.ok) throw Error(data.detail || "Não foi possível adicionar as imagens.");
       pageCount = data.page_count; previewRevision++; selectedPages.clear(); undoAvailable = true;
       renderPages();
-      message(data.added_pages + " página(s) adicionada(s) ao final. Arraste para mudar a posição.");
+      message(data.added_pages + " página(s) adicionada(s) no início. Arraste para mudar a posição.");
     } catch (error) { message(error.message, true); }
     finally { busy = false; coverButton.disabled = false; updateSelectionSummary(); }
   });
