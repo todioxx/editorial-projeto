@@ -425,7 +425,7 @@ def organize_pdf_pages(token: str, payload: dict = Body(...)):
 
 @app.post("/api/pdf-tools/{token}/image-pages")
 async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)):
-    """Prepend image-filled pages, preserving image compression where possible."""
+    """Prepend image pages while preserving original image bytes where possible."""
     import io
     from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -444,20 +444,20 @@ async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)
             with Image.open(io.BytesIO(raw)) as source:
                 if source.width * source.height > 40000000:
                     raise HTTPException(422, "Cada imagem deve ter até 40 megapixels.")
+                orientation = source.getexif().get(274, 1)
                 image = ImageOps.exif_transpose(source)
-                # Keep photographic images compact. PNG is retained for
-                # transparency/line art; JPEG avoids expanding photos to huge PNGs.
-                if image.mode in {"RGB", "L"} and image.format in {"JPEG", "JPG"}:
-                    buffer = io.BytesIO()
-                    image.convert("RGB").save(buffer, format="JPEG", quality=88, optimize=False)
-                    image_bytes, image_type = buffer.getvalue(), "jpeg"
+                # Keep the original JPEG stream when it already has the display
+                # orientation. This avoids any recompression or quality loss.
+                if image.format in {"JPEG", "JPG"} and orientation == 1:
+                    images.append((raw, "jpeg"))
                 else:
+                    # Normalize EXIF orientation losslessly where possible.
+                    # PNG is used as the interchange format for rotated JPEGs
+                    # and WebP because applying orientation requires decoding.
+                    image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
                     buffer = io.BytesIO()
-                    image.convert("RGBA" if "A" in image.getbands() else "RGB").save(
-                        buffer, format="PNG", compress_level=1
-                    )
-                    image_bytes, image_type = buffer.getvalue(), "png"
-                images.append((image_bytes, image_type))
+                    image.save(buffer, format="PNG", compress_level=1)
+                    images.append((buffer.getvalue(), "png"))
         except HTTPException:
             raise
         except (UnidentifiedImageError, OSError, ValueError):
@@ -471,13 +471,13 @@ async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)
             rect = document[0].rect
             output = fitz.open()
             try:
-                # Insert in reverse at index zero so the selected file order
-                # is preserved and the newly added pages begin at the front.
                 for image_bytes, image_type in reversed(images):
                     output.new_page(pno=0, width=rect.width, height=rect.height)
                     output[0].insert_image(output[0].rect, stream=image_bytes,
                                            keep_proportion=False, deflate=False)
                 output.insert_pdf(document)
+                # Skip aggressive cleanup/recompression so original photo data
+                # is retained and the insertion completes faster.
                 result = output.tobytes(garbage=1, deflate=False)
                 count = len(output)
             finally:
@@ -492,7 +492,6 @@ async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)
         raise
     except Exception as error:
         raise HTTPException(422, "Não foi possível adicionar as imagens ao PDF.") from error
-
 
 @app.post("/api/pdf-tools/{token}/undo")
 def undo_pdf_page_deletion(token: str):
