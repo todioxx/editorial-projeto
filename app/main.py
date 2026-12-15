@@ -425,7 +425,7 @@ def organize_pdf_pages(token: str, payload: dict = Body(...)):
 
 @app.post("/api/pdf-tools/{token}/image-pages")
 async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)):
-    """Prepend image pages while preserving original image bytes where possible."""
+    """Prepend image pages with lossless image data and reliable PDF embedding."""
     import io
     from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -446,14 +446,11 @@ async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)
                     raise HTTPException(422, "Cada imagem deve ter até 40 megapixels.")
                 orientation = source.getexif().get(274, 1)
                 image = ImageOps.exif_transpose(source)
-                # Keep the original JPEG stream when it already has the display
-                # orientation. This avoids any recompression or quality loss.
-                if image.format in {"JPEG", "JPG"} and orientation == 1:
+                # Keep JPEG bytes untouched when no EXIF rotation is needed.
+                # PNG is a lossless fallback for formats/orientations requiring decoding.
+                if source.format == "JPEG" and orientation == 1:
                     images.append((raw, "jpeg"))
                 else:
-                    # Normalize EXIF orientation losslessly where possible.
-                    # PNG is used as the interchange format for rotated JPEGs
-                    # and WebP because applying orientation requires decoding.
                     image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
                     buffer = io.BytesIO()
                     image.save(buffer, format="PNG", compress_level=1)
@@ -464,20 +461,19 @@ async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)
             raise HTTPException(422, "Não foi possível abrir uma das imagens.")
 
     try:
-        with fitz.open(path) as document:
-            current_count = len(document)
+        with fitz.open(path) as source:
+            current_count = len(source)
             if current_count + len(images) > PDF_TOOL_MAX_PAGES:
                 raise HTTPException(422, "A operação ultrapassa o limite de 1.300 páginas.")
-            rect = document[0].rect
+            page_rect = source[0].rect
             output = fitz.open()
             try:
-                for image_bytes, image_type in reversed(images):
-                    output.new_page(pno=0, width=rect.width, height=rect.height)
-                    output[0].insert_image(output[0].rect, stream=image_bytes,
-                                           keep_proportion=False, deflate=False)
-                output.insert_pdf(document)
-                # Skip aggressive cleanup/recompression so original photo data
-                # is retained and the insertion completes faster.
+                # Build the new pages in a separate document, then prepend them
+                # in one insert_pdf call. Avoid repeated insert_image on pages.
+                for image_bytes, image_type in images:
+                    page = output.new_page(width=page_rect.width, height=page_rect.height)
+                    page.insert_image(page.rect, stream=image_bytes, keep_proportion=False)
+                output.insert_pdf(source, start_at=0)
                 result = output.tobytes(garbage=1, deflate=False)
                 count = len(output)
             finally:
@@ -491,7 +487,10 @@ async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)
     except HTTPException:
         raise
     except Exception as error:
-        raise HTTPException(422, "Não foi possível adicionar as imagens ao PDF.") from error
+        # Log the underlying exception locally while keeping the API response safe.
+        import logging
+        logging.exception("Falha ao adicionar páginas de imagem ao PDF")
+        raise HTTPException(422, "Não foi possível adicionar as imagens ao PDF. Confira o terminal para ver o erro detalhado.") from error
 
 @app.post("/api/pdf-tools/{token}/undo")
 def undo_pdf_page_deletion(token: str):
