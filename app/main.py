@@ -466,18 +466,12 @@ async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)
             if current_count + len(images) > PDF_TOOL_MAX_PAGES:
                 raise HTTPException(422, "A operação ultrapassa o limite de 1.300 páginas.")
             page_rect = source[0].rect
-            output = fitz.open()
-            try:
-                # Build the new pages in a separate document, then prepend them
-                # in one insert_pdf call. Avoid repeated insert_image on pages.
-                for image_bytes, image_type in images:
-                    page = output.new_page(width=page_rect.width, height=page_rect.height)
-                    page.insert_image(page.rect, stream=image_bytes, keep_proportion=False)
-                output.insert_pdf(source, start_at=0)
-                result = output.tobytes(garbage=1, deflate=False)
-                count = len(output)
-            finally:
-                output.close()
+            # Insert into the open document at index zero, reverse order to preserve selection order.
+            for image_bytes, image_type in reversed(images):
+                page = source.new_page(pno=0, width=page_rect.width, height=page_rect.height)
+                page.insert_image(page.rect, stream=image_bytes, keep_proportion=False)
+            result = source.tobytes(garbage=1, deflate=False)
+            count = len(source)
 
         undo_paths = _pdf_tool_undo_paths(token)
         undo_path = PDF_TOOL_DIR / f"{Path(token).name}.undo.{len(undo_paths) + 1}.pdf"
