@@ -50,6 +50,7 @@ async function loadImage(selected){
 input.addEventListener("change",()=>loadImage(input.files[0]));
 document.addEventListener("editorial:compress-cover",event=>{
  const selected=event.detail?.file;if(!selected)return;
+ format.value="image/jpeg";
  if(!dialog.open)dialog.showModal();
  loadImage(selected);
 });

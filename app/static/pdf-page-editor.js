@@ -63,6 +63,14 @@
       image.loading = "lazy";
       image.alt = "Prévia da página " + (index + 1);
       image.src = "/api/pdf-tools/" + sessionToken + "/pages/" + index + "/thumbnail?revision=" + previewRevision;
+      image.draggable = false;
+      image.style.cursor = "zoom-in";
+      image.addEventListener("click", event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const tile = image.closest(".pdf-page-thumb");
+        if (tile) openPagePreview(Number(tile.dataset.pageIndex));
+      });
       image.onerror = () => {
         image.removeAttribute("src");
         image.alt = "Prévia indisponível";
@@ -304,15 +312,6 @@
     pagePreviewDialog.querySelector("p").textContent = "Página " + (index + 1) + " · clique fora ou pressione Esc para fechar";
     pagePreviewDialog.showModal();
   }
-
-  grid?.addEventListener("click", event => {
-    const image = event.target.closest(".pdf-page-thumb img");
-    if (!image) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const tile = image.closest(".pdf-page-thumb");
-    if (tile) openPagePreview(Number(tile.dataset.pageIndex));
-  });
 
   grid?.addEventListener("click", event => {
     const button = event.target.closest("button[data-page-action]");
