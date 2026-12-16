@@ -234,6 +234,40 @@
     await mergeSelectedFiles(files);
   });
 
+  // Full-page preview: clicking the page image opens a high-resolution view.
+  let pagePreviewDialog = null;
+  function openPagePreview(index) {
+    if (!sessionToken) return;
+    if (!pagePreviewDialog) {
+      pagePreviewDialog = document.createElement("dialog");
+      pagePreviewDialog.className = "pdf-page-preview-dialog";
+      pagePreviewDialog.innerHTML = '<button type="button" class="pdf-page-preview-close" aria-label="Fechar visualização">×</button><img alt=""><p></p>';
+      pagePreviewDialog.style.cssText = "width:min(96vw,1400px);height:min(96vh,1000px);max-width:none;max-height:none;padding:48px 18px 18px;border:1px solid #d8d2c7;border-radius:12px;background:#20211f;color:#fff;box-shadow:0 24px 80px #0008;overflow:hidden;text-align:center";
+      const style = document.createElement("style");
+      style.textContent = ".pdf-page-preview-dialog::backdrop{background:#10100fee}.pdf-page-preview-dialog img{width:100%;height:calc(100% - 28px);object-fit:contain}.pdf-page-preview-dialog p{margin:6px 0 0;font:12px Arial,sans-serif;color:#eee}.pdf-page-preview-close{position:absolute;right:12px;top:8px;border:0;background:transparent;color:#fff;font-size:30px;cursor:pointer}";
+      document.head.append(style);
+      pagePreviewDialog.querySelector("button").addEventListener("click", () => pagePreviewDialog.close());
+      pagePreviewDialog.addEventListener("click", event => {
+        if (event.target === pagePreviewDialog) pagePreviewDialog.close();
+      });
+      document.body.append(pagePreviewDialog);
+    }
+    const image = pagePreviewDialog.querySelector("img");
+    image.alt = "Página " + (index + 1) + " em tela cheia";
+    image.src = "/api/pdf-tools/" + sessionToken + "/pages/" + index + "/thumbnail?full=true&revision=" + previewRevision;
+    pagePreviewDialog.querySelector("p").textContent = "Página " + (index + 1) + " · clique fora ou pressione Esc para fechar";
+    pagePreviewDialog.showModal();
+  }
+
+  grid?.addEventListener("click", event => {
+    const image = event.target.closest(".pdf-page-thumb img");
+    if (!image) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const tile = image.closest(".pdf-page-thumb");
+    if (tile) openPagePreview(Number(tile.dataset.pageIndex));
+  });
+
   grid?.addEventListener("change", event => {
     const checkbox = event.target.closest("input[data-page-index]");
     if (!checkbox) return;
