@@ -301,7 +301,7 @@ async def merge_pdf_into_session(token: str, file: UploadFile = File(...)):
 
 
 @app.get("/api/pdf-tools/{token}/pages/{page_index}/thumbnail")
-def pdf_page_thumbnail(token: str, page_index: int):
+def pdf_page_thumbnail(token: str, page_index: int, full: bool = False):
     path = _pdf_tool_working_path(token)
     try:
         with fitz.open(path) as document:
@@ -309,7 +309,7 @@ def pdf_page_thumbnail(token: str, page_index: int):
                 raise HTTPException(404, "Página não encontrada.")
             page = document.load_page(page_index)
             longest_side = max(float(page.rect.width), float(page.rect.height), 1.0)
-            scale = min(0.42, 240.0 / longest_side)
+            scale = min(2.0, 1440.0 / longest_side) if full else min(0.42, 240.0 / longest_side)
             pixmap = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
             image_bytes = pixmap.tobytes("jpeg", jpg_quality=68)
     except HTTPException:
