@@ -392,15 +392,15 @@
   };
   submit.onclick=()=>{
     const parsed=parseText(query.value),keys=Object.keys(parsed);
-    if(!keys.length){message.textContent='Não encontrei campos reconhecidos. Use rótulos como Título:, Autor: e Gênero literário:.';return;}
-    const card=document.createElement('div');
-    const heading=document.createElement('p');heading.textContent='Confira os campos antes de aplicar.';card.append(heading);
-    const selected=new Map();
-    const labels={titulo:'Título',autor:'Autor',titulo_original:'Título original',traducao:'Publicação original',ano:'Publicação brasileira',revisao:'País de origem',capa:'Gênero literário',esta_edicao:'Subgênero literário',publico:'Público-alvo',editora:'Editora',registro:'ISBN / Registro',edicao:'Edição'};
-    for(const key of keys){const line=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=key!=='registro';selected.set(key,check);line.append(check,' '+(labels[key]||key)+': '+parsed[key]);card.append(line);}
-    const apply=document.createElement('button');apply.type='button';apply.className='secondary-button';apply.textContent='Preencher campos vazios';
-    apply.onclick=()=>{capturePage();let count=0;for(const [key,value] of Object.entries(parsed)){if(!selected.get(key)?.checked)continue;for(const id of ['technical','presentation']){if((id==='presentation' && key==='editora') || !(fieldSets[id]||[]).some(([field])=>field===key))continue;const target=pageStates[id].values;if(!String(target[key]||'').trim()){target[key]=value;count++;}}}restorePage(currentPage==='cover'?'technical':currentPage);message.textContent=count?count+' campos preenchidos. Confira a ficha.':'Campos já preenchidos. Apague o valor antes de substituir.';};
-    card.append(apply);matches.replaceChildren(card);message.textContent=keys.length+' campos reconhecidos. Revise e selecione o que deseja inserir.';
+    if(!keys.length){matches.replaceChildren();message.textContent='Não encontrei campos reconhecidos. Use rótulos como Título:, Autor: e Gênero literário:.';return;}
+    capturePage();let count=0;
+    for(const [key,value] of Object.entries(parsed))for(const id of ['technical','presentation']){
+      if((id==='presentation'&&key==='editora')||!(fieldSets[id]||[]).some(([field])=>field===key))continue;
+      const target=pageStates[id].values;
+      if(!String(target[key]||'').trim()){target[key]=value;count++;}
+    }
+    matches.replaceChildren();restorePage(currentPage==='cover'?'technical':currentPage);
+    message.textContent=count?count+' campos vazios preenchidos. Os campos que já tinham conteúdo foram mantidos.':'Os campos reconhecidos já estavam preenchidos; nenhum valor foi substituído.';
   };
   query.oninput=()=>{matches.replaceChildren();message.textContent='';};
   query.onkeydown=event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();submit.click();}};
