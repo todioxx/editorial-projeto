@@ -7,7 +7,7 @@ useInUpload.type="button";useInUpload.className="secondary-button";useInUpload.t
 save.parentElement?.append(useInUpload);
 let publishDialog=null;
 const size=n=>(n/1024<1024?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(2)+" MB").replace(".",",");
-const yearOnly=value=>String(value||"").match(/(?:^|\D)((?:18|19|20|21)\\d{2})(?=\D|$)/)?.[1]||"";
+const yearOnly=value=>String(value||"").match(/(?:^|\D)((?:18|19|20|21)\d{2})(?=\D|$)/)?.[1]||"";
 function invalidate(){generation++;clearTimeout(timer);result=null;save.disabled=true;useInUpload.disabled=true;}
 function clearPreview(){if(previewURL)URL.revokeObjectURL(previewURL);previewURL=null;$("imageCompressedPreview").removeAttribute("src");}
 function mime(){return format.value==="original"?file.type:format.value;}
