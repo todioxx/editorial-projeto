@@ -97,6 +97,21 @@
   function capturePage(){
     pageStates[currentPage]={values:{...values},images:images.map(item=>({...item})),coverImage:pageStates[currentPage].coverImage||"",typography:{...typography,field_styles:JSON.parse(JSON.stringify(typography.field_styles||{}))},centered:$("#toggleSheetCentered").checked,guides:$("#toggleSheetGuides").checked,enabled:pageStates[currentPage].enabled};
   }
+  window.getEditorialBookMetadata=()=>{
+    capturePage();
+    const technical=pageStates.technical.values||{},presentation=pageStates.presentation.values||{};
+    return {
+      title:String(technical.titulo||presentation.titulo||"").trim(),
+      author:String(technical.autor||presentation.autor||"").trim(),
+      genre:String(technical.capa||technical.genero_literario||"").trim(),
+      year:String(presentation.ano||technical.ano||"").trim(),
+      subtitle:String(presentation.subtitulo||"").trim(),
+      publisher:String(presentation.editora||"").trim(),
+      isbn:String(technical.registro||"").trim(),
+      edition:String(technical.edicao||"").trim(),
+      audience:String(technical.publico||"").trim()
+    };
+  };
   function restorePage(id){
     currentPage=id;fields=fieldSets[id]||fieldSets.technical;
     const state=pageStates[id];

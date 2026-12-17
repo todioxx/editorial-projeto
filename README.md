@@ -42,6 +42,12 @@ No CMD, dentro da pasta do projeto:
 
 Acesse: http://127.0.0.1:8000
 
+## Finalizar upload de um livro
+
+Depois de organizar o PDF do livro, exporte-o e prepare a capa na ferramenta **Comprimir imagens**. Use **Usar capa comprimida no upload final** para abrir a etapa de publicação. Título, autor, gênero e ano são aproveitados da ficha; confira ou escreva a descrição e selecione o PDF final se ele não vier do organizador.
+
+Para experimentar a integração sem publicar alterações, execute também o projeto `site-vercel` na branch `dev` com `vercel dev` em `http://localhost:3000` e mantenha uma sessão de administrador ativa. O Projeto Editorial abre `/books.html`, transfere os campos e arquivos pelo navegador e deixa o formulário aberto para revisão. Ao salvar, o PDF segue para o Coritan e a capa usa o armazenamento de capas já configurado no site. A integração não copia credenciais para o Projeto Editorial nem envia o cadastro sem confirmação.
+
 ## Testes
 
     python -m unittest discover -s tests -v

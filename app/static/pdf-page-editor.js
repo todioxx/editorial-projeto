@@ -537,11 +537,14 @@
         throw new Error(error.detail || "Não foi possível exportar o PDF.");
       }
       const blob = await response.blob();
+      const finalPdfName=originalFilename+"-organizado.pdf";
+      window.editorialFinalPdf=new File([blob],finalPdfName,{type:"application/pdf",lastModified:Date.now()});
+      window.editorialFinalPdfMetadata=window.getEditorialBookMetadata?.()||null;
       message("PDF pronto para baixar · " + (blob.size / 1048576).toFixed(2).replace(".", ",") + " MB.");
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = originalFilename + "-organizado.pdf";
+      anchor.download = finalPdfName;
       document.body.append(anchor);
       anchor.click();
       anchor.remove();
