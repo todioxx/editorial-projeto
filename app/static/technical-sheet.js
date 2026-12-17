@@ -120,7 +120,8 @@
     const cover=stage.querySelector("#coverBackground");
     cover.setAttribute("href",state.coverImage||"");
     cover.style.display=id==="cover"&&state.coverImage?"":"none";
-    $("#addSheetImage").textContent=id==="cover"?"Escolher imagem de capa":"＋ Inserir imagem";
+    coverImageButton.hidden=id!=="cover";
+    $("#addSheetImage").hidden=id==="cover";$("#addSheetImage").textContent="＋ Inserir imagem";
     $("#rotateSheetImage").disabled=id==="cover";$("#removeSheetImage").disabled=id==="cover";
     Object.keys(typography).forEach(key=>delete typography[key]);Object.assign(typography,{label_font:"Times-Roman",value_font:"Times-Roman",label_letter_spacing:2,field_styles:{}},state.typography||{});typography.field_styles=JSON.parse(JSON.stringify(state.typography?.field_styles||{}));
     $("#sheetLabelFont").value=typography.label_font;$("#sheetValueFont").value=typography.value_font;
@@ -199,10 +200,13 @@
   function switchPage(id){if(id===currentPage)return;capturePage();restorePage(id);}
   const pageNav=document.createElement("div");pageNav.className="sheet-page-navigation";
   pageNav.innerHTML=pageDefinitions.map(page=>'<button type="button" data-page="'+page.id+'">'+page.name+'</button>').join("");
+  const coverImageButton=document.createElement("button");coverImageButton.type="button";coverImageButton.className="secondary-button sheet-cover-picker";coverImageButton.textContent="＋ Escolher imagem da capa";
   $("#sheetSettings").prepend(pageNav);
   const pageActivation=document.createElement("div");pageActivation.className="sheet-page-activation";
   pageActivation.innerHTML='<strong>Páginas no PDF</strong>'+pageDefinitions.map(page=>'<label><input type="checkbox" data-page-enabled="'+page.id+'" checked> '+page.name+'</label>').join("");
   $("#sheetSettings").prepend(pageActivation);
+  pageNav.before(coverImageButton);
+  coverImageButton.addEventListener("click",()=>$("#sheetImageFile").click());
   pageNav.addEventListener("click",e=>{const button=e.target.closest("[data-page]");if(button)switchPage(button.dataset.page);});
   pageActivation.addEventListener("change",e=>{const id=e.target.dataset.pageEnabled;if(!id)return;pageStates[id].enabled=e.target.checked;});
   const fontOptions=[["Times-Roman","Serifada"],["Helvetica","Sem serifa"],["Courier","Monoespaçada"],["Times-Bold","Serifada negrito"],["Times-Italic","Serifada itálica"],["Helvetica-Bold","Sem serifa negrito"],["Helvetica-Oblique","Sem serifa itálica"],["Courier-Bold","Monoespaçada negrito"],["EBGaramond-Regular","EB Garamond Regular"],["EBGaramond-Italic","EB Garamond Italic"],["EBGaramond-SemiBold","EB Garamond SemiBold"]];
