@@ -196,7 +196,7 @@ def delete_project_endpoint(project_id: int):
 
 
 
-PDF_TOOL_MAX_BYTES = 50 * 1024 * 1024
+PDF_TOOL_MAX_BYTES = 150 * 1024 * 1024
 PDF_TOOL_MAX_PAGES = 1300
 PDF_TOOL_DIR = WORKSPACE / "pdf_tools"
 
@@ -230,7 +230,7 @@ async def upload_pdf_for_page_editing(file: UploadFile = File(...)):
         raise HTTPException(400, "Selecione um arquivo PDF.")
     raw = await file.read(PDF_TOOL_MAX_BYTES + 1)
     if len(raw) > PDF_TOOL_MAX_BYTES:
-        raise HTTPException(413, "O PDF ultrapassa o limite de 50 MB.")
+        raise HTTPException(413, "O PDF ultrapassa o limite de 150 MB.")
     try:
         with fitz.open(stream=raw, filetype="pdf") as document:
             if document.needs_pass:
