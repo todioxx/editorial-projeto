@@ -16,7 +16,7 @@ O desenvolvimento será incremental: primeiro organização de páginas; depois 
 - Baixar uma nova cópia sem alterar o arquivo original.
 - Processamento local, sem envio do documento a serviços externos.
 
-Limites atuais do organizador: 150 MB e 1.300 páginas por arquivo. PDFs protegidos por senha não são aceitos. PDFs protegidos por senha não são aceitos.
+Limites atuais do organizador: 150 MB e 1.300 páginas por arquivo. PDFs protegidos por senha não são aceitos.
 
 ## Próximas etapas
 
