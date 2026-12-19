@@ -133,7 +133,7 @@
   document.addEventListener("editorial:organize-pdf",event=>{
     const file=event.detail?.file;
     if(!file)return;
-    if(file.size>50*1024*1024){alert("O PDF ultrapassa o limite de 50 MB do organizador.");return;}
+    if(file.size>150*1024*1024){alert("O PDF ultrapassa o limite de 150 MB do organizador.");return;}
     resetEditor();
     pendingMergeFiles=[file];
     message('PDF à frente selecionado: '+file.name+' · '+(file.size/1048576).toFixed(2).replace(".",",")+' MB. Escolha o PDF principal.');
@@ -159,8 +159,8 @@
   fileInput?.addEventListener("change", async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
-    if (file.size > 50 * 1024 * 1024) {
-      message("O PDF ultrapassa o limite de 50 MB.", true);
+    if (file.size > 150 * 1024 * 1024) {
+      message("O PDF ultrapassa o limite de 150 MB.", true);
       fileInput.value = "";
       return;
     }
@@ -210,8 +210,8 @@
         : " PDFs adicionais selecionados. Agora escolha o PDF principal para iniciar a junção."));
       return;
     }
-    if (files.some(file => file.size > 50 * 1024 * 1024)) {
-      message("Cada PDF adicionado deve ter no máximo 50 MB.", true);
+    if (files.some(file => file.size > 150 * 1024 * 1024)) {
+      message("Cada PDF adicionado deve ter no máximo 150 MB.", true);
       return;
     }
     busy = true;
