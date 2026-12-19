@@ -16,7 +16,7 @@ O desenvolvimento será incremental: primeiro organização de páginas; depois 
 - Baixar uma nova cópia sem alterar o arquivo original.
 - Processamento local, sem envio do documento a serviços externos.
 
-Limites atuais: 50 MB e 500 páginas por arquivo. PDFs protegidos por senha não são aceitos.
+Limites atuais do organizador: 150 MB e 1.300 páginas por arquivo. PDFs protegidos por senha não são aceitos. PDFs protegidos por senha não são aceitos.
 
 ## Próximas etapas
 
@@ -71,4 +71,4 @@ Componentes internos da antiga composição editorial ainda permanecem temporari
 
 ## Conversão de eBooks
 
-Instale o Calibre em https://calibre-ebook.com/download (não é uma dependência pip). O programa procura ebook-convert no PATH e nos locais padrão do Windows/macOS. Em Ferramentas PDF, abra Converter eBooks. Aceita EPUB, MOBI, AZW3 e FB2 sem DRM, até 100 MB por arquivo, em fila sequencial. O modo editorial aplica tipografia e margens; o modo fiel tenta preservar estilos. A conversão é local, com limite de cinco minutos por arquivo. PDFs acima de 50 MB ou 500 páginas podem ser baixados, mas não abertos no organizador. Fontes precisam estar instaladas no sistema.
+Instale o Calibre em https://calibre-ebook.com/download (não é uma dependência pip). O programa procura ebook-convert no PATH e nos locais padrão do Windows/macOS. Em Ferramentas PDF, abra Converter eBooks. Aceita EPUB, MOBI, AZW3 e FB2 sem DRM, até 100 MB por arquivo, em fila sequencial. O modo editorial aplica tipografia e margens; o modo fiel tenta preservar estilos. A conversão é local, com limite de cinco minutos por arquivo. PDFs acima de 150 MB ou 1.300 páginas podem ser baixados, mas não abertos no organizador. Fontes precisam estar instaladas no sistema.
