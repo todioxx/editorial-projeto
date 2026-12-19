@@ -196,7 +196,7 @@ def delete_project_endpoint(project_id: int):
 
 
 
-PDF_TOOL_MAX_BYTES = 50 * 1024 * 1024
+PDF_TOOL_MAX_BYTES = 150 * 1024 * 1024
 PDF_TOOL_MAX_PAGES = 1300
 PDF_TOOL_DIR = WORKSPACE / "pdf_tools"
 
