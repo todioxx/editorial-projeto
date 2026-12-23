@@ -1453,12 +1453,6 @@ def export_technical_sheet(payload: dict = Body(...)):
                 pdf.setLineWidth(0.5)
                 pdf.line(x, baseline-2, x+text_width, baseline-2)
         lines = wrap_field_text(value, field_font, field_size, max_width)
-        # Confira a última linha desenhada, sem contar o espaço reservado ao
-        # próximo campo. A geometria acompanha a prévia SVG (82/17/42).
-        from reportlab.pdfbase import pdfmetrics
-        last_baseline = y - (len(lines) - 1) * line_step
-        if last_baseline + pdfmetrics.getDescent(field_font, field_size) < 40:
-            raise HTTPException(422, "O conteúdo ultrapassou a margem inferior da folha A5. Reduza a fonte ou o texto dos campos.")
         for index, text_line in enumerate(lines):
             draw_field_line(text_line, y - index * line_step)
         y = label_y - max(42, 17 + field_size * 0.3 + 13) - max(0, len(lines) - 1) * line_step
