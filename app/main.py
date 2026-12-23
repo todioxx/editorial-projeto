@@ -1415,7 +1415,7 @@ def export_technical_sheet(payload: dict = Body(...)):
             ("esta_edicao", "SUBGÊNERO LITERÁRIO"), ("genero_literario", "ESTA EDIÇÃO"), ("publico", "PÚBLICO"),
             ("registro", "REGISTRO"), ("edicao", "EDIÇÃO")
         ]
-    y = height - 98
+    y = height - 82
     left = 50
     max_width = width - 100
     for key, label in labels:
@@ -1436,11 +1436,12 @@ def export_technical_sheet(payload: dict = Body(...)):
         # Reset character spacing before the following field value.
         label_text.setCharSpace(0)
         pdf.drawText(label_text)
-        y -= 14
+        label_y = y
+        y -= 17
         pdf.setFillColor(HexColor("#25231f"))
         field_font, field_size, field_underline = field_style(key, 10)
         pdf.setFont(field_font, field_size)
-        line_step = field_size * 1.3
+        line_step = field_size * 1.25
         def draw_field_line(text_line, baseline):
             text_width = pdf.stringWidth(text_line, field_font, field_size)
             x = (width-text_width)/2 if centered else left
@@ -1451,12 +1452,16 @@ def export_technical_sheet(payload: dict = Body(...)):
             if field_underline:
                 pdf.setLineWidth(0.5)
                 pdf.line(x, baseline-2, x+text_width, baseline-2)
-        for text_line in wrap_field_text(value, field_font, field_size, max_width):
-            draw_field_line(text_line, y)
-            y -= line_step
-        y -= 13
-        if y < 55:
-            raise HTTPException(422, "O conteúdo dos campos ultrapassou o espaço disponível na folha A5. Reduza o texto.")
+        lines = wrap_field_text(value, field_font, field_size, max_width)
+        # Confira a última linha desenhada, sem contar o espaço reservado ao
+        # próximo campo. A geometria acompanha a prévia SVG (82/17/42).
+        from reportlab.pdfbase import pdfmetrics
+        last_baseline = y - (len(lines) - 1) * line_step
+        if last_baseline + pdfmetrics.getDescent(field_font, field_size) < 40:
+            raise HTTPException(422, "O conteúdo ultrapassou a margem inferior da folha A5. Reduza a fonte ou o texto dos campos.")
+        for index, text_line in enumerate(lines):
+            draw_field_line(text_line, y - index * line_step)
+        y = label_y - max(42, 17 + field_size * 0.3 + 13) - max(0, len(lines) - 1) * line_step
     for item in images:
         if not isinstance(item, dict):
             continue
