@@ -1,4 +1,5 @@
 (() => {
+  const MAX_PAGES = 2000;
   const dialog = document.querySelector("#pdfPageEditorDialog");
   if (!dialog) return;
   const $ = (selector) => dialog.querySelector(selector);
@@ -41,9 +42,9 @@
     clearButton.disabled = busy || !sessionToken || count === 0;
     undoButton.disabled = busy || !sessionToken || !undoAvailable;
     exportButton.disabled = busy || !sessionToken || pageCount === 0;
-    if (addBlankButton) addBlankButton.disabled = busy || !sessionToken || pageCount >= 1300;
-    if (mergeInput) mergeInput.disabled = busy || (!!sessionToken && pageCount >= 1300);
-    if (chooseMergeButton) chooseMergeButton.disabled = busy || (!!sessionToken && pageCount >= 1300);
+    if (addBlankButton) addBlankButton.disabled = busy || !sessionToken || pageCount >= MAX_PAGES;
+    if (mergeInput) mergeInput.disabled = busy || (!!sessionToken && pageCount >= MAX_PAGES);
+    if (chooseMergeButton) chooseMergeButton.disabled = busy || (!!sessionToken && pageCount >= MAX_PAGES);
   }
 
   function renderPages() {
@@ -407,14 +408,14 @@
   addBlankButton?.after(coverInput, coverButton);
   coverButton.addEventListener("click", () => {
     if (!sessionToken) { message("Importe um PDF antes de adicionar imagens.", true); return; }
-    if (busy || pageCount >= 1300) return;
+    if (busy || pageCount >= MAX_PAGES) return;
     coverInput.click();
   });
   coverInput.addEventListener("change", async () => {
     const files = Array.from(coverInput.files || []);
     coverInput.value = "";
     if (!files.length || !sessionToken || busy) return;
-    if (pageCount + files.length > 1300) { message("A operação ultrapassa o limite de 1.300 páginas.", true); return; }
+    if (pageCount + files.length > MAX_PAGES) { message("A operação ultrapassa o limite de 2.000 páginas.", true); return; }
     busy = true; coverButton.disabled = true; updateSelectionSummary();
     message("Adicionando imagens como páginas...");
     try {
