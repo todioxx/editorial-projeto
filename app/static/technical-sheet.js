@@ -50,6 +50,29 @@
     el.style.fontStyle=(baseItalic||st.italic)?"italic":"normal";
     el.style.textDecoration=st.underline?"underline":"none";
   }
+
+  const textMeasure=document.createElement("canvas").getContext("2d");
+  function fieldLines(value,key,maxWidth,spacing=0){
+    const st=fieldStyle(key),size=Math.max(6,Math.min(30,Number(st.size)||10));
+    const selected=currentPage==="presentation"&&key==="titulo"?typography.label_font:typography.value_font;
+    textMeasure.font=((st.italic||/(Italic|Oblique)/.test(selected))?"italic ":"")+((st.bold||/(Bold|SemiBold)/.test(selected))?"700 ":"400 ")+size+"px "+fontFamily(selected);
+    const measure=text=>textMeasure.measureText(text).width+Math.max(0,Array.from(text).length-1)*spacing;
+    const lines=[];
+    for(const paragraph of String(value).split(/\r?\n/)){
+      let line="";
+      for(const word of paragraph.trim().split(/\s+/).filter(Boolean)){
+        const candidate=line?line+" "+word:word;
+        if(measure(candidate)<=maxWidth){line=candidate;continue;}
+        if(line){lines.push(line);line="";}
+        for(const char of Array.from(word)){
+          if(line&&measure(line+char)>maxWidth){lines.push(line);line="";}
+          line+=char;
+        }
+      }
+      lines.push(line);
+    }
+    return lines.length?lines:[""];
+  }
   function renderFields() {
     if(currentPage==="cover"){stage.querySelector("#fieldLayer").innerHTML="";return;}
     if(currentPage==="presentation"){
@@ -69,15 +92,25 @@
       const textFont=fontFamily(typography.value_font);
       stage.querySelectorAll(".presentation-title").forEach(el=>{el.style.fontFamily=titleFont;el.style.letterSpacing=typography.label_letter_spacing+"px";});
       stage.querySelectorAll(".presentation-subtitle,.presentation-author,.presentation-credit,.presentation-publisher,.presentation-year").forEach(el=>{el.style.fontFamily=textFont;});stage.querySelectorAll("[data-style-key]").forEach(el=>applyFieldStyle(el,el.dataset.styleKey));
+      let previousBottom=0,previousY=0;
+      stage.querySelectorAll("[data-style-key]").forEach(el=>{
+        const key=el.dataset.styleKey,size=Math.max(6,Math.min(30,Number(fieldStyle(key).size)||10));
+        const spacing=key==="titulo"?Number(typography.label_letter_spacing)||0:(key==="autor"||key==="editora"?3:0);
+        const lines=fieldLines(values[key]||(key==="subtitulo"?"Edição anotada, com prefácio e posfácio":""),key,320,spacing);
+        const originalY=Number(el.getAttribute("y")),lineHeight=size*1.3;
+        const y=key==="titulo"?Math.max(50,originalY-(lines.length-1)*lineHeight/2):Math.max(originalY,previousBottom+Math.max(18,originalY-previousY));
+        el.setAttribute("y",String(y));el.replaceChildren();
+        lines.forEach((line,i)=>{const span=document.createElementNS("http://www.w3.org/2000/svg","tspan");span.setAttribute("x","210");span.setAttribute("dy",String(i?lineHeight:0));span.textContent=line;el.append(span);});
+        previousBottom=y+(lines.length-1)*lineHeight;previousY=originalY;
+      });
+
       return;
     }
     const top=82,gap=42;let y=top;
     const chunks=fields.map(([key,label])=>{
       const value=values[key]||"";if(!value.trim())return "";
-      const words=value.trim().split(/\\s+/);const lines=[];let line="";
-      words.forEach(word=>{const next=(line+" "+word).trim();if(next.length>48&&line){lines.push(line);line=word;}else line=next;});
-      if(line)lines.push(line);
       const st=fieldStyle(key),fontSize=Math.max(6,Math.min(30,Number(st.size)||10)),lineHeight=fontSize*1.25;
+      const lines=fieldLines(value,key,320);
       const tspans=lines.map((part,i)=>'<tspan x="0" dy="'+(i===0?0:lineHeight)+'">'+esc(part)+'</tspan>').join("");
       const x=$("#toggleSheetCentered").checked?210:50,anchor=$("#toggleSheetCentered").checked?' text-anchor="middle"':"";
       const node='<g class="sheet-field" data-key="'+key+'" transform="translate('+x+" "+y+')"><text class="field-label"'+anchor+' y="0">'+esc(label.toUpperCase())+'</text><text class="field-value" data-style-key="'+key+'"'+anchor+' y="17">'+tspans+'</text></g>';
@@ -409,4 +442,5 @@
   query.oninput=()=>{matches.replaceChildren();message.textContent='';};
   query.onkeydown=event=>{if((event.ctrlKey||event.metaKey)&&event.key==='Enter'){event.preventDefault();submit.click();}};
   restorePage(currentPage);
+  document.fonts?.ready.then(()=>renderFields());
 })();

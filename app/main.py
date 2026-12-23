@@ -1282,6 +1282,27 @@ def export_technical_sheet(payload: dict = Body(...)):
     output = io.BytesIO()
     pdf = canvas.Canvas(output, pagesize=A5)
     pdf.setTitle("Página editorial")
+    def wrap_field_text(value, font, size, max_width, spacing=0):
+        def measure(text):
+            return pdf.stringWidth(text, font, size) + max(0, len(text) - 1) * spacing
+        lines = []
+        for paragraph in str(value).split("\n"):
+            line = ""
+            for word in paragraph.split():
+                candidate = (line + " " + word).strip()
+                if measure(candidate) <= max_width:
+                    line = candidate
+                    continue
+                if line:
+                    lines.append(line)
+                    line = ""
+                for char in word:
+                    if line and measure(line + char) > max_width:
+                        lines.append(line)
+                        line = ""
+                    line += char
+            lines.append(line)
+        return lines or [""]
     if page_type == "cover":
         match = re.fullmatch(r"data:image/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)", cover_image if isinstance(cover_image, str) else "")
         if not match:
@@ -1329,23 +1350,40 @@ def export_technical_sheet(payload: dict = Body(...)):
         author = str(fields.get("autor", "")).strip()
         organization = str(fields.get("organizacao", "")).strip()
         pdf.setFillColor(HexColor("#25231f"))
+        presentation_bottom = None
+        presentation_previous_y = None
         def draw_styled_centered(key, text, default_size, y, color="#25231f", uppercase=False, base_font=None, letter_spacing=0):
+            nonlocal presentation_bottom, presentation_previous_y
             if not text:
                 return
+            if len(text) > 2000:
+                raise HTTPException(422, "Um dos campos ultrapassa 2.000 caracteres.")
             font, size, underline = field_style(key, default_size, base_font)
-            value = text[:180].upper() if uppercase else text[:180]
+            value = text.upper() if uppercase else text
+            lines = wrap_field_text(value, font, size, width - 100, letter_spacing)
+            original_y = y
+            line_step = size * 1.3
+            if key == "titulo":
+                y = min(height - 50, y + (len(lines) - 1) * line_step / 2)
+            elif presentation_bottom is not None:
+                y = min(y, presentation_bottom - max(18, presentation_previous_y - original_y))
+            if y - (len(lines) - 1) * line_step < 40:
+                raise HTTPException(422, "O conteúdo ultrapassou o espaço da folha de apresentação. Reduza o tamanho da fonte ou o texto.")
             pdf.setFillColor(HexColor(color))
-            pdf.setFont(font, size)
-            text_width = pdf.stringWidth(value, font, size) + max(0, len(value)-1) * letter_spacing
-            text_obj = pdf.beginText((width-text_width)/2, y)
-            text_obj.setFont(font, size)
-            text_obj.setCharSpace(letter_spacing)
-            text_obj.textLine(value)
-            text_obj.setCharSpace(0)
-            pdf.drawText(text_obj)
-            if underline:
-                pdf.setLineWidth(0.5)
-                pdf.line((width-text_width)/2, y-2, (width+text_width)/2, y-2)
+            for index, line in enumerate(lines):
+                baseline = y - index * line_step
+                text_width = pdf.stringWidth(line, font, size) + max(0, len(line)-1) * letter_spacing
+                text_obj = pdf.beginText((width-text_width)/2, baseline)
+                text_obj.setFont(font, size)
+                text_obj.setCharSpace(letter_spacing)
+                text_obj.textLine(line)
+                text_obj.setCharSpace(0)
+                pdf.drawText(text_obj)
+                if underline:
+                    pdf.setLineWidth(0.5)
+                    pdf.line((width-text_width)/2, baseline-2, (width+text_width)/2, baseline-2)
+            presentation_bottom = y - (len(lines) - 1) * line_step
+            presentation_previous_y = original_y
         # Na folha de apresentação, o título usa a fonte global de títulos;
         # os demais campos usam a fonte global dos textos preenchidos.
         draw_styled_centered("titulo", title, 22, height * 0.60, "#171713", base_font=label_font, letter_spacing=label_letter_spacing)
@@ -1402,8 +1440,6 @@ def export_technical_sheet(payload: dict = Body(...)):
         pdf.setFillColor(HexColor("#25231f"))
         field_font, field_size, field_underline = field_style(key, 10)
         pdf.setFont(field_font, field_size)
-        words = value.split()
-        line = ""
         line_step = field_size * 1.3
         def draw_field_line(text_line, baseline):
             text_width = pdf.stringWidth(text_line, field_font, field_size)
@@ -1415,16 +1451,8 @@ def export_technical_sheet(payload: dict = Body(...)):
             if field_underline:
                 pdf.setLineWidth(0.5)
                 pdf.line(x, baseline-2, x+text_width, baseline-2)
-        for word in words:
-            candidate = (line + " " + word).strip()
-            if pdf.stringWidth(candidate, field_font, field_size) > max_width and line:
-                draw_field_line(line, y)
-                y -= line_step
-                line = word
-            else:
-                line = candidate
-        if line:
-            draw_field_line(line, y)
+        for text_line in wrap_field_text(value, field_font, field_size, max_width):
+            draw_field_line(text_line, y)
             y -= line_step
         y -= 13
         if y < 55:
