@@ -197,7 +197,6 @@ def delete_project_endpoint(project_id: int):
 
 
 PDF_TOOL_MAX_BYTES = 50 * 1024 * 1024
-PDF_TOOL_MAX_PAGES = 2000
 PDF_TOOL_DIR = WORKSPACE / "pdf_tools"
 
 
@@ -238,8 +237,6 @@ async def upload_pdf_for_page_editing(file: UploadFile = File(...)):
             page_count = len(document)
             if page_count < 1:
                 raise HTTPException(422, "O PDF não contém páginas.")
-            if page_count > PDF_TOOL_MAX_PAGES:
-                raise HTTPException(422, "O limite desta ferramenta é de 2.000 páginas por arquivo.")
     except HTTPException:
         raise
     except Exception:
@@ -275,8 +272,6 @@ async def merge_pdf_into_session(token: str, file: UploadFile = File(...)):
                 raise HTTPException(422, "O PDF não contém páginas.")
             with fitz.open(path) as current:
                 current_pages = len(current)
-                if current_pages + added_pages > PDF_TOOL_MAX_PAGES:
-                    raise HTTPException(422, "A junção ultrapassaria o limite de 2.000 páginas.")
                 output = fitz.open()
                 output.insert_pdf(incoming)
                 output.insert_pdf(current)
@@ -393,20 +388,16 @@ def organize_pdf_pages(token: str, payload: dict = Body(...)):
                     page = document[index]
                     page.set_rotation((page.rotation + 90) % 360)
                 elif action == "duplicate":
-                    if count >= PDF_TOOL_MAX_PAGES:
-                        raise HTTPException(422, "A operação ultrapassa o limite de 2.000 páginas.")
                     document.fullcopy_page(index, to= index + 1)
                 else:
-                    if count >= PDF_TOOL_MAX_PAGES:
-                        raise HTTPException(422, "A operação ultrapassa o limite de 2.000 páginas.")
                     page = document[-1] if index is None else document[index]
                     insert_at = len(document) if index is None else index + 1
                     document.new_page(pno=insert_at, width=page.rect.width, height=page.rect.height)
             else:
                 raise HTTPException(422, "Operação de página desconhecida.")
 
-            if len(document) < 1 or len(document) > PDF_TOOL_MAX_PAGES:
-                raise HTTPException(422, "O documento precisa ter entre 1 e 2.000 páginas.")
+            if len(document) < 1:
+                raise HTTPException(422, "O documento precisa ter pelo menos uma página.")
             result = document.tobytes(garbage=1, deflate=False)
 
         undo_paths = _pdf_tool_undo_paths(token)
@@ -461,8 +452,6 @@ async def insert_pdf_image_pages(token: str, files: list[UploadFile] = File(...)
     try:
         with fitz.open(path) as source:
             current_count = len(source)
-            if current_count + len(images) > PDF_TOOL_MAX_PAGES:
-                raise HTTPException(422, "A operação ultrapassa o limite de 2.000 páginas.")
             page_rect = source[0].rect
             # Insert into the open document at index zero, reverse order to preserve selection order.
             for image_bytes, image_type in reversed(images):
@@ -864,8 +853,8 @@ def update_pdf_pages(project_id: int, payload: dict):
     try:
         reader = PdfReader(str(base_path))
         pages = payload.get("pages")
-        if not isinstance(pages, list) or not pages or len(pages) > PDF_TOOL_MAX_PAGES:
-            raise HTTPException(422, "O documento precisa ter entre 1 e 2.000 páginas.")
+        if not isinstance(pages, list) or not pages:
+            raise HTTPException(422, "O documento precisa ter pelo menos uma página.")
         for item in pages:
             if not isinstance(item, dict):
                 raise HTTPException(422, "Composição de página inválida.")
